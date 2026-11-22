@@ -519,6 +519,64 @@ class spell_vanishing_backstab : public SpellScript
 };
 
 // ============================================================================
+// Arcane Shot spell-swap variants (699001-699019)
+// The spell_dbc rows carry Arcane Shot R11's base damage (491) and trigger
+// Serpent Sting R11, so a leveling hunter would deal level-79 damage. These
+// scripts replace both with the rank that fits the caster: the base chain is
+// unlearned while the variant is active, so AffixSpellRank::Best falls back to
+// the highest rank for the hunter's level. RAP scaling (0.15, same as Arcane
+// Shot) comes from spell_bonus_data.
+// ============================================================================
+
+static constexpr uint32 SPELL_ARCANE_SHOT_R1   = 3044;
+static constexpr uint32 SPELL_SERPENT_STING_R1 = 1978;
+
+class spell_affix_arcane_shot_variant : public SpellScript
+{
+    PrepareSpellScript(spell_affix_arcane_shot_variant);
+
+protected:
+    void HandleDamage(SpellEffIndex /*effIndex*/)
+    {
+        Player* caster = GetCaster() ? GetCaster()->ToPlayer() : nullptr;
+        if (!caster)
+            return;
+        uint32 rank = AffixSpellRank::Best(caster, SPELL_ARCANE_SHOT_R1);
+        SpellInfo const* rankInfo = rank ? sSpellMgr->GetSpellInfo(rank) : nullptr;
+        if (!rankInfo)
+            return;
+        SetEffectValue(rankInfo->Effects[EFFECT_0].CalcValue(caster));
+    }
+
+    void Register() override
+    {
+        OnEffectLaunchTarget += SpellEffectFn(spell_affix_arcane_shot_variant::HandleDamage, EFFECT_0, SPELL_EFFECT_SCHOOL_DAMAGE);
+    }
+};
+
+class spell_affix_arcane_shot_sting_variant : public spell_affix_arcane_shot_variant
+{
+    PrepareSpellScript(spell_affix_arcane_shot_sting_variant);
+
+    void HandleSting(SpellEffIndex effIndex)
+    {
+        PreventHitDefaultEffect(effIndex);
+        Player* caster = GetCaster() ? GetCaster()->ToPlayer() : nullptr;
+        Unit* target = GetHitUnit();
+        if (!caster || !target)
+            return;
+        if (uint32 sting = AffixSpellRank::Best(caster, SPELL_SERPENT_STING_R1))
+            caster->CastSpell(target, sting, true);
+    }
+
+    void Register() override
+    {
+        OnEffectLaunchTarget += SpellEffectFn(spell_affix_arcane_shot_sting_variant::HandleDamage, EFFECT_0, SPELL_EFFECT_SCHOOL_DAMAGE);
+        OnEffectLaunchTarget += SpellEffectFn(spell_affix_arcane_shot_sting_variant::HandleSting, EFFECT_1, SPELL_EFFECT_TRIGGER_SPELL);
+    }
+};
+
+// ============================================================================
 // UnitScript — incoming damage reduction from GSTAT_DAMAGE_REDUCTION_PCT affixes
 // ============================================================================
 
@@ -647,4 +705,6 @@ void AddSC_item_affix_scripts()
     RegisterSpellScript(spell_disenchant_imprint);
     RegisterSpellScript(spell_celestial_resonance);
     RegisterSpellScript(spell_vanishing_backstab);
+    RegisterSpellScript(spell_affix_arcane_shot_variant);
+    RegisterSpellScript(spell_affix_arcane_shot_sting_variant);
 }
