@@ -12,6 +12,7 @@
 #include "ObjectAccessor.h"
 #include "Player.h"
 #include "ScriptMgr.h"
+#include "SpellRankUtil.h"
 #include "SpellAuraEffects.h"
 #include "SpellInfo.h"
 #include "SpellMgr.h"
@@ -295,11 +296,12 @@ class spell_tigers_fury_imprint : public SpellScript
 // AuraScript — Celestial Resonance (spell 600002)
 // Fires every 1 s while the aura is active on a target.  Spawns an invisible
 // beacon creature at the target's CURRENT position (so it tracks a moving
-// enemy) and has it cast Holy Nova rank 9 attributed to the original caster.
+// enemy) and has it cast the priest's highest known Holy Nova rank,
+// attributed to the original caster.
 // ============================================================================
 
 static constexpr uint32 SPELL_CELESTIAL_RESONANCE  = 600002;
-static constexpr uint32 SPELL_HOLY_NOVA_R9         = 48078;
+static constexpr uint32 SPELL_HOLY_NOVA_R1         = 15237;
 static constexpr uint32 CREATURE_HOLY_NOVA_BEACON  = 601105;
 
 class spell_celestial_resonance : public AuraScript
@@ -336,12 +338,21 @@ class spell_celestial_resonance : public AuraScript
             return;
 
         beacon->SetFaction(player->GetFaction());
+        // Template is level 80; match the player so hit/resist rolls vs. the
+        // target use the player's level.
+        beacon->SetLevel(player->GetLevel(), false);
+
+        // Highest Holy Nova rank the priest knows (was hardcoded R9 / level 78,
+        // i.e. level-80 damage and healing from a level-20 priest).
+        uint32 holyNova = AffixSpellRank::Best(player, SPELL_HOLY_NOVA_R1);
+        if (!holyNova)
+            return;
 
         // Cast Holy Nova from the beacon's position.
         // Player GUID as originalCaster → damage/healing attributed to the player,
         // not the invisible creature.
         // Creature (not Player) caster → ToPlayer() guard in other SpellScripts is safe.
-        beacon->CastSpell(beacon, SPELL_HOLY_NOVA_R9,
+        beacon->CastSpell(beacon, holyNova,
             TriggerCastFlags(TRIGGERED_FULL_MASK),
             nullptr, nullptr, player->GetGUID());
 
