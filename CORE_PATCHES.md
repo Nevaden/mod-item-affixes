@@ -113,6 +113,22 @@ after the `OnPlayerBeforeSendChatMessage` call to catch the sentinel cleanly.
 
 ---
 
+## Linux / git alternative
+
+`patches/core.patch` contains the same changes as a plain git diff, made against the
+`mod-playerbots/azerothcore-wotlk` `Playerbot` branch (`45aabaa60`). Use it when PowerShell is not
+available:
+
+```bash
+cd <azerothcore-source>
+git apply --check modules/mod-item-affixes/patches/core.patch   # dry run
+git apply modules/mod-item-affixes/patches/core.patch
+# already applied? this succeeds:  git apply --check -R modules/mod-item-affixes/patches/core.patch
+```
+
+If the core has changed so the patch no longer applies, use `git apply -3` or apply the changes by
+hand from the sections above, then regenerate the file with `git diff > modules/mod-item-affixes/patches/core.patch`.
+
 ## After applying patches
 
 Rebuild the worldserver. See README.md → **Step 4: Build** for the command.
