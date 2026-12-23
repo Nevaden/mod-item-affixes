@@ -12,6 +12,7 @@
 #include "Item.h"
 #include "ItemTemplate.h"
 #include "Log.h"
+#include "ObjectMgr.h"
 #include "ObjectAccessor.h"
 #include "ObjectGuid.h"
 #include "Opcodes.h"
@@ -26,6 +27,9 @@
 #include <algorithm>
 #include <cstring>
 #include <sstream>
+
+// Max range for addon inspect lookups (PEEKUNIT / PEEKUNITALL), same as coa.
+constexpr float PEEK_UNIT_MAX_DISTANCE = 100.0f;
 
 // Hidden passive carrier auras for stat affixes (data/sql/db-world/spell_dbc_affix_stat_auras.sql).
 constexpr uint32 SPELL_AFFIX_MOVE_SPEED = 600010;  // SPELL_AURA_MOD_SPEED_ALWAYS
@@ -3838,9 +3842,11 @@ void ItemAffixMgr::HandleAddonMessage(Player* player, std::string const& payload
         LOG_DEBUG("module", "mod-item-affixes: PEEKUNIT from {} target={} luaSlot={} found={}",
             player->GetName(), targetName, luaSlot, target != nullptr);
 
-        if (!target || !target->IsInWorld())
+        // Only players you could actually inspect (same map, within range) --
+        // otherwise any client could read anyone's gear by name (ported from coa).
+        if (!target || !target->IsInWorld() || !target->IsWithinDistInMap(player, PEEK_UNIT_MAX_DISTANCE))
         {
-            // Not online — empty reply so the client stops retrying.
+            // Not online / out of range — empty reply so the client stops retrying.
             SendAddonMsg(player, Acore::StringFormat("INSPECTDATA|{}|{}|0", targetName, luaSlot));
             return;
         }
@@ -3912,26 +3918,34 @@ void ItemAffixMgr::HandleAddonMessage(Player* player, std::string const& payload
             player->GetName(), ownerName, itemId, buyout, auctionTypeStr, auctionIndex, groupOffset);
 
         // Find the auction via item_instance.  When buyout > 0, filter by buyoutprice.
+        // The owner name comes from the client: only a valid character name
+        // reaches the query, and it is escaped (SQL injection fix ported from
+        // the coa branch).
         QueryResult auctionResult;
-        if (buyout > 0)
+        std::string safeName = ownerName;
+        if (normalizePlayerName(safeName))
         {
-            auctionResult = CharacterDatabase.Query(
-                "SELECT ah.itemguid FROM auctionhouse ah "
-                "INNER JOIN item_instance ii ON ii.guid = ah.itemguid "
-                "INNER JOIN characters c ON c.guid = ah.itemowner "
-                "WHERE c.name = '{}' AND ii.itemEntry = {} AND ah.buyoutprice = {} "
-                "ORDER BY ah.id ASC LIMIT 1 OFFSET {}",
-                ownerName, itemId, buyout, groupOffset);
-        }
-        else
-        {
-            auctionResult = CharacterDatabase.Query(
-                "SELECT ah.itemguid FROM auctionhouse ah "
-                "INNER JOIN item_instance ii ON ii.guid = ah.itemguid "
-                "INNER JOIN characters c ON c.guid = ah.itemowner "
-                "WHERE c.name = '{}' AND ii.itemEntry = {} "
-                "ORDER BY ah.id ASC LIMIT 1 OFFSET {}",
-                ownerName, itemId, groupOffset);
+            CharacterDatabase.EscapeString(safeName);
+            if (buyout > 0)
+            {
+                auctionResult = CharacterDatabase.Query(
+                    "SELECT ah.itemguid FROM auctionhouse ah "
+                    "INNER JOIN item_instance ii ON ii.guid = ah.itemguid "
+                    "INNER JOIN characters c ON c.guid = ah.itemowner "
+                    "WHERE c.name = '{}' AND ii.itemEntry = {} AND ah.buyoutprice = {} "
+                    "ORDER BY ah.id ASC LIMIT 1 OFFSET {}",
+                    safeName, itemId, buyout, groupOffset);
+            }
+            else
+            {
+                auctionResult = CharacterDatabase.Query(
+                    "SELECT ah.itemguid FROM auctionhouse ah "
+                    "INNER JOIN item_instance ii ON ii.guid = ah.itemguid "
+                    "INNER JOIN characters c ON c.guid = ah.itemowner "
+                    "WHERE c.name = '{}' AND ii.itemEntry = {} "
+                    "ORDER BY ah.id ASC LIMIT 1 OFFSET {}",
+                    safeName, itemId, groupOffset);
+            }
         }
 
         if (!auctionResult)
@@ -3976,7 +3990,7 @@ void ItemAffixMgr::HandleAddonMessage(Player* player, std::string const& payload
         LOG_DEBUG("module", "mod-item-affixes: PEEKUNITALL from {} target={} found={}",
             player->GetName(), targetName, target != nullptr);
 
-        if (!target || !target->IsInWorld())
+        if (!target || !target->IsInWorld() || !target->IsWithinDistInMap(player, PEEK_UNIT_MAX_DISTANCE))
             return;
 
         for (uint8 cppSlot = EQUIPMENT_SLOT_START; cppSlot < EQUIPMENT_SLOT_END; ++cppSlot)
