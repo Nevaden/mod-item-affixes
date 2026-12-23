@@ -355,16 +355,23 @@ static void ApplyGenericStat(Player* player, uint8 statOp, int32 value, bool app
     float fval = static_cast<float>(value);
     switch (static_cast<GenericStatOp>(statOp))
     {
+        // Primary stats go to BASE_VALUE + UpdateStatBuffMod, exactly like gear stats
+        // in Player::_ApplyItemBonuses (shown as green bonus; BASE_PCT talents apply).
         case GSTAT_STAMINA:
-            player->HandleStatFlatModifier(UNIT_MOD_STAT_STAMINA,        TOTAL_VALUE, fval, apply); break;
+            player->HandleStatFlatModifier(UNIT_MOD_STAT_STAMINA, BASE_VALUE, fval, apply);
+            player->UpdateStatBuffMod(STAT_STAMINA); break;
         case GSTAT_STRENGTH:
-            player->HandleStatFlatModifier(UNIT_MOD_STAT_STRENGTH,       TOTAL_VALUE, fval, apply); break;
+            player->HandleStatFlatModifier(UNIT_MOD_STAT_STRENGTH, BASE_VALUE, fval, apply);
+            player->UpdateStatBuffMod(STAT_STRENGTH); break;
         case GSTAT_AGILITY:
-            player->HandleStatFlatModifier(UNIT_MOD_STAT_AGILITY,        TOTAL_VALUE, fval, apply); break;
+            player->HandleStatFlatModifier(UNIT_MOD_STAT_AGILITY, BASE_VALUE, fval, apply);
+            player->UpdateStatBuffMod(STAT_AGILITY); break;
         case GSTAT_INTELLECT:
-            player->HandleStatFlatModifier(UNIT_MOD_STAT_INTELLECT,      TOTAL_VALUE, fval, apply); break;
+            player->HandleStatFlatModifier(UNIT_MOD_STAT_INTELLECT, BASE_VALUE, fval, apply);
+            player->UpdateStatBuffMod(STAT_INTELLECT); break;
         case GSTAT_SPIRIT:
-            player->HandleStatFlatModifier(UNIT_MOD_STAT_SPIRIT,         TOTAL_VALUE, fval, apply); break;
+            player->HandleStatFlatModifier(UNIT_MOD_STAT_SPIRIT, BASE_VALUE, fval, apply);
+            player->UpdateStatBuffMod(STAT_SPIRIT); break;
         case GSTAT_ATTACK_POWER:
             player->HandleStatFlatModifier(UNIT_MOD_ATTACK_POWER,        TOTAL_VALUE, fval, apply); break;
         case GSTAT_RANGED_AP:
