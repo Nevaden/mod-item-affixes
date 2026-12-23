@@ -983,14 +983,29 @@ void ItemAffixMgr::ApplyTalentAffixes(Player* player, Item* item)
             continue;
         TalentAffixDef const& def = it->second;
 
-        SpellModifier* mod = new SpellModifier(nullptr);
-        mod->op      = static_cast<SpellModOp>(def.spellmodOp);
-        mod->type    = static_cast<SpellModType>(def.spellmodType);
-        mod->spellId = def.carrierSpell;
-        mod->mask    = flag96(def.familyFlags[0], def.familyFlags[1], def.familyFlags[2]);
-        mod->value   = def.valuePerRank * rolledVal;
-        player->AddSpellMod(mod, true);
-        mods.push_back(mod);
+        auto addMod = [&](SpellModOp op)
+        {
+            SpellModifier* mod = new SpellModifier(nullptr);
+            mod->op      = op;
+            mod->type    = static_cast<SpellModType>(def.spellmodType);
+            mod->spellId = def.carrierSpell;
+            mod->mask    = flag96(def.familyFlags[0], def.familyFlags[1], def.familyFlags[2]);
+            mod->value   = def.valuePerRank * rolledVal;
+            player->AddSpellMod(mod, true);
+            mods.push_back(mod);
+        };
+
+        addMod(static_cast<SpellModOp>(def.spellmodOp));
+
+        // Core applies SPELLMOD_DAMAGE only to direct damage/healing and
+        // SPELLMOD_DOT only to periodic ticks (Unit::SpellDamageBonusDone /
+        // SpellHealingBonusDone pick one by damagetype, so no double-dipping).
+        // Real "increases damage/healing of X" talents carry both, so mirror
+        // that here -- otherwise DoT/HoT talent affixes (Improved Rend,
+        // Rupture/Garrote, Serpent Sting, Corruption, Rejuvenation, Renew,
+        // the periodic part of Moonfire, ...) do nothing at all.
+        if (def.spellmodOp == uint8(SPELLMOD_DAMAGE) && def.spellmodType == uint8(SPELLMOD_PCT))
+            addMod(SPELLMOD_DOT);
 
     } while (result->NextRow());
 }
