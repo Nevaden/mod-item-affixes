@@ -2,6 +2,8 @@
 
 #include "Player.h"
 #include "SpellInfo.h"
+#include <optional>
+#include <shared_mutex>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -151,7 +153,8 @@ public:
     // -----------------------------------------------------------------------
     ImprintDef const*      GetDef     (uint32 imprintId) const;
     // GetInstance: checks cache first, then lazy-loads from characters DB.
-    ImprintInstance const* GetInstance(uint64 itemGuid);
+    // Returns a copy: the cache is shared across map threads.
+    std::optional<ImprintInstance> GetInstance(uint64 itemGuid);
     uint32                 ExtractionCount() const { return _extractionCount; }
 
     // Save SpellModifiers owned by an Imprint effect so they can be cleaned up.
@@ -174,6 +177,7 @@ private:
     std::unordered_map<uint32, ImprintDef>      _defs;      // imprintId -> def
     std::unordered_map<uint32, ImprintEffect*>  _effects;   // imprintId -> handler (not owned)
     std::unordered_map<uint64, ImprintInstance> _instances; // itemGuid  -> instance (cache)
+    mutable std::shared_mutex _instancesLock;               // guards _instances (6 map threads)
 };
 
 #define sImprintMgr ImprintMgr::instance()

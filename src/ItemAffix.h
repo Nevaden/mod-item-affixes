@@ -5,7 +5,9 @@
 #include "Player.h"     // SpellModifier, SpellModType (107=FLAT, 108=PCT), SpellModOp
 #include "SpellDefines.h" // SpellModOp enum values
 #include "Util.h"
+#include <mutex>
 #include <set>
+#include <shared_mutex>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -507,6 +509,11 @@ private:
     uint32 _classAffixMaxPerItem            = 0;     // 0 = unlimited (no cap); N = block once N class/spellmod affixes are APPLIED
     uint32 _badLuckStreakProtection         = 0;     // consecutive non-class options before next is forced class; 0 = disabled
     std::unordered_map<uint64, uint32> _optionStreak; // item GUID → consecutive non-class options seen this session
+    uint32 LoadOptionStreak(uint64 itemGuid) const;
+    void   StoreOptionStreak(uint64 itemGuid, uint32 value);
+    // Guards _optionStreak, _pendingReroll and _questRewardInProgress: they are
+    // touched from player opcode handlers on several map threads.
+    mutable std::mutex _stateLock;
     uint32 _talentAffixChanceGreen          = 10;    // % chance (0-100) an uncommon item rolls a talent affix
     uint32 _talentAffixChanceBlue           = 50;    // % chance (0-100) a rare item rolls a talent affix
     uint32 _talentAffixChancePurple         = 50;    // % chance (0-100) an epic item rolls a talent affix
@@ -524,6 +531,9 @@ private:
         int32 attackSpeedPct = 0;
     };
     std::unordered_map<uint64, PetStatBuff> _petStatBuffs;  // ownerGuid → accumulated pet stat buffs
+    // Guards _damageReductionPct and _petStatBuffs: read from damage hooks and
+    // creature updates on every map thread, written on equip/unequip.
+    mutable std::shared_mutex _statLock;
     uint8 _twoHanderBonusSlots      = 1;     // extra affix slots granted to 2H weapons (0 = no bonus)
     // Configurable option counts and reroll counts per quality tier
     uint8 _optionsCountGreen        = 1;     // how many options offered for green-quality items

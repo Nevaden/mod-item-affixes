@@ -300,6 +300,7 @@ uint8 PlayerProgressionMgr::CurrentUnlockedTier(uint32 totalRanksSpent) const
 
 void PlayerProgressionMgr::OnPlayerLogin(Player* player)
 {
+    std::lock_guard lock(_lock);
     if (!_enabled || !player || !player->GetSession())
         return;
 
@@ -311,6 +312,7 @@ void PlayerProgressionMgr::OnPlayerLogin(Player* player)
 
 void PlayerProgressionMgr::OnPlayerLogout(Player* player)
 {
+    std::lock_guard lock(_lock);
     if (!player || !player->GetSession())
         return;
 
@@ -321,6 +323,7 @@ void PlayerProgressionMgr::OnPlayerLogout(Player* player)
 
 void PlayerProgressionMgr::GrantTrickleXP(Player* player, uint32 characterXpAmount)
 {
+    std::lock_guard lock(_lock);
     if (!_enabled || !player || !player->GetSession() || characterXpAmount == 0)
         return;
 
@@ -340,6 +343,7 @@ void PlayerProgressionMgr::GrantTrickleXP(Player* player, uint32 characterXpAmou
 
 void PlayerProgressionMgr::GrantAffixXP(Player* player, uint32 itemQuality)
 {
+    std::lock_guard lock(_lock);
     if (!_enabled || !player || !player->GetSession())
         return;
 
@@ -363,6 +367,7 @@ void PlayerProgressionMgr::GrantAffixXP(Player* player, uint32 itemQuality)
 
 void PlayerProgressionMgr::ApplyCharacterXpBonus(Player* player, uint32& amount)
 {
+    std::lock_guard lock(_lock);
     if (!_enabled || !player || !player->GetSession() || amount == 0)
         return;
 
@@ -379,6 +384,7 @@ void PlayerProgressionMgr::ApplyCharacterXpBonus(Player* player, uint32& amount)
 
 uint8 PlayerProgressionMgr::GetNodeRank(uint64 guid, uint16 nodeId) const
 {
+    std::lock_guard lock(_lock);
     auto charIt = _characterCache.find(guid);
     if (charIt == _characterCache.end())
         return 0;
@@ -388,6 +394,7 @@ uint8 PlayerProgressionMgr::GetNodeRank(uint64 guid, uint16 nodeId) const
 
 float PlayerProgressionMgr::GetNodeBonus(uint64 guid, uint16 nodeId) const
 {
+    std::lock_guard lock(_lock);
     uint8 rank = GetNodeRank(guid, nodeId);
     if (rank == 0)
         return 0.0f;
@@ -604,6 +611,7 @@ void PlayerProgressionMgr::ApplySpellPowerDynamicBonus(Player* player)
 
 void PlayerProgressionMgr::RecomputeSpellPowerBonus(Player* player)
 {
+    std::lock_guard lock(_lock);
     if (!player)
         return;
 
@@ -624,16 +632,19 @@ void PlayerProgressionMgr::RecomputeSpellPowerBonus(Player* player)
 
 AccountProgressionState PlayerProgressionMgr::GetAccountState(uint32 accountId)
 {
+    std::lock_guard lock(_lock);
     return GetOrLoadAccount(accountId);
 }
 
 std::unordered_map<uint16, uint8> PlayerProgressionMgr::GetCharacterNodeRanks(uint64 guid)
 {
+    std::lock_guard lock(_lock);
     return GetOrLoadCharacterNodes(guid);
 }
 
 void PlayerProgressionMgr::GrantXp(Player* player, uint64 amount)
 {
+    std::lock_guard lock(_lock);
     if (!player || !player->GetSession())
         return;
 
@@ -646,6 +657,7 @@ void PlayerProgressionMgr::GrantXp(Player* player, uint64 amount)
 
 void PlayerProgressionMgr::ForceReset(Player* player)
 {
+    std::lock_guard lock(_lock);
     if (!player || !player->GetSession())
         return;
 
@@ -725,6 +737,7 @@ void PlayerProgressionMgr::SendProgState(Player* player)
 
 void PlayerProgressionMgr::HandleAddonMessage(Player* player, std::vector<std::string_view> const& parts)
 {
+    std::lock_guard lock(_lock);
     if (!_enabled || !player || !player->GetSession() || parts.size() < 2)
         return;
 

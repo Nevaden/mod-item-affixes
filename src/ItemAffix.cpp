@@ -1348,6 +1348,7 @@ void ItemAffixMgr::PersistAffix(uint64 itemGuid, uint8 slot, uint32 affixId, int
 
 void ItemAffixMgr::ApplyDamageReduction(uint64 guid, int32 value, bool apply)
 {
+    std::unique_lock lock(_statLock);
     auto& tracked = _damageReductionPct[guid];
     tracked = apply ? tracked + value : tracked - value;
     if (tracked <= 0)
@@ -1356,12 +1357,14 @@ void ItemAffixMgr::ApplyDamageReduction(uint64 guid, int32 value, bool apply)
 
 int32 ItemAffixMgr::GetDamageReductionPct(uint64 guid) const
 {
+    std::shared_lock lock(_statLock);
     auto it = _damageReductionPct.find(guid);
     return (it != _damageReductionPct.end()) ? it->second : 0;
 }
 
 void ItemAffixMgr::ApplyPetStatBuff(uint64 ownerGuid, uint8 statOp, int32 value, bool apply)
 {
+    std::unique_lock lock(_statLock);
     auto& buff = _petStatBuffs[ownerGuid];
     int32 delta = apply ? value : -value;
     switch (static_cast<GenericStatOp>(statOp))
@@ -1402,9 +1405,13 @@ void ItemAffixMgr::ApplyPetStatDelta(Creature* pet, GenericStatOp statOp, int32 
 
 void ItemAffixMgr::ApplyBuffsToPet(Creature* pet, Player* owner)
 {
-    auto it = _petStatBuffs.find(owner->GetGUID().GetRawValue());
-    if (it == _petStatBuffs.end()) return;
-    const PetStatBuff& buff = it->second;
+    PetStatBuff buff;
+    {
+        std::shared_lock lock(_statLock);
+        auto it = _petStatBuffs.find(owner->GetGUID().GetRawValue());
+        if (it == _petStatBuffs.end()) return;
+        buff = it->second;  // copy; apply outside the lock
+    }
 
     if (buff.healthPct != 0)
     {
@@ -1421,18 +1428,21 @@ void ItemAffixMgr::ApplyBuffsToPet(Creature* pet, Player* owner)
 
 int32 ItemAffixMgr::GetPetDamagePct(uint64 ownerGuid) const
 {
+    std::shared_lock lock(_statLock);
     auto it = _petStatBuffs.find(ownerGuid);
     return (it != _petStatBuffs.end()) ? it->second.damagePct : 0;
 }
 
 int32 ItemAffixMgr::GetPetDmgRedPct(uint64 ownerGuid) const
 {
+    std::shared_lock lock(_statLock);
     auto it = _petStatBuffs.find(ownerGuid);
     return (it != _petStatBuffs.end()) ? it->second.dmgRedPct : 0;
 }
 
 int32 ItemAffixMgr::GetPetCooldownPct(uint64 ownerGuid) const
 {
+    std::shared_lock lock(_statLock);
     auto it = _petStatBuffs.find(ownerGuid);
     return (it != _petStatBuffs.end()) ? it->second.cooldownPct : 0;
 }
@@ -2550,7 +2560,7 @@ void ItemAffixMgr::SendItemStatus(Player* player, Item* item, std::string const&
     // shows the imprint even when the regular affix system hasn't assigned any slots.
     if (slots.empty())
     {
-        bool hasImprint = sImprintMgr->GetInstance(rawGuid) != nullptr;
+        bool hasImprint = sImprintMgr->GetInstance(rawGuid).has_value();
         bool hasTalent  = CharacterDatabase.Query(
             "SELECT 1 FROM item_talent_affix WHERE item_guid = {} LIMIT 1", rawGuid) != nullptr;
         if (!hasImprint && !hasTalent && extraTalentLine.empty())
@@ -2651,7 +2661,7 @@ void ItemAffixMgr::SendItemStatus(Player* player, Item* item, std::string const&
     }
 
     // Append Imprint line if the item carries one.
-    ImprintInstance const* impInst = sImprintMgr->GetInstance(item->GetGUID().GetRawValue());
+    std::optional<ImprintInstance> const impInst = sImprintMgr->GetInstance(item->GetGUID().GetRawValue());
     if (impInst)
     {
         ImprintDef const* impDef = sImprintMgr->GetDef(impInst->imprintId);
@@ -2745,7 +2755,12 @@ void ItemAffixMgr::HandleRollRequest(Player* player, Item* item, uint8 affixSlot
     // Bad-luck streak protection: persistent counter of consecutive non-class options shown
     // across all rolls and rerolls for this item. Resets to 0 when a class option is generated.
     uint64 itemGuidForStreak = item->GetGUID().GetRawValue();
-    uint32& optionStreak = _optionStreak[itemGuidForStreak];
+    struct StreakWriteBack
+    {
+        ItemAffixMgr* mgr; uint64 guid; uint32 value;
+        ~StreakWriteBack() { mgr->StoreOptionStreak(guid, value); }
+    } streakWb{ this, itemGuidForStreak, LoadOptionStreak(itemGuidForStreak) };
+    uint32& optionStreak = streakWb.value;
 
     // Roll distinct affix IDs, pre-rolling the stat value for each so the
     // player sees exactly what they will get before they choose.
@@ -3066,7 +3081,12 @@ void ItemAffixMgr::HandleRerollRequest(Player* player, Item* item, int8 spec,
                 chosen.push_back(finalOpts[j]);
 
         // Bad-luck streak protection: same persistent counter as the initial roll.
-        uint32& optionStreak = _optionStreak[itemGuid];
+        struct StreakWriteBack
+        {
+            ItemAffixMgr* mgr; uint64 guid; uint32 value;
+            ~StreakWriteBack() { mgr->StoreOptionStreak(guid, value); }
+        } streakWb{ this, itemGuid, LoadOptionStreak(itemGuid) };
+        uint32& optionStreak = streakWb.value;
 
         // Phase 2: roll new options for each unlocked slot.
         // keptOriginal[j]=true means roll failed — keep the original value.
@@ -3507,21 +3527,45 @@ ReforgePickResult ItemAffixMgr::CommitReforgePick(Player* player, Item* item, ui
 }
 
 // ---------------------------------------------------------------------------
+// Bad-luck streak storage (copied in/out under _stateLock; never hold a
+// reference into the map across a roll, another map thread may rehash it)
+// ---------------------------------------------------------------------------
+
+uint32 ItemAffixMgr::LoadOptionStreak(uint64 itemGuid) const
+{
+    std::lock_guard lock(_stateLock);
+    auto it = _optionStreak.find(itemGuid);
+    return it != _optionStreak.end() ? it->second : 0;
+}
+
+void ItemAffixMgr::StoreOptionStreak(uint64 itemGuid, uint32 value)
+{
+    std::lock_guard lock(_stateLock);
+    if (value)
+        _optionStreak[itemGuid] = value;
+    else
+        _optionStreak.erase(itemGuid);
+}
+
+// ---------------------------------------------------------------------------
 // Pending-reroll flag helpers
 // ---------------------------------------------------------------------------
 
 void ItemAffixMgr::SetPendingReroll(uint64 playerGuid)
 {
+    std::lock_guard lock(_stateLock);
     _pendingReroll.insert(playerGuid);
 }
 
 bool ItemAffixMgr::IsPendingReroll(uint64 playerGuid) const
 {
+    std::lock_guard lock(_stateLock);
     return _pendingReroll.count(playerGuid) != 0;
 }
 
 void ItemAffixMgr::ClearPendingReroll(uint64 playerGuid)
 {
+    std::lock_guard lock(_stateLock);
     _pendingReroll.erase(playerGuid);
 }
 
@@ -3532,6 +3576,7 @@ void ItemAffixMgr::ClearPendingReroll(uint64 playerGuid)
 
 void ItemAffixMgr::SetQuestRewardInProgress(uint64 playerGuid, bool inProgress)
 {
+    std::lock_guard lock(_stateLock);
     if (inProgress)
         _questRewardInProgress.insert(playerGuid);
     else
@@ -3540,6 +3585,7 @@ void ItemAffixMgr::SetQuestRewardInProgress(uint64 playerGuid, bool inProgress)
 
 bool ItemAffixMgr::IsQuestRewardInProgress(uint64 playerGuid) const
 {
+    std::lock_guard lock(_stateLock);
     return _questRewardInProgress.count(playerGuid) != 0;
 }
 
@@ -3593,7 +3639,7 @@ void ItemAffixMgr::AppendAffixPayload(std::string& msg, uint64 rawGuid,
         } while (talentResult->NextRow());
     }
 
-    ImprintInstance const* impInst = sImprintMgr->GetInstance(rawGuid);
+    std::optional<ImprintInstance> const impInst = sImprintMgr->GetInstance(rawGuid);
     if (impInst)
     {
         ImprintDef const* impDef = sImprintMgr->GetDef(impInst->imprintId);
@@ -4060,7 +4106,7 @@ void ItemAffixMgr::HandleAddonMessage(Player* player, std::string const& payload
         // so check that condition here and send an empty DATA|bag|slot|0 if needed.
         uint64 rawGuid = item->GetGUID().GetRawValue();
         auto   slots   = LoadAffixSlots(rawGuid);
-        bool hasImprint = sImprintMgr->GetInstance(rawGuid) != nullptr;
+        bool hasImprint = sImprintMgr->GetInstance(rawGuid).has_value();
         bool hasTalent  = CharacterDatabase.Query(
             "SELECT 1 FROM item_talent_affix WHERE item_guid = {} LIMIT 1", rawGuid) != nullptr;
         if (slots.empty() && !hasImprint && !hasTalent)
