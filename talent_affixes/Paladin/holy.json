@@ -30,13 +30,13 @@
     {"_todo": "Spiritual Focus (5r, tier 1) — Reduces pushback chance while casting Flash of Light and Holy Light by 14/28/42/56/70%. Pushback resistance mechanic, not implementable as SpellMod."},
 
     {
-      "id": 200,
+      "id": 200, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Seals of the Pure",
       "class": "PALADIN",
       "spec_tree": 0,
       "max_rank": 5,
       "spell_family": "PALADIN",
-      "family_flags": [134217728, 536870912, 0],
+      "family_flags": [1024, 4196352, 0],
       "carrier_spell": 20154,
       "carrier_name": "Seal of Righteousness",
       "spellmod_op": "DAMAGE",
@@ -49,13 +49,13 @@
     {"_section": "── Tier 2 (5 pts) ───────────────────────────────────────"},
 
     {
-      "id": 22,
+      "id": 22, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Healing Light",
       "class": "PALADIN",
       "spec_tree": 0,
       "max_rank": 3,
       "spell_family": "PALADIN",
-      "family_flags": [3221225472, 0, 0],
+      "family_flags": [3223322624, 65536, 0],
       "carrier_spell": 635,
       "carrier_name": "Holy Light",
       "spellmod_op": "DAMAGE",
@@ -116,13 +116,13 @@
     {"_todo": "Divine Favor (1r, tier 5) — Single-rank talent, excluded by design."},
 
     {
-      "id": 202,
+      "id": 202, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Sanctified Light",
       "class": "PALADIN",
       "spec_tree": 0,
       "max_rank": 3,
       "spell_family": "PALADIN",
-      "family_flags": [2149580800, 0, 0],
+      "family_flags": [2149580800, 65536, 0],
       "carrier_spell": 635,
       "carrier_name": "Holy Light",
       "spellmod_op": "CRIT_CHANCE",

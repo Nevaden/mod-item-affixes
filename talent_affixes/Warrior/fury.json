@@ -23,13 +23,13 @@
     {"_todo": "Armored to the Teeth (3r, tier 1) — Increases AP by 1/2/3 for every 180 armor. Stat conversion, not implementable as SpellMod."},
 
     {
-      "id": 400,
+      "id": 400, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Booming Voice",
       "class": "WARRIOR",
       "spec_tree": 1,
       "max_rank": 2,
       "spell_family": "WARRIOR",
-      "family_flags": [65536, 128, 0],
+      "family_flags": [196608, 128, 0],
       "carrier_spell": 6673,
       "carrier_name": "Battle Shout",
       "spellmod_op": "DURATION",

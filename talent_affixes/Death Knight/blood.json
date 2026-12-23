@@ -29,22 +29,7 @@
 
     {"_todo": "Butchery (2r, tier 1) — You generate 1/2 Runic Power per 5 seconds while in combat and 10/20 Runic Power when killing an enemy that yields XP or honor. Passive RP generation, not implementable as SpellMod."},
 
-    {
-      "id": 60,
-      "name": "Improved Icy Touch",
-      "class": "DK",
-      "spec_tree": 0,
-      "max_rank": 3,
-      "spell_family": "DK",
-      "family_flags": [66, 0, 0],
-      "carrier_spell": 45477,
-      "carrier_name": "Icy Touch",
-      "spellmod_op": "DAMAGE",
-      "spellmod_type": "PCT",
-      "value_per_rank": 5,
-      "notes": "flags=[66,0,0]=0x00000042. IcyTouch(45477) confirmed SPELLFAMILY_DK. mask0 bit1(2)+bit6(64)=66. Icy Touch damage +5%/rank.",
-      "verified": true
-    },
+    {"_removed": "Improved Icy Touch (60) duplicated Frost 640 in the wrong tree; retired 2026-12-03 via _maps.json removedTalentAffixes."},
 
     {
       "id": 61,
@@ -64,13 +49,13 @@
     },
 
     {
-      "id": 621,
+      "id": 621, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Subversion",
       "class": "DK",
       "spec_tree": 0,
       "max_rank": 3,
       "spell_family": "DK",
-      "family_flags": [20971520, 131072, 0],
+      "family_flags": [20971520, 134348800, 128],
       "carrier_spell": 45902,
       "carrier_name": "Blood Strike",
       "spellmod_op": "CRIT_CHANCE",

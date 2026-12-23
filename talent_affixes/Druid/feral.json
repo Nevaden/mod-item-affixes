@@ -54,13 +54,13 @@
     {"_todo": "Feral Swiftness (2r, tier 2) — Increases movement speed in Cat Form and reduces movement impair duration. Movement speed + mechanic, not implementable as SpellMod."},
 
     {
-      "id": 341,
+      "id": 341, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Savage Fury",
       "class": "DRUID",
       "spec_tree": 1,
       "max_rank": 2,
       "spell_family": "DRUID",
-      "family_flags": [6144, 1088, 0],
+      "family_flags": [6144, 0, 262144],
       "carrier_spell": 1822,
       "carrier_name": "Rake",
       "spellmod_op": "DAMAGE",
@@ -115,13 +115,13 @@
     {"_todo": "Primal Precision (2r, tier 4) — Increases expertise and refunds energy on dodged/parried attacks. Passive stat + proc, not implementable as SpellMod."},
 
     {
-      "id": 345,
+      "id": 345, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Shredding Attacks",
       "class": "DRUID",
       "spec_tree": 1,
       "max_rank": 2,
       "spell_family": "DRUID",
-      "family_flags": [32768, 0, 0],
+      "family_flags": [32768, 256, 0],
       "carrier_spell": 5221,
       "carrier_name": "Shred",
       "spellmod_op": "COST",
@@ -146,13 +146,13 @@
     {"_section": "── Tier 7 (30 pts) ──────────────────────────────────────"},
 
     {
-      "id": 94,
+      "id": 94, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Improved Mangle",
       "class": "DRUID",
       "spec_tree": 1,
       "max_rank": 3,
       "spell_family": "DRUID",
-      "family_flags": [0, 1088, 0],
+      "family_flags": [0, 64, 0],
       "carrier_spell": 33878,
       "carrier_name": "Mangle (Bear)",
       "spellmod_op": "COOLDOWN",

@@ -38,13 +38,13 @@
     {"_todo": "Improved Ghost Wolf (2r, tier 2) — Reduces cast time of Ghost Wolf by 1/2s. CASTING_TIME FLAT -1000ms/rank on Ghost Wolf(2645) — add after verifying .spellinfo all 2645."},
 
     {
-      "id": 581,
+      "id": 581, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Improved Shields",
       "class": "SHAMAN",
       "spec_tree": 1,
       "max_rank": 3,
       "spell_family": "SHAMAN",
-      "family_flags": [1024, 32, 0],
+      "family_flags": [0, 1056, 0],
       "carrier_spell": 324,
       "carrier_name": "Lightning Shield",
       "spellmod_op": "EFFECT1",

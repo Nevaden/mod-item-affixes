@@ -43,13 +43,13 @@
     {"_section": "── Tier 2 (5 pts) ───────────────────────────────────────"},
 
     {
-      "id": 221,
+      "id": 221, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Improved Devotion Aura",
       "class": "PALADIN",
       "spec_tree": 1,
       "max_rank": 5,
       "spell_family": "PALADIN",
-      "family_flags": [64, 0, 32],
+      "family_flags": [64, 0, 0],
       "carrier_spell": 465,
       "carrier_name": "Devotion Aura",
       "spellmod_op": "EFFECT1",

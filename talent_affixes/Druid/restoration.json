@@ -63,13 +63,13 @@
     },
 
     {
-      "id": 362,
+      "id": 362, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Subtlety",
       "class": "DRUID",
       "spec_tree": 2,
       "max_rank": 5,
       "spell_family": "DRUID",
-      "family_flags": [4294967295, 4294967295, 4294967295],
+      "family_flags": [262384, 239603734, 0],
       "carrier_spell": 774,
       "carrier_name": "Rejuvenation",
       "spellmod_op": "THREAT",

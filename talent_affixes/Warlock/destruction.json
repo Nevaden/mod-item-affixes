@@ -52,13 +52,13 @@
     {"_section": "── Tier 3 (10 pts) ──────────────────────────────────────"},
 
     {
-      "id": 300,
+      "id": 300, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Bane",
       "class": "WARLOCK",
       "spec_tree": 2,
       "max_rank": 5,
       "spell_family": "WARLOCK",
-      "family_flags": [5, 131072, 0],
+      "family_flags": [5, 131200, 0],
       "carrier_spell": 686,
       "carrier_name": "Shadow Bolt",
       "spellmod_op": "CASTING_TIME",
@@ -69,13 +69,13 @@
     },
 
     {
-      "id": 82,
+      "id": 82, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Cataclysm",
       "class": "WARLOCK",
       "spec_tree": 2,
       "max_rank": 5,
       "spell_family": "WARLOCK",
-      "family_flags": [4294967295, 4294967295, 4294967295],
+      "family_flags": [997, 8589504, 0],
       "carrier_spell": 686,
       "carrier_name": "Shadow Bolt",
       "spellmod_op": "COST",
@@ -112,13 +112,13 @@
     {"_section": "── Tier 5 (20 pts) ──────────────────────────────────────"},
 
     {
-      "id": 302,
+      "id": 302, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Emberstorm",
       "class": "WARLOCK",
       "spec_tree": 2,
       "max_rank": 5,
       "spell_family": "WARLOCK",
-      "family_flags": [4294967295, 4294967295, 4294967295],
+      "family_flags": [868, 8519872, 0],
       "carrier_spell": 686,
       "carrier_name": "Shadow Bolt",
       "spellmod_op": "DAMAGE",

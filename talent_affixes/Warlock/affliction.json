@@ -153,13 +153,13 @@
     {"_section": "── Tier 6 (25 pts) ──────────────────────────────────────"},
 
     {
-      "id": 264,
+      "id": 264, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Shadow Mastery",
       "class": "WARLOCK",
       "spec_tree": 0,
       "max_rank": 5,
       "spell_family": "WARLOCK",
-      "family_flags": [4294967295, 4294967295, 4294967295],
+      "family_flags": [524433, 4528400, 0],
       "carrier_spell": 172,
       "carrier_name": "Corruption",
       "spellmod_op": "DAMAGE",
@@ -170,13 +170,13 @@
     },
 
     {
-      "id": 265,
+      "id": 265, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Contagion",
       "class": "WARLOCK",
       "spec_tree": 0,
       "max_rank": 5,
       "spell_family": "WARLOCK",
-      "family_flags": [1026, 16, 0],
+      "family_flags": [0, 16, 0],
       "carrier_spell": 980,
       "carrier_name": "Curse of Agony",
       "spellmod_op": "DAMAGE",

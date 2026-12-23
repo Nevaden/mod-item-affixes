@@ -42,9 +42,9 @@
       }
     },
     {
-      "id": 120, "name": "Opportunity",
+      "id": 120, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)", "name": "Opportunity",
       "class": "ROGUE", "spec_tree": 2, "max_rank": 5,
-      "spell_family": "ROGUE", "family_flags": [772, 2097152, 0],
+      "spell_family": "ROGUE", "family_flags": [516, 6, 0],
       "carrier_spell": 1752, "carrier_name": "Sinister Strike",
       "spellmod_op": "DAMAGE", "spellmod_type": "PCT", "value_per_rank": 4,
       "notes": "Backstab+Ambush+Garrote+Mutilate dmg +4% per bonus rank. Unique bits: Backstab bit2(4)|Garrote bit8(256)|Ambush bit9(512)=772 in mask0; Mutilate bit21(2097152) in mask1. Bit 23 excluded — shared across Rogue offensive spells.",

@@ -43,13 +43,13 @@
     },
 
     {
-      "id": 320,
+      "id": 320, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Moonglow",
       "class": "DRUID",
       "spec_tree": 0,
       "max_rank": 3,
       "spell_family": "DRUID",
-      "family_flags": [4294967295, 4294967295, 4294967295],
+      "family_flags": [119, 41943040, 0],
       "carrier_spell": 2912,
       "carrier_name": "Starfire",
       "spellmod_op": "COST",
@@ -62,13 +62,13 @@
     {"_section": "── Tier 2 (5 pts) ───────────────────────────────────────"},
 
     {
-      "id": 321,
+      "id": 321, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Nature's Majesty",
       "class": "DRUID",
       "spec_tree": 0,
       "max_rank": 2,
       "spell_family": "DRUID",
-      "family_flags": [37, 33554432, 0],
+      "family_flags": [37, 41943040, 0],
       "carrier_spell": 2912,
       "carrier_name": "Starfire",
       "spellmod_op": "CRIT_CHANCE",
@@ -161,13 +161,13 @@
     {"_section": "── Tier 8 (35 pts) ──────────────────────────────────────"},
 
     {
-      "id": 324,
+      "id": 324, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Genesis",
       "class": "DRUID",
       "spec_tree": 0,
       "max_rank": 5,
       "spell_family": "DRUID",
-      "family_flags": [4294967295, 4294967295, 4294967295],
+      "family_flags": [4194432, 0, 0],
       "carrier_spell": 2912,
       "carrier_name": "Starfire",
       "spellmod_op": "DAMAGE",

@@ -49,13 +49,13 @@
     {"_todo": "Ignite (5r, tier 1) — When your fire spell crits, the target burns for 20/40/60/80/100% of crit bonus damage over 4 sec. Proc-based DoT, not implementable as SpellMod."},
 
     {
-      "id": 522,
+      "id": 522, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Incineration",
       "class": "MAGE",
       "spec_tree": 1,
       "max_rank": 2,
       "spell_family": "MAGE",
-      "family_flags": [18, 0, 0],
+      "family_flags": [536871442, 0, 0],
       "carrier_spell": 2136,
       "carrier_name": "Fire Blast",
       "spellmod_op": "CRIT_CHANCE",
@@ -68,13 +68,13 @@
     {"_section": "── Tier 2 (5 pts) ───────────────────────────────────────"},
 
     {
-      "id": 2,
+      "id": 2, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Improved Fireball",
       "class": "MAGE",
       "spec_tree": 1,
       "max_rank": 5,
       "spell_family": "MAGE",
-      "family_flags": [1, 0, 8],
+      "family_flags": [1, 0, 0],
       "carrier_spell": 133,
       "carrier_name": "Fireball",
       "spellmod_op": "CASTING_TIME",

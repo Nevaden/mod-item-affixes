@@ -31,13 +31,13 @@
     {"_section": "── Tier 1 (0 pts) ───────────────────────────────────────"},
 
     {
-      "id": 660,
+      "id": 660, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Vicious Strikes",
       "class": "DK",
       "spec_tree": 2,
       "max_rank": 2,
       "spell_family": "DK",
-      "family_flags": [1, 134217728, 0],
+      "family_flags": [17, 134217728, 128],
       "carrier_spell": 45462,
       "carrier_name": "Plague Strike",
       "spellmod_op": "CRIT_CHANCE",
@@ -68,13 +68,13 @@
     {"_section": "── Tier 2 (5 pts) ───────────────────────────────────────"},
 
     {
-      "id": 661,
+      "id": 661, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Epidemic",
       "class": "DK",
       "spec_tree": 2,
       "max_rank": 2,
       "spell_family": "DK",
-      "family_flags": [0, 100663296, 0],
+      "family_flags": [0, 100663296, 16],
       "carrier_spell": 55078,
       "carrier_name": "Blood Plague",
       "spellmod_op": "DURATION",
@@ -85,13 +85,13 @@
     },
 
     {
-      "id": 662,
+      "id": 662, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Morbidity",
       "class": "DK",
       "spec_tree": 2,
       "max_rank": 3,
       "spell_family": "DK",
-      "family_flags": [8192, 0, 0],
+      "family_flags": [32, 0, 0],
       "carrier_spell": 47541,
       "carrier_name": "Death Coil",
       "spellmod_op": "COOLDOWN",

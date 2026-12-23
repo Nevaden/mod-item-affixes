@@ -63,5 +63,5 @@
   },
 
   "_removedTalentAffixes_note": "Talent affixes moved here are deleted from talent_affix_def on the next update_affixes.bat run. Full data is kept for history and can be restored by moving the entry back to its class file. If an id is reused in the active array it will be deleted then re-inserted on each run — that is safe.",
-  "removedTalentAffixes": []
+  "removedTalentAffixes": [60]
 }

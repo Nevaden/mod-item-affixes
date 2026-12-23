@@ -72,13 +72,13 @@
     {"_todo": "Shatter (5r, tier 2) — Increases crit chance of spells against frozen targets by 10/20/30/40/50%. Conditional (target is frozen), not implementable as flat SpellMod."},
 
     {
-      "id": 543,
+      "id": 543, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Arctic Reach",
       "class": "MAGE",
       "spec_tree": 2,
       "max_rank": 2,
       "spell_family": "MAGE",
-      "family_flags": [525024, 0, 0],
+      "family_flags": [131232, 1048576, 0],
       "carrier_spell": 116,
       "carrier_name": "Frostbolt",
       "spellmod_op": "RANGE",
