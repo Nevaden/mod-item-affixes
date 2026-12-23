@@ -494,10 +494,14 @@ bool ImprintMgr::ExtractImprint(Player* player, Item* sourceItem)
         return false;
     }
 
-    // Remove source item from bag/equip slot before creating the rune.
-    player->RemoveItem(sourceItem->GetBagSlot(), sourceItem->GetSlot(), true);
+    // Remember where the source item lives. It must stay in place until it is
+    // destroyed: RemoveItem() would reset its slot to NULL_SLOT and make the
+    // later DestroyItem() a no-op (the item came back after relog).
+    uint8 const srcBag  = sourceItem->GetBagSlot();
+    uint8 const srcSlot = sourceItem->GetSlot();
+    bool  const wasEquipped = sourceItem->IsEquipped();
 
-    // Create the Rune in bags
+    // Create the Rune first (dest was validated above), so a failure loses nothing.
     Item* runeItem = player->StoreNewItem(dest, def->runeItemId, true);
     if (!runeItem)
     {
@@ -509,9 +513,16 @@ bool ImprintMgr::ExtractImprint(Player* player, Item* sourceItem)
     uint64 runeGuid = runeItem->GetGUID().GetRawValue();
     SaveInstance(runeGuid, inst->imprintId, newExtractionsLeft);
 
-    // Update the source item's extractions_left (item is destroyed — just delete the row)
+    // The source item is destroyed: drop its imprint row, then the item itself
+    // (DestroyItem also deletes it from the characters DB on next save).
     DeleteInstance(guid);
-    player->DestroyItem(sourceItem->GetBagSlot(), sourceItem->GetSlot(), true);
+    player->DestroyItem(srcBag, srcSlot, true);
+    sourceItem = nullptr;  // freed by DestroyItem
+
+    // DestroyItem does not fire OnPlayerUnequip: strip the destroyed item's
+    // affix stats, SpellMods and imprint effect now.
+    if (wasEquipped)
+        sItemAffixMgr->ResyncEquipment(player);
 
     ChatHandler(player->GetSession()).PSendSysMessage(
         "Extracted: |cffA335EE{} Rune|r ({} extraction(s) remaining on this Rune).",
