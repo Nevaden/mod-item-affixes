@@ -77,7 +77,14 @@ public:
         PLAYERHOOK_ON_GIVE_EXP,
         PLAYERHOOK_ON_BEFORE_QUEST_REWARD,
         PLAYERHOOK_ON_QUEST_COMPUTE_EXP,
+        PLAYERHOOK_ON_UPDATE,
     }) {}
+
+    // Catches unequips that bypass Player::SwapItem (autostore to bag, destroy).
+    void OnPlayerUpdate(Player* player, uint32 diff) override
+    {
+        sItemAffixMgr->CheckEquipmentConsistency(player, diff);
+    }
 
     void OnPlayerLogin(Player* player) override
     {

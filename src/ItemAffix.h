@@ -188,6 +188,9 @@ struct ItemAffixPlayerData : public DataMap::Base
     // base spell ID -> variant spell ID currently taught to the player.
     // Populated by CollectAndApplySpellSwaps; cleared by RemoveSpellSwaps.
     std::unordered_map<uint32, uint32> activeSpellSwaps;
+
+    // OnPlayerUpdate countdown for CheckEquipmentConsistency (ms).
+    uint32 equipCheckTimer = 0;
 };
 
 // Persisted affix record: one row in item_affix table (applied affixes only)
@@ -325,6 +328,16 @@ public:
     // Remove ALL active mods then reapply for every currently equipped item.
     // excludeGuid: passed to ReapplyAllEquipped to exclude the item being unequipped.
     void SyncAffixes(Player* player, ObjectGuid excludeGuid = ObjectGuid::Empty);
+
+    // Full resync of affixes, imprints and progression SP after an equipment
+    // change that did not go through OnPlayerEquip/OnPlayerUnequip.
+    void ResyncEquipment(Player* player);
+
+    // OnPlayerUpdate: once per second, resync if any tracked item GUID is no
+    // longer equipped. OnPlayerUnequip only fires from Player::SwapItem, so an
+    // equipped item moved by the bag-button autostore opcode or destroyed
+    // would otherwise keep its mods until the next equip or relog.
+    void CheckEquipmentConsistency(Player* player, uint32 diff);
 
     AffixDefinition const* GetAffixDef(uint32 id) const;
 

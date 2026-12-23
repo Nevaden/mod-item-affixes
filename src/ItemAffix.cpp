@@ -2065,6 +2065,70 @@ void ItemAffixMgr::SyncAffixes(Player* player, ObjectGuid excludeGuid)
 }
 
 // ---------------------------------------------------------------------------
+// ResyncEquipment / CheckEquipmentConsistency
+// ---------------------------------------------------------------------------
+
+void ItemAffixMgr::ResyncEquipment(Player* player)
+{
+    if (!player)
+        return;
+    SyncAffixes(player);
+    sImprintMgr->SyncImprints(player);
+    sPlayerProgressionMgr->RecomputeSpellPowerBonus(player);
+}
+
+void ItemAffixMgr::CheckEquipmentConsistency(Player* player, uint32 diff)
+{
+    if (!player)
+        return;
+    ItemAffixPlayerData* data = player->CustomData.Get<ItemAffixPlayerData>("ItemAffixData");
+    if (!data)
+        return;  // nothing has ever been applied for this player
+    if (data->equipCheckTimer > diff)
+    {
+        data->equipCheckTimer -= diff;
+        return;
+    }
+    data->equipCheckTimer = 1000;
+
+    std::unordered_set<uint64> equipped;
+    for (uint8 slot = EQUIPMENT_SLOT_START; slot < EQUIPMENT_SLOT_END; ++slot)
+        if (Item* item = player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot))
+            equipped.insert(item->GetGUID().GetRawValue());
+
+    auto stale = [&equipped](auto const& tracked)
+    {
+        for (auto const& entry : tracked)
+            if (!equipped.count(entry.first))
+                return true;
+        return false;
+    };
+
+    auto anyStale = [&]()
+    {
+        return stale(data->activeMods) || stale(data->activeStatMods) || stale(data->activeTalentMods)
+            || stale(data->activeGemStatMods) || stale(data->activeImprints) || stale(data->activeImprintMods);
+    };
+
+    if (anyStale())
+    {
+        LOG_DEBUG("module", "mod-item-affixes: {} unequipped an affix item outside SwapItem, resyncing",
+            player->GetName());
+        ResyncEquipment(player);
+
+        // A resync rebuilds every map above from the equipped items, so this should never
+        // still be stale. If it is, back off instead of a full resync (with DB queries)
+        // every second for this player.
+        if (anyStale())
+        {
+            LOG_ERROR("module", "mod-item-affixes: {} still has affix state for unequipped items after a resync; "
+                "next consistency check in 60 s", player->GetName());
+            data->equipCheckTimer = 60000;
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
 // RemoveAllActiveMods
 // ---------------------------------------------------------------------------
 
