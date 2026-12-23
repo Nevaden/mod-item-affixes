@@ -6,6 +6,12 @@
 ## OptionalDeps: DragonUI
 ## SavedVariablesPerCharacter: ItemAffixes_SwapBarSlots
 
+Locales\Core.lua
+Locales\enUS.lua
+Locales\zhCN.lua
+Locales\zhTW.lua
+AffixText.lua
+
 ItemAffixes.lua
 ItemAffixRollUI.xml
 ItemAffixRollUI.lua

@@ -13,6 +13,12 @@
 -- ============================================================================
 
 if not AFXM then return end  -- ItemAffixes didn't load; nothing to hook
+local L = ItemAffixes_L      -- shared locale table (ItemAffixes/Locales)
+-- Server tokens -> localized text (ItemAffixes/AffixText.lua); keeps the "!"/"~" marker.
+local Render = ItemAffixes_Render
+
+local TOAST_IMPRINT_HDR = "|cffA335EE" .. L.TOAST_IMPRINT .. "|r\n"
+local TOAST_CRIT_HDR    = "|cffFFD700" .. L.TOAST_CRIT .. "|r\n"
 
 -- ----------------------------------------------------------------------------
 -- Toast notifications
@@ -130,11 +136,11 @@ local function ParseOptsMessage(parts)
             local isImprint  = prefix == "~"
             local isCrit     = prefix == "!"
             if isImprint or isCrit then
-                local dispText = raw:sub(2)
+                local dispText = Render(raw):sub(2)
                 if isImprint then
-                    ShowToast("|cffA335EEImprint Rolled!|r\n" .. dispText)
+                    ShowToast(TOAST_IMPRINT_HDR .. dispText)
                 else
-                    ShowToast("|cffFFD700Critical Roll!|r\n" .. dispText)
+                    ShowToast(TOAST_CRIT_HDR .. dispText)
                 end
             end
         end
@@ -163,11 +169,11 @@ local function ParseReforgeOptsMessage(parts)
         local isImprint = prefix == "~"
         local isCrit    = prefix == "!"
         if isImprint or isCrit then
-            local dispText = raw:sub(2)
+            local dispText = Render(raw):sub(2)
             if isImprint then
-                ShowToast("|cffA335EEImprint Rolled!|r\n" .. dispText)
+                ShowToast(TOAST_IMPRINT_HDR .. dispText)
             else
-                ShowToast("|cffFFD700Critical Roll!|r\n" .. dispText)
+                ShowToast(TOAST_CRIT_HDR .. dispText)
             end
         end
     end
@@ -190,11 +196,11 @@ local function ParseD3RollMessage(parts)
     local isCrit    = prefix == "!"
     if not (isImprint or isCrit) then return end
 
-    local dispText = raw:sub(2)
+    local dispText = Render(raw):sub(2)
     if isImprint then
-        ShowToast("|cffA335EEImprint Rolled!|r\n" .. dispText)
+        ShowToast(TOAST_IMPRINT_HDR .. dispText)
     else
-        ShowToast("|cffFFD700Critical Roll!|r\n" .. dispText)
+        ShowToast(TOAST_CRIT_HDR .. dispText)
     end
 end
 
@@ -225,8 +231,7 @@ local function ParseDataMessage(parts)
 
     if hasUnrolled then
         local link = GetInventoryItemLink("player", slot)
-        print("|cffFFD700[Item Affixes]|r " .. (link or "This item")
-            .. " |cffFF4444still has affix rolls to do!|r Alt+Click it to roll.")
+        print("|cffFFD700[Item Affixes]|r " .. L:F("TOAST_STILL_ROLLS", link or L.THIS_ITEM))
     end
 end
 
@@ -250,12 +255,11 @@ local function ParseProgStateMessage(parts)
 
     if lastPointsAvailable and pointsAvailable > lastPointsAvailable then
         local gained = pointsAvailable - lastPointsAvailable
-        local pointWord = (gained == 1) and "point" or "points"
+        local chatKey = (gained == 1) and "CHAT_PROG_POINT_ONE" or "CHAT_PROG_POINT_MANY"
 
-        ShowToast("|cff00FF96Progression Point!|r\n" .. gained .. " gained -- "
-            .. pointsAvailable .. " to spend")
-        print("|cff00FF96[Item Affixes]|r You gained " .. gained .. " Progression "
-            .. pointWord .. "! (" .. pointsAvailable .. " available to spend)")
+        ShowToast("|cff00FF96" .. L.TOAST_PROG_POINT .. "|r\n"
+            .. L:F("TOAST_PROG_POINT_BODY", gained, pointsAvailable))
+        print("|cff00FF96[Item Affixes]|r " .. L:F(chatKey, gained, pointsAvailable))
     end
 
     lastPointsAvailable = pointsAvailable
