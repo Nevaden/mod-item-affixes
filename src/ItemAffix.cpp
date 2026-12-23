@@ -205,6 +205,19 @@ static float ComputeItemBudget(uint32 itemLevel)
     return ilvl * 1.92f - 105.0f;
 }
 
+// Heirlooms store a placeholder ItemLevel far below their real power -- WotLK scales their
+// actual stats per-character via ScalingStatDistribution, a system this budget model never
+// reads. Left alone, ComputeItemBudget(proto->ItemLevel) comes out so small that every stat
+// affix's minimum-budget check (BuildEligibleAffixPools) rounds it to zero, leaving heirlooms
+// with no eligible affix at all. Mirror the item==nullptr fallback used elsewhere in this file
+// and derive the budget from character level instead.
+static uint32 GetBudgetItemLevel(ItemTemplate const* proto, Player* player)
+{
+    if (proto->Quality == ITEM_QUALITY_HEIRLOOM)
+        return static_cast<uint32>(player->GetLevel()) * 5;
+    return proto->ItemLevel;
+}
+
 // Slot budget multipliers per WotLK itemization: Head/Chest/Legs/2H = 100%,
 // Shoulders/Hands/Waist/Feet = 74%, everything else = 54%.
 static float GetSlotBudgetMod(uint32 inventoryType)
@@ -288,6 +301,37 @@ static int32 RollBudgetStatValue(uint8 statOp, float budget, float minRoll)
     if (minVal < 1) minVal = 1;
     if (minVal > maxVal) minVal = maxVal;
     return irand(minVal, maxVal);
+}
+
+// Heirloom stat magnitude: deterministic, not random. Heirlooms scale their stat affixes
+// by character level (see GetBudgetItemLevel) instead of by loot luck, so re-rolling the
+// same slot -- or re-deriving it on level-up -- must always land on the same number for a
+// given level, or the value would visibly jitter for no reason. pct caps it below the tier's
+// true max (see ItemAffixes.HeirloomStatValuePct) so a max-level heirloom doesn't out-roll
+// real endgame gear. MOVE_SPEED/pet-% affixes aren't budget-based for anyone, heirloom or
+// not, so they fall back to the normal roll.
+static int32 ComputeHeirloomStatValue(uint8 statOp, float budget, float pct)
+{
+    switch (static_cast<GenericStatOp>(statOp))
+    {
+        case GSTAT_MOVE_SPEED:
+        case GSTAT_DAMAGE_REDUCTION_PCT:
+        case GSTAT_PET_COOLDOWN_PCT:
+        case GSTAT_PET_HEALTH_PCT:
+        case GSTAT_PET_DAMAGE_PCT:
+        case GSTAT_PET_DMGRED_PCT:
+        case GSTAT_PET_ATTACKSPEED_PCT:
+            return RollBudgetStatValue(statOp, budget, 1.0f);
+        default:
+            break;
+    }
+
+    float cost   = GetStatCost(statOp);
+    int32 maxVal = static_cast<int32>(std::floor(budget / cost));
+    if (maxVal < 1) maxVal = 1;
+    int32 val = static_cast<int32>(std::floor(maxVal * pct));
+    if (val < 1) val = 1;
+    return val;
 }
 
 // Stage 5 preview panel: same logic as RollBudgetStatValue, but returns the
@@ -700,6 +744,7 @@ void ItemAffixMgr::LoadAffixTemplates()
     _slotCountBlue         = std::clamp(sConfigMgr->GetOption<uint8>("ItemAffixes.SlotCountBlue",      2), uint8(1), uint8(6));
     _slotCountPurple       = std::clamp(sConfigMgr->GetOption<uint8>("ItemAffixes.SlotCountPurple",    3), uint8(1), uint8(6));
     _slotCountLegendary    = std::clamp(sConfigMgr->GetOption<uint8>("ItemAffixes.SlotCountLegendary", 4), uint8(1), uint8(6));
+    _slotCountHeirloom     = std::clamp(sConfigMgr->GetOption<uint8>("ItemAffixes.SlotCountHeirloom",  3), uint8(1), uint8(6));
     _lootMode              = std::clamp(sConfigMgr->GetOption<uint8>("ItemAffixes.LootMode", 0), uint8(0), uint8(1));
     _allowPlayerRollMode   = sConfigMgr->GetOption<bool>("ItemAffixes.AllowPlayerRollMode", true);
     _playerbotsEnable      = sConfigMgr->GetOption<bool>("ItemAffixes.Playerbots.Enable", true);
@@ -739,6 +784,8 @@ void ItemAffixMgr::LoadAffixTemplates()
     _imprintRollChance       = sConfigMgr->GetOption<uint32> ("ItemAffixes.ImprintRollChance",       30);
     _critRollEnabled         = sConfigMgr->GetOption<bool>  ("ItemAffixes.EnableCritRolls",          true);
     _critRollChance          = std::clamp(sConfigMgr->GetOption<uint32>("ItemAffixes.CritRollChance", 10u), 0u, 100u);
+    _heirloomStatValuePct    = std::clamp(sConfigMgr->GetOption<uint32>("ItemAffixes.HeirloomStatValuePct", 85u), 1u, 100u) / 100.0f;
+    _heirloomStatsOnly       = sConfigMgr->GetOption<bool>("ItemAffixes.HeirloomStatsOnly", true);
     _optionsCountGreen  = std::clamp(sConfigMgr->GetOption<uint8>("ItemAffixes.OptionsCountGreen",  1), uint8(1), uint8(6));
     _optionsCountBlue   = std::clamp(sConfigMgr->GetOption<uint8>("ItemAffixes.OptionsCountBlue",   2), uint8(1), uint8(6));
     _optionsCountPurple = std::clamp(sConfigMgr->GetOption<uint8>("ItemAffixes.OptionsCountPurple", 3), uint8(1), uint8(6));
@@ -1538,7 +1585,10 @@ void ItemAffixMgr::InitItemSlots(Player* player, Item* item)
     }
     else
     {
-        if      (proto->Quality >= ITEM_QUALITY_LEGENDARY) numSlots = _slotCountLegendary;
+        // Heirloom is numerically above Legendary in ItemQualities, so it must be checked
+        // first or it would fall into the Legendary bucket below.
+        if      (proto->Quality == ITEM_QUALITY_HEIRLOOM) numSlots = _slotCountHeirloom;
+        else if (proto->Quality >= ITEM_QUALITY_LEGENDARY) numSlots = _slotCountLegendary;
         else if (proto->Quality >= ITEM_QUALITY_EPIC)     numSlots = _slotCountPurple;
         else if (proto->Quality == ITEM_QUALITY_RARE)     numSlots = _slotCountBlue;
         else if (proto->Quality == ITEM_QUALITY_UNCOMMON) numSlots = _slotCountGreen;
@@ -1646,12 +1696,16 @@ uint8 ItemAffixMgr::AutoRollD3Slots(Player* player, Item* item, std::vector<uint
     uint8  playerClass = player->getClass();
 
     uint8 prefixCount = isGem ? 0 : static_cast<uint8>((numSlots + 1) / 2);
+    // When on, heirlooms never roll a prefix (class/SpellMod) slot at all -- every slot
+    // falls straight to the generic/suffix pool below, and the Imprint roll and Talent
+    // affix roll (both gated on wantPrefix / this flag) are skipped along with it.
+    bool heirloomStatsOnly = (quality == ITEM_QUALITY_HEIRLOOM) && _heirloomStatsOnly;
 
     int   resolvedSpec   = GetDominantTalentTree(player);
     uint8 roleForRoll     = GetAutoRole(playerClass, resolvedSpec);
     uint8 mainStatForRoll = GetAutoMainStat(playerClass, resolvedSpec);
 
-    float itemBudget = ComputeItemBudget(item->GetTemplate()->ItemLevel)
+    float itemBudget = ComputeItemBudget(GetBudgetItemLevel(item->GetTemplate(), player))
                      * GetSlotBudgetMod(item->GetTemplate()->InventoryType)
                      * GetQualityFraction(quality);
     bool is2H = !isGem && Is2HWeapon(item);
@@ -1671,7 +1725,7 @@ uint8 ItemAffixMgr::AutoRollD3Slots(Player* player, Item* item, std::vector<uint
 
     for (uint8 slot : slots)
     {
-        bool wantPrefix = !isGem && (slot < prefixCount);
+        bool wantPrefix = !isGem && !heirloomStatsOnly && (slot < prefixCount);
 
         // Imprint roll: only ever considered for a prefix slot (same rule as
         // manual mode -- Imprints are a super-version of a class ability, never
@@ -1718,7 +1772,9 @@ uint8 ItemAffixMgr::AutoRollD3Slots(Player* player, Item* item, std::vector<uint
 
         auto const* def = GetAffixDef(id);
         int32 rolledValue = (def && def->affixType == AFFIX_TYPE_STAT)
-            ? RollBudgetStatValue(def->statOp, itemBudget, _budgetMinRoll)
+            ? (quality == ITEM_QUALITY_HEIRLOOM
+                ? ComputeHeirloomStatValue(def->statOp, itemBudget, _heirloomStatValuePct)
+                : RollBudgetStatValue(def->statOp, itemBudget, _budgetMinRoll))
             : 0;
 
         // 2H weapon bonus, same scaling as manual mode's option generation.
@@ -1755,7 +1811,7 @@ uint8 ItemAffixMgr::AutoRollD3Slots(Player* player, Item* item, std::vector<uint
 
         sPlayerProgressionMgr->GrantAffixXP(player, quality);
 
-        if (_enableTalentAffixes)
+        if (_enableTalentAffixes && !heirloomStatsOnly)
             InitTalentAffix(player, item, -1, slot, /*includeOtherSpecWeighted*/true, _d3DominantSpecWeight + 1);
 
         ++rolledCount;
@@ -2080,7 +2136,8 @@ void ItemAffixMgr::Upgrade2HSlots(Player* player, Item* item)
         return;
 
     uint8 expectedSlots = 0;
-    if      (proto->Quality >= ITEM_QUALITY_LEGENDARY) expectedSlots = _slotCountLegendary + _twoHanderBonusSlots;
+    if      (proto->Quality == ITEM_QUALITY_HEIRLOOM)  expectedSlots = _slotCountHeirloom  + _twoHanderBonusSlots;
+    else if (proto->Quality >= ITEM_QUALITY_LEGENDARY) expectedSlots = _slotCountLegendary + _twoHanderBonusSlots;
     else if (proto->Quality >= ITEM_QUALITY_EPIC)      expectedSlots = _slotCountPurple    + _twoHanderBonusSlots;
     else if (proto->Quality == ITEM_QUALITY_RARE)      expectedSlots = _slotCountBlue      + _twoHanderBonusSlots;
     else if (proto->Quality == ITEM_QUALITY_UNCOMMON)  expectedSlots = _slotCountGreen     + _twoHanderBonusSlots;
@@ -2144,6 +2201,83 @@ void ItemAffixMgr::UpgradeAll2HSlots(Player* player)
                 Upgrade2HSlots(player, item);
         }
     }
+}
+
+// ---------------------------------------------------------------------------
+// RescaleHeirloomItem / RescaleAllEquippedHeirlooms — re-derives a heirloom's
+// applied STAT affix magnitudes for the player's *current* level. Heirloom
+// stat values are deterministic (ComputeHeirloomStatValue), not stored-forever
+// like a normal roll, so whenever the player's effective level moves, the
+// persisted rolled_value is stale until one of these runs. SPELLMOD affixes
+// never depend on budget (fixed 150/200/250 sentinels) so they're untouched.
+// Uses DirectExecute for the same reason AutoRollD3Item does: SyncAffixes,
+// called right after, immediately re-reads item_affix via a synchronous Query.
+// ---------------------------------------------------------------------------
+
+void ItemAffixMgr::RescaleHeirloomItem(Player* player, Item* item)
+{
+    if (!player || !item)
+        return;
+
+    ItemTemplate const* proto = item->GetTemplate();
+    if (!proto || proto->Quality != ITEM_QUALITY_HEIRLOOM)
+        return;
+
+    uint64 itemGuid = item->GetGUID().GetRawValue();
+    auto slots = LoadAffixSlots(itemGuid);
+    if (slots.empty())
+        return;
+
+    float itemBudget = ComputeItemBudget(GetBudgetItemLevel(proto, player))
+                      * GetSlotBudgetMod(proto->InventoryType)
+                      * GetQualityFraction(proto->Quality);
+    bool is2H = Is2HWeapon(item);
+
+    bool changed = false;
+    for (uint8 slotIdx = 0; slotIdx < static_cast<uint8>(slots.size()); ++slotIdx)
+    {
+        AffixSlotInfo const& slot = slots[slotIdx];
+        if (slot.rollState != AFFIX_ROLL_APPLIED || slot.affixId == 0)
+            continue;
+
+        auto const* def = GetAffixDef(slot.affixId);
+        if (!def || def->affixType != AFFIX_TYPE_STAT)
+            continue;
+
+        // Same multiplier order as the initial roll (AutoRollD3Item etc.): base value
+        // first, then the 2H bonus, then the crit bonus on top of that.
+        int32 newVal = ComputeHeirloomStatValue(def->statOp, itemBudget, _heirloomStatValuePct);
+        if (is2H)
+            newVal = (newVal * 3 + 1) / 2;
+        if (slot.isCrit)
+            newVal = (newVal * 3 + 1) / 2;
+
+        if (newVal != slot.rolledValue)
+        {
+            CharacterDatabase.DirectExecute(
+                "UPDATE item_affix SET rolled_value = {} WHERE item_guid = {} AND affix_slot = {}",
+                newVal, itemGuid, slotIdx);
+            changed = true;
+        }
+    }
+
+    if (changed)
+        SendItemStatus(player, item);
+}
+
+void ItemAffixMgr::RescaleAllEquippedHeirlooms(Player* player)
+{
+    if (!player)
+        return;
+
+    for (uint8 slot = EQUIPMENT_SLOT_START; slot < EQUIPMENT_SLOT_END; ++slot)
+    {
+        Item* item = player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot);
+        if (item)
+            RescaleHeirloomItem(player, item);
+    }
+
+    SyncAffixes(player);
 }
 
 // ---------------------------------------------------------------------------
@@ -3161,6 +3295,10 @@ void ItemAffixMgr::HandleRollRequest(Player* player, Item* item, uint8 affixSlot
             // type=2 (Class Skills Only) is only respected when the selection UI is enabled.
             if (type == 2 && _enableClassSkillAffixSelection) { classOnly = true; genericsOnly = false; }
         }
+
+        // Overrides the player's type preference -- heirlooms never offer class affixes
+        // when HeirloomStatsOnly is on, even if "Class Skills Only" was requested.
+        if (quality == ITEM_QUALITY_HEIRLOOM && _heirloomStatsOnly) { genericsOnly = true; classOnly = false; }
     }
 
     int8  specForRoll    = (!isGem && spec >= 0) ? spec : -1;
@@ -3182,7 +3320,7 @@ void ItemAffixMgr::HandleRollRequest(Player* player, Item* item, uint8 affixSlot
 
     // Roll distinct affix IDs, pre-rolling the stat value for each so the
     // player sees exactly what they will get before they choose.
-    float itemBudget = ComputeItemBudget(item->GetTemplate()->ItemLevel)
+    float itemBudget = ComputeItemBudget(GetBudgetItemLevel(item->GetTemplate(), player))
                      * GetSlotBudgetMod(item->GetTemplate()->InventoryType)
                      * GetQualityFraction(quality);
     std::vector<PendingOpt> opts;
@@ -3202,7 +3340,9 @@ void ItemAffixMgr::HandleRollRequest(Player* player, Item* item, uint8 affixSlot
         int32 val = 0;
         auto const* newDef = GetAffixDef(id);
         if (newDef && newDef->affixType == AFFIX_TYPE_STAT)
-            val = RollBudgetStatValue(newDef->statOp, itemBudget, _budgetMinRoll);
+            val = (quality == ITEM_QUALITY_HEIRLOOM)
+                ? ComputeHeirloomStatValue(newDef->statOp, itemBudget, _heirloomStatValuePct)
+                : RollBudgetStatValue(newDef->statOp, itemBudget, _budgetMinRoll);
 
         bool dup = false;
         for (PendingOpt const& ex : opts)
@@ -3401,7 +3541,9 @@ void ItemAffixMgr::HandlePickOption(Player* player, Item* item, uint8 affixSlot,
     // Talent affix for this slot is committed now that the player has made their choice.
     // Must happen before SyncAffixes so the talent row is in the DB when sync reads it.
     // Use the spec the player selected in the addon UI; falls back to dominant tree if -1.
-    if (_enableTalentAffixes)
+    ItemTemplate const* protoForTalent = item->GetTemplate();
+    bool heirloomStatsOnly = protoForTalent && protoForTalent->Quality == ITEM_QUALITY_HEIRLOOM && _heirloomStatsOnly;
+    if (_enableTalentAffixes && !heirloomStatsOnly)
         InitTalentAffix(player, item, slotInfo.pendingSpec, affixSlot);
 
     // Sync immediately if the item is currently equipped
@@ -3469,7 +3611,7 @@ void ItemAffixMgr::HandleRerollRequest(Player* player, Item* item, int8 spec,
             return;
 
         uint32 quality    = proto->Quality;
-        float  itemBudget = ComputeItemBudget(proto->ItemLevel)
+        float  itemBudget = ComputeItemBudget(GetBudgetItemLevel(proto, player))
                           * GetSlotBudgetMod(proto->InventoryType)
                           * GetQualityFraction(quality);
 
@@ -3485,6 +3627,9 @@ void ItemAffixMgr::HandleRerollRequest(Player* player, Item* item, int8 spec,
             if (type == 1) { genericsOnly = true; }
             if (type == 2 && _enableClassSkillAffixSelection) { classOnly = true; genericsOnly = false; }
         }
+        // Overrides the player's type preference -- heirlooms never offer class affixes
+        // when HeirloomStatsOnly is on, even if "Class Skills Only" was requested.
+        if (quality == ITEM_QUALITY_HEIRLOOM && _heirloomStatsOnly) { genericsOnly = true; classOnly = false; }
         int   resolvedSpec2   = (spec >= 0) ? spec : GetDominantTalentTree(player);
         uint8 playerClass2    = player->getClass();
         // 255 = sentinel meaning the addon had no selector shown; always auto-detect in that case.
@@ -3537,7 +3682,9 @@ void ItemAffixMgr::HandleRerollRequest(Player* player, Item* item, int8 spec,
                 auto const* def = GetAffixDef(id);
                 int32 val = 0;
                 if (def && def->affixType == AFFIX_TYPE_STAT)
-                    val = RollBudgetStatValue(def->statOp, itemBudget, _budgetMinRoll);
+                    val = (quality == ITEM_QUALITY_HEIRLOOM)
+                        ? ComputeHeirloomStatValue(def->statOp, itemBudget, _heirloomStatValuePct)
+                        : RollBudgetStatValue(def->statOp, itemBudget, _budgetMinRoll);
 
                 newOpt = {id, val, false};
 
@@ -3825,7 +3972,11 @@ ReforgeRollResult ItemAffixMgr::RollReforgeOptions(Player* player, Item* item, u
     // this works uniformly for Manual-mode items (no inherent prefix/suffix
     // slot identity) and D3-mode items (slot position implies bucket, but
     // reading it off the current affix gives the same answer either way).
-    bool wantPrefix = (currentDef->affixType != AFFIX_TYPE_STAT);
+    // heirloomStatsOnly overrides this to false even if the slot already holds a
+    // class affix from before HeirloomStatsOnly was enabled -- Reforging it is
+    // then the way to self-heal it back to a stat affix.
+    bool heirloomStatsOnly = (quality == ITEM_QUALITY_HEIRLOOM) && _heirloomStatsOnly;
+    bool wantPrefix = !heirloomStatsOnly && (currentDef->affixType != AFFIX_TYPE_STAT);
 
     uint8 numOpts;
     if      (quality >= ITEM_QUALITY_LEGENDARY) numOpts = _optionsCountLegendary;
@@ -3839,7 +3990,7 @@ ReforgeRollResult ItemAffixMgr::RollReforgeOptions(Player* player, Item* item, u
     int   resolvedSpec = GetDominantTalentTree(player);
     uint8 roleForRoll     = GetAutoRole(playerClass, resolvedSpec);
     uint8 mainStatForRoll = GetAutoMainStat(playerClass, resolvedSpec);
-    float itemBudget = ComputeItemBudget(proto->ItemLevel) * GetSlotBudgetMod(proto->InventoryType)
+    float itemBudget = ComputeItemBudget(GetBudgetItemLevel(proto, player)) * GetSlotBudgetMod(proto->InventoryType)
                      * GetQualityFraction(quality);
     bool is2H = Is2HWeapon(item);
 
@@ -3862,7 +4013,9 @@ ReforgeRollResult ItemAffixMgr::RollReforgeOptions(Player* player, Item* item, u
 
         auto const* def = GetAffixDef(id);
         int32 val = (def && def->affixType == AFFIX_TYPE_STAT)
-            ? RollBudgetStatValue(def->statOp, itemBudget, _budgetMinRoll)
+            ? (quality == ITEM_QUALITY_HEIRLOOM
+                ? ComputeHeirloomStatValue(def->statOp, itemBudget, _heirloomStatValuePct)
+                : RollBudgetStatValue(def->statOp, itemBudget, _budgetMinRoll))
             : 0;
         if (is2H && def)
         {
@@ -4669,13 +4822,14 @@ void ItemAffixMgr::HandleAddonMessage(Player* player, std::string const& payload
         auto const* currentDef = GetAffixDef(slots[*affixSlotOpt].affixId);
         if (!currentDef)
             return;
-        bool wantPrefix = (currentDef->affixType != AFFIX_TYPE_STAT);
+        ItemTemplate const* proto = item->GetTemplate();
+        bool heirloomStatsOnly = proto && proto->Quality == ITEM_QUALITY_HEIRLOOM && _heirloomStatsOnly;
+        bool wantPrefix = !heirloomStatsOnly && (currentDef->affixType != AFFIX_TYPE_STAT);
 
         std::vector<uint32> ids = GetEligibleAffixesForPreview(player, item, wantPrefix);
 
-        ItemTemplate const* proto = item->GetTemplate();
         float itemBudget = proto
-            ? ComputeItemBudget(proto->ItemLevel) * GetSlotBudgetMod(proto->InventoryType) * GetQualityFraction(proto->Quality)
+            ? ComputeItemBudget(GetBudgetItemLevel(proto, player)) * GetSlotBudgetMod(proto->InventoryType) * GetQualityFraction(proto->Quality)
             : 0.0f;
         bool is2H = Is2HWeapon(item);
 
@@ -4688,7 +4842,10 @@ void ItemAffixMgr::HandleAddonMessage(Player* player, std::string const& payload
                 continue;
             if (def->affixType == AFFIX_TYPE_STAT)
             {
-                StatValueRange range = GetBudgetStatValueRange(def->statOp, itemBudget, _budgetMinRoll);
+                StatValueRange range = (proto && proto->Quality == ITEM_QUALITY_HEIRLOOM)
+                    ? StatValueRange{ ComputeHeirloomStatValue(def->statOp, itemBudget, _heirloomStatValuePct),
+                                      ComputeHeirloomStatValue(def->statOp, itemBudget, _heirloomStatValuePct) }
+                    : GetBudgetStatValueRange(def->statOp, itemBudget, _budgetMinRoll);
                 if (is2H)
                 {
                     range.minVal = (range.minVal * 3 + 1) / 2;

@@ -80,6 +80,7 @@ public:
         PLAYERHOOK_ON_BEFORE_QUEST_REWARD,
         PLAYERHOOK_ON_QUEST_COMPUTE_EXP,
         PLAYERHOOK_ON_UPDATE,
+        PLAYERHOOK_ON_LEVEL_CHANGED,
     }) {}
 
     // Catches unequips that bypass Player::SwapItem (autostore to bag, destroy).
@@ -97,7 +98,10 @@ public:
             return;
         sItemAffixMgr->LoadPlayerSettings(player);
         sItemAffixMgr->UpgradeAll2HSlots(player);
-        sItemAffixMgr->ReapplyAllEquipped(player);
+        // Rescales any equipped heirlooms for the current level, then reapplies every
+        // equipped item's affixes (superset of a plain ReapplyAllEquipped call — see
+        // RescaleAllEquippedHeirlooms).
+        sItemAffixMgr->RescaleAllEquippedHeirlooms(player);
         sItemAffixMgr->SendConfig(player);
         sItemAffixMgr->SendSettings(player);
         // Reapply Imprints for all currently equipped items
@@ -169,6 +173,17 @@ public:
         sItemAffixMgr->SetQuestRewardInProgress(player->GetGUID().GetRawValue(), false);
     }
 
+    // Heirloom stat affixes scale deterministically off character level (see
+    // ComputeHeirloomStatValue) rather than being frozen at whatever level they were
+    // first rolled at — refresh every equipped heirloom's live stats each time the
+    // player levels up.
+    void OnPlayerLevelChanged(Player* player, uint8 /*oldLevel*/) override
+    {
+        if (sItemAffixMgr->IsExcludedBot(player))
+            return;
+        sItemAffixMgr->RescaleAllEquippedHeirlooms(player);
+    }
+
     void OnPlayerEquip(Player* player, Item* it, uint8 /*bag*/, uint8 /*slot*/, bool /*update*/) override
     {
         if (sItemAffixMgr->IsExcludedBot(player))
@@ -182,6 +197,11 @@ public:
                         ChatHandler(owner->GetSession()).PSendSysMessage(
                             "|cffFFFF00[ItemAffixes]|r {} rolled {} affix{} on {}.",
                             player->GetName(), rolled, rolled == 1 ? "" : "es", it->GetTemplate()->Name1);
+        // Catches a heirloom that sat in a bag/mailbox across level-ups since it was
+        // last equipped — without this it would show its stale, lower-level value
+        // until the next level-up event.
+        if (it)
+            sItemAffixMgr->RescaleHeirloomItem(player, it);
         sItemAffixMgr->SyncAffixes(player);
         if (it)
             sItemAffixMgr->SendItemStatus(player, it);

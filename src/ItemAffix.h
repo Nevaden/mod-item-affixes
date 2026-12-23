@@ -285,6 +285,8 @@ public:
     void InitItemSlots(Player* player, Item* item);
     void Upgrade2HSlots(Player* player, Item* item);     // adds the extra 2H slot to one pre-existing item
     void UpgradeAll2HSlots(Player* player);              // iterates all player items and calls Upgrade2HSlots
+    void RescaleHeirloomItem(Player* player, Item* item);      // re-derives one heirloom's applied stat affixes for the player's current level
+    void RescaleAllEquippedHeirlooms(Player* player);          // calls RescaleHeirloomItem for every equipped item, then syncs once
 
     // Roll a talent affix at first-roll time.  specOverride: 0/1/2=explicit tree, -1=use dominant.
     // No-op if item quality < rare, talent affix already assigned, or no eligible defs exist.
@@ -631,6 +633,9 @@ private:
     uint8 _slotCountBlue            = 2;     // affix slots granted to rare (blue) items
     uint8 _slotCountPurple          = 3;     // affix slots granted to epic (purple) items
     uint8 _slotCountLegendary       = 4;     // affix slots granted to legendary+ items
+    uint8 _slotCountHeirloom        = 3;     // affix slots granted to heirloom items (checked before the
+                                              // Legendary-tier bucket below, since Heirloom > Legendary
+                                              // numerically in ItemQualities)
     uint8 _lootMode                 = 0;     // 0=Manual (current, player picks), 1=D3-style auto-roll on pickup
     uint32 _d3DominantSpecWeight    = 0;     // D3 mode only: how many EXTRA times the player's dominant-spec
                                               // pool is counted vs. other-spec, for both prefix affixes and
@@ -660,6 +665,15 @@ private:
     uint32 _imprintRollChance    = 30;     // % chance an Imprint option replaces the last roll option
     bool   _critRollEnabled      = true;   // whether crit rolls can fire at all
     uint32 _critRollChance       = 10;     // % chance each roll option lands a crit (0–100)
+    // Heirlooms scale their stat affixes deterministically off character level instead of
+    // using the normal random budget roll (see GetBudgetItemLevel and ComputeHeirloomStatValue) --
+    // this is the fraction of that level's max stat value they're allowed to reach. Kept below
+    // 1.0 so a max-level heirloom still leaves room for real endgame gear to be an upgrade.
+    float  _heirloomStatValuePct = 0.85f;
+    // When true, heirlooms never roll a class affix, SpellMod affix, Imprint, or Talent
+    // affix -- every slot is forced to the generic stat pool instead (see heirloomStatsOnly
+    // in AutoRollD3Item/HandleRollRequest/HandleRerollRequest/RollReforgeOptions).
+    bool   _heirloomStatsOnly    = true;
 };
 
 #define sItemAffixMgr ItemAffixMgr::instance()
