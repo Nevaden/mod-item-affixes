@@ -8,6 +8,7 @@
 #include "Item.h"
 #include "ItemTemplate.h"
 #include "Log.h"
+#include "Mail.h"
 #include "ObjectMgr.h"
 #include "Opcodes.h"
 #include "Player.h"
@@ -794,21 +795,47 @@ bool ImprintMgr::OnItemDisenchanted(Player* player, uint64 itemGuid)
 
     uint32 newExtractions = inst->extractionsLeft - 1;
 
-    // Grant rune to player's bags.
+    // Grant rune to player's bags; with no room, mail it so the Imprint is never lost.
+    // (The disenchant already destroyed the item, so it cannot be refused here.)
+    bool mailed = false;
+    Item* runeItem = nullptr;
     ItemPosCountVec dest;
     if (player->CanStoreNewItem(NULL_BAG, NULL_SLOT, dest, def->runeItemId, 1) == EQUIP_ERR_OK)
+        runeItem = player->StoreNewItem(dest, def->runeItemId, true);
+
+    if (!runeItem)
     {
-        Item* runeItem = player->StoreNewItem(dest, def->runeItemId, true);
+        runeItem = Item::CreateItem(def->runeItemId, 1, player);
         if (runeItem)
-            SaveInstance(runeItem->GetGUID().GetRawValue(), inst->imprintId, newExtractions);
+        {
+            CharacterDatabaseTransaction trans = CharacterDatabase.BeginTransaction();
+            runeItem->SaveToDB(trans);
+            MailDraft("Imprint Rune",
+                      "Your bags were full when you disenchanted an imprinted item. Here is the recovered Rune.")
+                .AddItem(runeItem)
+                .SendMailTo(trans, MailReceiver(player, player->GetGUID().GetCounter()),
+                            MailSender(MAIL_NORMAL, player->GetGUID().GetCounter(), MAIL_STATIONERY_GM));
+            CharacterDatabase.CommitTransaction(trans);
+            mailed = true;
+        }
     }
+
+    if (!runeItem)
+    {
+        LOG_ERROR("module", "mod-item-affixes: could not create Rune {} for {} (imprint {} lost)",
+            def->runeItemId, player->GetName(), inst->imprintId);
+        DeleteInstance(itemGuid);
+        return false;
+    }
+
+    SaveInstance(runeItem->GetGUID().GetRawValue(), inst->imprintId, newExtractions);
 
     // Clean up the source item's row.
     DeleteInstance(itemGuid);
 
     ChatHandler(player->GetSession()).PSendSysMessage(
-        "You recover a |cffA335EE{} Rune|r from the disenchanted item ({} extraction(s) remaining on rune).",
-        def->name, newExtractions);
+        "You recover a |cffA335EE{} Rune|r from the disenchanted item ({} extraction(s) remaining on rune){}.",
+        def->name, newExtractions, mailed ? " - your bags were full, it was sent to your mailbox" : "");
 
     return true;
 }
