@@ -9,6 +9,7 @@
 #include "Config.h"
 #include "DatabaseEnv.h"
 #include "DBCStores.h"
+#include "Group.h"
 #include "Item.h"
 #include "ItemTemplate.h"
 #include "Log.h"
@@ -27,6 +28,11 @@
 #include <algorithm>
 #include <cstring>
 #include <sstream>
+
+#ifdef MOD_PLAYERBOTS
+#include "PlayerbotAI.h"
+#include "Playerbots.h"
+#endif
 
 // Max range for addon inspect lookups (PEEKUNIT / PEEKUNITALL), same as coa.
 constexpr float PEEK_UNIT_MAX_DISTANCE = 100.0f;
@@ -695,6 +701,10 @@ void ItemAffixMgr::LoadAffixTemplates()
     _slotCountPurple       = std::clamp(sConfigMgr->GetOption<uint8>("ItemAffixes.SlotCountPurple",    3), uint8(1), uint8(6));
     _slotCountLegendary    = std::clamp(sConfigMgr->GetOption<uint8>("ItemAffixes.SlotCountLegendary", 4), uint8(1), uint8(6));
     _lootMode              = std::clamp(sConfigMgr->GetOption<uint8>("ItemAffixes.LootMode", 0), uint8(0), uint8(1));
+    _allowPlayerRollMode   = sConfigMgr->GetOption<bool>("ItemAffixes.AllowPlayerRollMode", true);
+    _playerbotsEnable      = sConfigMgr->GetOption<bool>("ItemAffixes.Playerbots.Enable", true);
+    _playerbotsUnownedRoll = sConfigMgr->GetOption<bool>("ItemAffixes.Playerbots.UnownedBotsRoll", true);
+    _playerbotsBotsRollDefault = sConfigMgr->GetOption<bool>("ItemAffixes.Playerbots.BotsRollDefault", true);
     _d3DominantSpecWeight  = sConfigMgr->GetOption<uint32>("ItemAffixes.D3DominantSpecWeight", 0u);
     _d3ExcludeQuestRewards = sConfigMgr->GetOption<bool>("ItemAffixes.D3ExcludeQuestRewards", true);
     _d3OverrideClassAffixMaxPerItem = sConfigMgr->GetOption<bool>("ItemAffixes.D3OverrideClassAffixMaxPerItem", false);
@@ -1561,7 +1571,7 @@ void ItemAffixMgr::InitItemSlots(Player* player, Item* item)
     bool skipAutoRollForQuestReward = _d3ExcludeQuestRewards &&
         IsQuestRewardInProgress(player->GetGUID().GetRawValue());
 
-    if (_lootMode == LOOT_MODE_D3 && !skipAutoRollForQuestReward)
+    if (GetEffectiveLootMode(player) == LOOT_MODE_D3 && !skipAutoRollForQuestReward)
     {
         // D3 mode: roll and APPLY every new slot immediately, no picker UI.
         // See docs/D3_LOOT_MODE_PLAN.md for the full design.
@@ -1616,6 +1626,21 @@ void ItemAffixMgr::AutoRollD3Item(Player* player, Item* item, uint8 existingCoun
     if (existingCount >= numSlots)
         return;
 
+    std::vector<uint8> slots;
+    for (uint8 slot = existingCount; slot < numSlots; ++slot)
+        slots.push_back(slot);
+    AutoRollD3Slots(player, item, slots, numSlots, isGem);
+}
+
+// The roll itself, for any set of slots: new ones (AutoRollD3Item) or slots that
+// already exist UNROLLED (RollUnrolledSlots -- bots, or gear a player got
+// while in manual mode). Rows are upserted, so both cases work.
+uint8 ItemAffixMgr::AutoRollD3Slots(Player* player, Item* item, std::vector<uint8> const& slots, uint8 numSlots, bool isGem)
+{
+    if (slots.empty())
+        return 0;
+
+    uint8  rolledCount = 0;
     uint64 itemGuid    = item->GetGUID().GetRawValue();
     uint8  quality     = static_cast<uint8>(item->GetTemplate()->Quality);
     uint8  playerClass = player->getClass();
@@ -1644,7 +1669,7 @@ void ItemAffixMgr::AutoRollD3Item(Player* player, Item* item, uint8 existingCoun
     // running the toast addon.
     auto [luaBag, luaSlot] = GetLuaBagSlot(item);
 
-    for (uint8 slot = existingCount; slot < numSlots; ++slot)
+    for (uint8 slot : slots)
     {
         bool wantPrefix = !isGem && (slot < prefixCount);
 
@@ -1685,7 +1710,7 @@ void ItemAffixMgr::AutoRollD3Item(Player* player, Item* item, uint8 existingCoun
             // Truly nothing eligible -- leave UNROLLED so the row still exists
             // and the slot count invariant InitItemSlots checks stays correct.
             CharacterDatabase.DirectExecute(
-                "INSERT INTO item_affix (item_guid, affix_slot, affix_id, rolled_value, roll_state, pending_opts) "
+                "INSERT IGNORE INTO item_affix (item_guid, affix_slot, affix_id, rolled_value, roll_state, pending_opts) "
                 "VALUES ({}, {}, 0, 0, {}, '')",
                 itemGuid, slot, uint8(AFFIX_ROLL_UNROLLED));
             continue;
@@ -1732,6 +1757,8 @@ void ItemAffixMgr::AutoRollD3Item(Player* player, Item* item, uint8 existingCoun
 
         if (_enableTalentAffixes)
             InitTalentAffix(player, item, -1, slot, /*includeOtherSpecWeighted*/true, _d3DominantSpecWeight + 1);
+
+        ++rolledCount;
     }
 
     // Sync immediately if the item is already equipped (e.g. bought-and-equipped
@@ -1742,6 +1769,295 @@ void ItemAffixMgr::AutoRollD3Item(Player* player, Item* item, uint8 existingCoun
         SyncAffixes(player);
 
     SendItemStatus(player, item);
+    return rolledCount;
+}
+
+// ---------------------------------------------------------------------------
+// Per-player options and Playerbots support.
+//
+// Two groups of players asked for opposite things: some want bots to roll
+// affixes on their gear (Rykaerdoe's .affix botroll and alt-bot auto-roll),
+// some want bots left alone (Kainodyn's ExcludePlayerbots). Both are kept as
+// choices: the server decides whether bots take part at all
+// (ItemAffixes.Playerbots.Enable), and each player decides for the bots they
+// command, from the addon's options panel. The same panel lets each player
+// choose manual picking or auto-roll for their own gear.
+// ---------------------------------------------------------------------------
+
+ItemAffixMgr::PlayerAffixSettings ItemAffixMgr::GetPlayerSettings(uint64 playerGuid) const
+{
+    std::lock_guard<std::mutex> guard(_stateLock);
+    auto it = _playerSettings.find(playerGuid);
+    if (it != _playerSettings.end())
+        return it->second;
+    PlayerAffixSettings defaults;
+    defaults.botsRoll = _playerbotsBotsRollDefault;
+    return defaults;
+}
+
+void ItemAffixMgr::LoadPlayerSettings(Player* player)
+{
+    if (!player || IsBot(player))
+        return;
+
+    PlayerAffixSettings s;
+    s.botsRoll = _playerbotsBotsRollDefault;
+    if (QueryResult r = CharacterDatabase.Query(
+            "SELECT roll_mode, bots_roll FROM character_affix_settings WHERE guid = {}",
+            player->GetGUID().GetCounter()))
+    {
+        Field* f   = r->Fetch();
+        s.rollPref = std::min<uint8>(f[0].Get<uint8>(), ROLL_PREF_AUTO);
+        s.botsRoll = f[1].Get<uint8>() != 0;
+    }
+
+    std::lock_guard<std::mutex> guard(_stateLock);
+    _playerSettings[player->GetGUID().GetRawValue()] = s;
+}
+
+void ItemAffixMgr::ForgetPlayerSettings(uint64 playerGuid)
+{
+    std::lock_guard<std::mutex> guard(_stateLock);
+    _playerSettings.erase(playerGuid);
+}
+
+uint8 ItemAffixMgr::GetEffectiveLootMode(Player* player) const
+{
+    if (!player)
+        return _lootMode;
+
+    // Bots cannot use the roll UI, so they only ever auto-roll; when they may
+    // not roll, slots stay UNROLLED until they may (see RollUnrolledSlots).
+    if (IsBot(player))
+        return BotMayRoll(player) ? LOOT_MODE_D3 : LOOT_MODE_MANUAL;
+
+    if (!_allowPlayerRollMode)
+        return _lootMode;
+
+    switch (GetPlayerSettings(player->GetGUID().GetRawValue()).rollPref)
+    {
+        case ROLL_PREF_MANUAL: return LOOT_MODE_MANUAL;
+        case ROLL_PREF_AUTO:   return LOOT_MODE_D3;
+        default:               return _lootMode;
+    }
+}
+
+void ItemAffixMgr::SendSettings(Player* player)
+{
+    if (!player)
+        return;
+
+    PlayerAffixSettings s = GetPlayerSettings(player->GetGUID().GetRawValue());
+#ifdef MOD_PLAYERBOTS
+    bool botOptionShown = _playerbotsEnable;
+#else
+    bool botOptionShown = false;
+#endif
+
+    SendAddonMsg(player, Acore::StringFormat("SETTINGS|{}|{}|{}|{}|{}",
+        uint32(s.rollPref),
+        uint32(GetEffectiveLootMode(player)),
+        s.botsRoll ? 1 : 0,
+        botOptionShown ? 1 : 0,
+        _allowPlayerRollMode ? 1 : 0));
+}
+
+void ItemAffixMgr::HandleSettingChange(Player* player, std::string const& key, std::string const& value)
+{
+    if (!player || IsBot(player))
+        return;
+
+    auto v = Acore::StringTo<uint8>(value);
+    if (!v)
+        return;
+
+    uint64 guid = player->GetGUID().GetRawValue();
+    PlayerAffixSettings s = GetPlayerSettings(guid);
+    bool botsTurnedOn = false;
+
+    if (key == "rollmode")
+    {
+        if (!_allowPlayerRollMode || *v > ROLL_PREF_AUTO)
+            return;
+        s.rollPref = *v;
+    }
+    else if (key == "botsroll")
+    {
+        if (*v > 1)
+            return;
+        botsTurnedOn = (*v == 1) && !s.botsRoll;
+        s.botsRoll = (*v == 1);
+    }
+    else
+        return;
+
+    {
+        std::lock_guard<std::mutex> guard(_stateLock);
+        _playerSettings[guid] = s;
+    }
+    CharacterDatabase.Execute(
+        "REPLACE INTO character_affix_settings (guid, roll_mode, bots_roll) VALUES ({}, {}, {})",
+        player->GetGUID().GetCounter(), uint32(s.rollPref), s.botsRoll ? 1 : 0);
+
+    // CONFIG carries the effective loot mode the addon's UI keys off.
+    SendConfig(player);
+    SendSettings(player);
+
+    if (botsTurnedOn && _playerbotsEnable)
+    {
+        uint32 items = RollBotsOwnedBy(player);
+        if (items)
+            ChatHandler(player->GetSession()).PSendSysMessage(
+                "|cffFFFF00[ItemAffixes]|r Your bots rolled affixes on {} item(s).", items);
+    }
+}
+
+bool ItemAffixMgr::IsBot(Player* player)
+{
+    return player && player->GetSession() && player->GetSession()->IsHeadless();
+}
+
+bool ItemAffixMgr::IsExcludedBot(Player* player) const
+{
+    return !_playerbotsEnable && IsBot(player);
+}
+
+Player* ItemAffixMgr::GetBotOwner(Player* bot)
+{
+    if (!IsBot(bot))
+        return nullptr;
+
+#ifdef MOD_PLAYERBOTS
+    if (PlayerbotAI* ai = GET_PLAYERBOT_AI(bot))
+        if (Player* master = ai->GetMaster())
+            if (master != bot && !IsBot(master))
+                return master;
+#endif
+
+    // Without a master (or without mod-playerbots): a bot in a real player's
+    // group plays for that player.
+    if (Group* group = bot->GetGroup())
+        if (Player* leader = ObjectAccessor::FindConnectedPlayer(group->GetLeaderGUID()))
+            if (leader != bot && !IsBot(leader))
+                return leader;
+
+    return nullptr;
+}
+
+bool ItemAffixMgr::BotMayRoll(Player* bot) const
+{
+    if (!_playerbotsEnable || !IsBot(bot))
+        return false;
+
+    if (Player* owner = GetBotOwner(bot))
+        return GetPlayerSettings(owner->GetGUID().GetRawValue()).botsRoll;
+
+    return _playerbotsUnownedRoll;
+}
+
+uint8 ItemAffixMgr::RollUnrolledSlots(Player* player, Item* item)
+{
+    if (!player || !item || _pool.empty())
+        return 0;
+
+    ItemTemplate const* proto = item->GetTemplate();
+    if (!proto || proto->Quality < ITEM_QUALITY_UNCOMMON)
+        return 0;
+
+    QueryResult result = CharacterDatabase.Query(
+        "SELECT affix_slot, roll_state FROM item_affix WHERE item_guid = {} ORDER BY affix_slot",
+        item->GetGUID().GetRawValue());
+    if (!result)
+        return 0;  // no affix rows: not affix gear, or slots not created yet
+
+    uint8 numSlots = static_cast<uint8>(result->GetRowCount());
+    std::vector<uint8> unrolled;
+    do
+    {
+        Field* f = result->Fetch();
+        if (f[1].Get<uint8>() == AFFIX_ROLL_UNROLLED)
+            unrolled.push_back(f[0].Get<uint8>());
+    } while (result->NextRow());
+
+    return AutoRollD3Slots(player, item, unrolled, numSlots, proto->Class == ITEM_CLASS_GEM);
+}
+
+uint32 ItemAffixMgr::RollAllUnrolledItems(Player* player)
+{
+    if (!player)
+        return 0;
+
+    uint32 itemsRolled = 0;
+    auto roll = [&](Item* item)
+    {
+        if (item && RollUnrolledSlots(player, item))
+            ++itemsRolled;
+    };
+
+    for (uint8 slot = EQUIPMENT_SLOT_START; slot < EQUIPMENT_SLOT_END; ++slot)
+        roll(player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot));
+    for (uint8 slot = INVENTORY_SLOT_ITEM_START; slot < INVENTORY_SLOT_ITEM_END; ++slot)
+        roll(player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot));
+    for (uint8 bag = INVENTORY_SLOT_BAG_START; bag < INVENTORY_SLOT_BAG_END; ++bag)
+        if (Bag* pBag = player->GetBagByPos(bag))
+            for (uint32 j = 0; j < pBag->GetBagSize(); ++j)
+                roll(player->GetItemByPos(bag, static_cast<uint8>(j)));
+
+    return itemsRolled;
+}
+
+void ItemAffixMgr::QueueBotRoll(ObjectGuid guid)
+{
+    if (!_playerbotsEnable || !guid.IsPlayer())
+        return;
+    std::lock_guard<std::mutex> guard(_stateLock);
+    _botRollQueue.insert(guid.GetRawValue());
+    _botRollQueued.store(true, std::memory_order_release);
+}
+
+void ItemAffixMgr::RollQueuedBot(Player* player)
+{
+    if (!_botRollQueued.load(std::memory_order_acquire) || !player)
+        return;
+
+    {
+        std::lock_guard<std::mutex> guard(_stateLock);
+        if (!_botRollQueue.erase(player->GetGUID().GetRawValue()))
+            return;
+        if (_botRollQueue.empty())
+            _botRollQueued.store(false, std::memory_order_release);
+    }
+
+    if (!IsBot(player) || !player->IsInWorld() || !BotMayRoll(player))
+        return;
+
+    uint32 items = RollAllUnrolledItems(player);
+    if (!items)
+        return;
+    if (Player* owner = GetBotOwner(player))
+        if (owner->IsInWorld() && owner->GetMap() == player->GetMap())
+            ChatHandler(owner->GetSession()).PSendSysMessage(
+                "|cffFFFF00[ItemAffixes]|r {} rolled affixes on {} item(s).", player->GetName(), items);
+}
+
+uint32 ItemAffixMgr::RollBotsOwnedBy(Player* owner)
+{
+    Group* group = owner ? owner->GetGroup() : nullptr;
+    if (!group)
+        return 0;
+
+    uint32 items = 0;
+    for (GroupReference* itr = group->GetFirstMember(); itr != nullptr; itr = itr->next())
+    {
+        Player* member = itr->GetSource();
+        // Same map only: another map's players belong to another map thread.
+        if (!member || member == owner || !member->IsInWorld() || member->GetMap() != owner->GetMap())
+            continue;
+        if (!IsBot(member) || GetBotOwner(member) != owner)
+            continue;
+        items += RollAllUnrolledItems(member);
+    }
+    return items;
 }
 
 // ---------------------------------------------------------------------------
@@ -2510,7 +2826,7 @@ void ItemAffixMgr::SendConfig(Player* player)
         showSpec     ? 1 : 0,
         showRole     ? 1 : 0,
         showMainStat ? 1 : 0,
-        uint32(_lootMode)));
+        uint32(GetEffectiveLootMode(player))));
 }
 
 // ---------------------------------------------------------------------------
@@ -3774,6 +4090,19 @@ void ItemAffixMgr::HandleAddonMessage(Player* player, std::string const& payload
     if (cmd == "CONFIG")
     {
         SendConfig(player);
+        return;
+    }
+
+    if (cmd == "SETTINGS")
+    {
+        SendSettings(player);
+        return;
+    }
+
+    if (cmd == "SET")
+    {
+        if (parts.size() >= 3)
+            HandleSettingChange(player, std::string(parts[1]), std::string(parts[2]));
         return;
     }
 

@@ -4,6 +4,8 @@
 #include "PlayerProgression.h"
 #include "GameTime.h"
 #include "CellImpl.h"
+#include "Chat.h"
+#include "Group.h"
 #include "GridNotifiers.h"
 #include "GridNotifiersImpl.h"
 #include "Item.h"
@@ -83,14 +85,21 @@ public:
     // Catches unequips that bypass Player::SwapItem (autostore to bag, destroy).
     void OnPlayerUpdate(Player* player, uint32 diff) override
     {
+        if (sItemAffixMgr->IsExcludedBot(player))
+            return;
         sItemAffixMgr->CheckEquipmentConsistency(player, diff);
+        sItemAffixMgr->RollQueuedBot(player);
     }
 
     void OnPlayerLogin(Player* player) override
     {
+        if (sItemAffixMgr->IsExcludedBot(player))
+            return;
+        sItemAffixMgr->LoadPlayerSettings(player);
         sItemAffixMgr->UpgradeAll2HSlots(player);
         sItemAffixMgr->ReapplyAllEquipped(player);
         sItemAffixMgr->SendConfig(player);
+        sItemAffixMgr->SendSettings(player);
         // Reapply Imprints for all currently equipped items
         for (uint8 slot = EQUIPMENT_SLOT_START; slot < EQUIPMENT_SLOT_END; ++slot)
         {
@@ -104,6 +113,8 @@ public:
 
     void OnPlayerBeforeLogout(Player* player) override
     {
+        if (sItemAffixMgr->IsExcludedBot(player))
+            return;
         sItemAffixMgr->ClearPendingReroll(player->GetGUID().GetRawValue());
         sItemAffixMgr->RemoveAllActiveMods(player);
         // Remove Imprint mods for all equipped items
@@ -114,6 +125,7 @@ public:
                 sImprintMgr->OnItemUnequipped(player, item);
         }
         sPlayerProgressionMgr->OnPlayerLogout(player);
+        sItemAffixMgr->ForgetPlayerSettings(player->GetGUID().GetRawValue());
     }
 
     // Skims ItemAffixes.ProgressionTricklePct of every character XP gain into the
@@ -121,6 +133,8 @@ public:
     // is a separate pool, not a reduction of character XP.
     void OnPlayerGiveXP(Player* player, uint32& amount, Unit* /*victim*/, uint8 /*xpSource*/) override
     {
+        if (sItemAffixMgr->IsExcludedBot(player))
+            return;
         // Character XP bonus first so the trickle skim below sees the boosted amount.
         sPlayerProgressionMgr->ApplyCharacterXpBonus(player, amount);
         sPlayerProgressionMgr->GrantTrickleXP(player, amount);
@@ -128,6 +142,8 @@ public:
 
     void OnPlayerStoreNewItem(Player* player, Item* item, uint32 /*count*/) override
     {
+        if (sItemAffixMgr->IsExcludedBot(player))
+            return;
         sItemAffixMgr->InitItemSlots(player, item);
     }
 
@@ -135,6 +151,8 @@ public:
         uint8 /*count*/, uint8 /*bag*/, uint8 /*slot*/, ItemTemplate const* /*proto*/,
         Creature* /*vendor*/, VendorItem const* /*crItem*/, bool /*bStore*/) override
     {
+        if (sItemAffixMgr->IsExcludedBot(player))
+            return;
         sItemAffixMgr->InitItemSlots(player, item);
     }
 
@@ -153,6 +171,17 @@ public:
 
     void OnPlayerEquip(Player* player, Item* it, uint8 /*bag*/, uint8 /*slot*/, bool /*update*/) override
     {
+        if (sItemAffixMgr->IsExcludedBot(player))
+            return;
+        // A bot has no roll UI: whatever it equips UNROLLED is rolled now, if it
+        // may roll (its owner's option). Rykaerdoe's alt-bot auto-roll, 6b04d49.
+        if (it && ItemAffixMgr::IsBot(player) && sItemAffixMgr->BotMayRoll(player))
+            if (uint8 rolled = sItemAffixMgr->RollUnrolledSlots(player, it))
+                if (Player* owner = ItemAffixMgr::GetBotOwner(player))
+                    if (owner->IsInWorld() && owner->GetMap() == player->GetMap())
+                        ChatHandler(owner->GetSession()).PSendSysMessage(
+                            "|cffFFFF00[ItemAffixes]|r {} rolled {} affix{} on {}.",
+                            player->GetName(), rolled, rolled == 1 ? "" : "es", it->GetTemplate()->Name1);
         sItemAffixMgr->SyncAffixes(player);
         if (it)
             sItemAffixMgr->SendItemStatus(player, it);
@@ -164,6 +193,8 @@ public:
 
     void OnPlayerUnequip(Player* player, Item* it) override
     {
+        if (sItemAffixMgr->IsExcludedBot(player))
+            return;
         // Pass the item GUID so Phase 1 skips it — the hook fires before the slot vacates,
         // so without the exclusion Phase 2 would immediately re-apply the variant we just removed.
         sItemAffixMgr->SyncAffixes(player, it ? it->GetGUID() : ObjectGuid::Empty);
@@ -182,6 +213,25 @@ public:
 
         sItemAffixMgr->HandleAddonMessage(player, msg.substr(5));
         type = 0;  // suppress whisper delivery
+    }
+};
+
+// ============================================================================
+// GroupScript -- a bot that joins a player's group starts playing for that
+// player: roll whatever it still has UNROLLED if that player lets bots roll.
+// Covers alt bots logged in with older gear and random bots invited by hand.
+// ============================================================================
+
+class ItemAffixGroupScript : public GroupScript
+{
+public:
+    ItemAffixGroupScript() : GroupScript("ItemAffixGroupScript", { GROUPHOOK_ON_ADD_MEMBER }) {}
+
+    // Group::AddMember may run on the inviter's thread, so only queue the bot
+    // here; it rolls on its own next update (RollQueuedBot), on its own map.
+    void OnAddMember(Group* /*group*/, ObjectGuid guid) override
+    {
+        sItemAffixMgr->QueueBotRoll(guid);
     }
 };
 
@@ -701,6 +751,7 @@ void AddSC_item_affix_scripts()
 {
     new ItemAffixWorldScript();
     new ItemAffixPlayerScript();
+    new ItemAffixGroupScript();
     new ItemAffixUnitScript();
     new ItemAffixPetScript();
     RegisterSpellScript(spell_divine_storm_imprint);

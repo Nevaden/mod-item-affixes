@@ -57,6 +57,31 @@ Switch modes with `ItemAffixes.LootMode` (`1` = D3, `0` = Manual) — see
 </details>
 
 <details>
+<summary><b>Player options and Playerbots — each player chooses</b></summary>
+
+`LootMode` is the server default. Each player can override it for their own character in the
+addon's options panel (**Interface → AddOns → Item Affixes**, or `/affixes options`):
+
+- **Rolling affixes on my gear** — Server default, **Manual** (pick from options) or **Auto**
+  (roll on pickup, suited to class and spec: main stat, role and talent tree). Applies to items
+  received from then on. Servers can turn the choice off with `ItemAffixes.AllowPlayerRollMode = 0`.
+- **My bots roll affixes on their gear** (only shown when [mod-playerbots](https://github.com/liyunfan1223/mod-playerbots)
+  is installed) — bots have no roll UI, so their gear only ever auto-rolls, suited to the bot's own
+  class and spec. Off: their new gear keeps its slots UNROLLED. Turning it on rolls the unrolled
+  gear of the bots in your group at once; a bot also rolls when it equips unrolled gear or joins
+  your group, and you get a chat line saying what it rolled.
+
+Bots nobody commands follow `ItemAffixes.Playerbots.UnownedBotsRoll`, and
+`ItemAffixes.Playerbots.Enable = 0` leaves bots out of the affix system entirely (no slots, no
+rolls, no hook work — for servers with many random bots). GMs can roll a bot's unrolled gear by
+hand with `.affix botroll bot <name>`, `.affix botroll group` or `.affix botroll raid`.
+
+Bot rolling (`.affix botroll`, alt-bot auto-roll) is based on work by **Rykaerdoe**; leaving bots
+out (`ExcludePlayerbots`) on work by **Kainodyn**.
+
+</details>
+
+<details>
 <summary><b>Manual Mode — Alt+Click to roll, choose, and reroll</b></summary>
 
 1. **Acquisition** — when an item enters a player's bags, the module assigns 1–3 unrolled affix

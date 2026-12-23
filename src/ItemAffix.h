@@ -7,6 +7,7 @@
 #include "Util.h"
 #include <mutex>
 #include <set>
+#include <atomic>
 #include <shared_mutex>
 #include <unordered_map>
 #include <unordered_set>
@@ -113,6 +114,14 @@ enum ItemAffixLootMode : uint8
 {
     LOOT_MODE_MANUAL = 0,  // current behavior: items drop UNROLLED, player picks via the roll UI
     LOOT_MODE_D3     = 1,  // items arrive fully rolled and APPLIED on pickup, no player interaction
+};
+
+// A player's own roll-mode choice (character_affix_settings.roll_mode).
+enum AffixRollPref : uint8
+{
+    ROLL_PREF_SERVER = 0,  // follow ItemAffixes.LootMode
+    ROLL_PREF_MANUAL = 1,  // pick from options in the roll UI
+    ROLL_PREF_AUTO   = 2,  // roll and apply on pickup (spec-aware, same as LootMode=1)
 };
 
 enum AffixRollState : uint8
@@ -285,6 +294,49 @@ public:
 
     // Send CONFIG message to client with server-side feature toggle flags.
     void SendConfig(Player* player);
+
+    // ---- Per-player options (character_affix_settings, addon options panel) ----
+    // Loaded on login, dropped on logout. Bots never load any: their behavior
+    // follows the player commanding them (see BotMayRoll).
+    void  LoadPlayerSettings(Player* player);
+    void  ForgetPlayerSettings(uint64 playerGuid);
+    // SETTINGS|rollPref|effectiveLootMode|botsRoll|botOptionShown|rollPrefAllowed
+    void  SendSettings(Player* player);
+    // Client "SET|<key>|<value>": key rollmode (0 server default, 1 manual, 2 auto)
+    // or botsroll (0/1).
+    void  HandleSettingChange(Player* player, std::string const& key, std::string const& value);
+    // LOOT_MODE_MANUAL or LOOT_MODE_D3 for this player right now: the player's own
+    // choice if they made one (and AllowPlayerRollMode is on), else ItemAffixes.LootMode.
+    // Bots: D3 when BotMayRoll, else MANUAL (slots stay UNROLLED until allowed).
+    uint8 GetEffectiveLootMode(Player* player) const;
+
+    // ---- Playerbots ----
+    // A bot is any character without a real client (headless session) --
+    // mod-playerbots random and alt bots alike. No mod-playerbots dependency.
+    static bool IsBot(Player* player);
+    // ItemAffixes.Playerbots.Enable = 0: bots skip every affix hook entirely.
+    bool  IsExcludedBot(Player* player) const;
+    bool  IsPlayerbotsEnabled() const { return _playerbotsEnable; }
+    // The real player commanding a bot (mod-playerbots master, else the leader
+    // of its group if that is a real player), or nullptr for an unowned bot.
+    static Player* GetBotOwner(Player* bot);
+    // Whether this bot's gear may roll affixes: its owner's "bots roll" option,
+    // or ItemAffixes.Playerbots.UnownedBotsRoll for a bot nobody commands.
+    bool  BotMayRoll(Player* bot) const;
+    // Roll every UNROLLED slot of an item right away (APPLIED), same rolls as
+    // auto mode. PENDING/APPLIED slots are never touched. Returns slots rolled.
+    // Idea and first version: Rykaerdoe (.affix botroll).
+    uint8 RollUnrolledSlots(Player* player, Item* item);
+    // RollUnrolledSlots on everything equipped and in bags. Returns items rolled.
+    uint32 RollAllUnrolledItems(Player* player);
+    // After a player turns "bots roll" on: roll the bots they command now.
+    // Only bots in their group on their own map (same map thread).
+    uint32 RollBotsOwnedBy(Player* owner);
+    // A bot joined a group: remember it, and roll its UNROLLED gear on its own
+    // next update (RollQueuedBot, called from OnPlayerUpdate) -- the group hook
+    // can run on another map's thread. Non-bots are dropped when consumed.
+    void  QueueBotRoll(ObjectGuid guid);
+    void  RollQueuedBot(Player* player);
 
     // Damage reduction % tracking for GSTAT_DAMAGE_REDUCTION_PCT affixes.
     void  ApplyDamageReduction(uint64 guid, int32 value, bool apply);
@@ -507,6 +559,24 @@ private:
     std::vector<uint32> _pool;
     std::unordered_set<uint64> _pendingReroll;  // player GUIDs awaiting a reroll on next ROLL msg
     std::unordered_set<uint64> _questRewardInProgress;  // player GUIDs currently mid-RewardQuest
+
+    struct PlayerAffixSettings
+    {
+        uint8 rollPref = 0;      // ROLL_PREF_*
+        bool  botsRoll = true;
+    };
+    std::unordered_map<uint64, PlayerAffixSettings> _playerSettings;  // raw player GUID -> options (_stateLock)
+    PlayerAffixSettings GetPlayerSettings(uint64 playerGuid) const;
+    bool  _allowPlayerRollMode      = true;  // ItemAffixes.AllowPlayerRollMode
+    bool  _playerbotsEnable         = true;  // ItemAffixes.Playerbots.Enable
+    bool  _playerbotsUnownedRoll    = true;  // ItemAffixes.Playerbots.UnownedBotsRoll
+    bool  _playerbotsBotsRollDefault = true; // ItemAffixes.Playerbots.BotsRollDefault
+    std::unordered_set<uint64> _botRollQueue;      // raw GUIDs waiting for RollQueuedBot (_stateLock)
+    std::atomic<bool> _botRollQueued{ false };     // cheap "queue may be non-empty" check per update
+
+    // Auto-roll (D3) the given slots of an item; numSlots is the item's total
+    // slot count (decides which slots are prefixes). Returns slots rolled.
+    uint8 AutoRollD3Slots(Player* player, Item* item, std::vector<uint8> const& slots, uint8 numSlots, bool isGem);
 
     bool  _enableClassSkillAffixes          = true;   // when false, only stat affixes roll
     bool  _enableClassSkillAffixSelection   = false;  // when false, type selector hidden; class affixes still roll at Any weight

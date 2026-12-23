@@ -27,6 +27,26 @@
 # — LootMode=1 bypasses the picker entirely, so there is nothing to select.
 ItemAffixes.LootMode = 1
 
+# Let each player choose Manual or Auto (LootMode 0/1) for their own gear from
+# the addon's options panel (Interface > AddOns > Item Affixes, /affixes options).
+# A player who never changes it follows LootMode above.
+# 1 = allowed (default), 0 = everyone uses LootMode.
+ItemAffixes.AllowPlayerRollMode = 1
+
+# --- Playerbots (mod-playerbots) ---------------------------------------------
+# Bots have no roll UI, so their gear only ever auto-rolls (spec-aware, the same
+# rolls as Auto mode). Whether it rolls is up to the player commanding the bot:
+# the "My bots roll affixes" option in the addon's options panel.
+#
+# Enable: 0 = bots take no part at all -- no affix slots, no rolls, no affix
+#     effects, and every affix hook skips them (saves the synchronous DB work
+#     on servers with many random bots). 1 = bots take part (default).
+ItemAffixes.Playerbots.Enable = 1
+# Whether random bots that no real player is commanding roll their gear.
+ItemAffixes.Playerbots.UnownedBotsRoll = 1
+# Starting value of each player's "My bots roll affixes" option.
+ItemAffixes.Playerbots.BotsRollDefault = 1
+
 # D3 mode only (no effect in Manual mode). How strongly prefix (class/SpellMod)
 # affixes and talent affixes should favor the player's dominant talent tree,
 # without ever fully locking out the other two — weighted, not exclusive.

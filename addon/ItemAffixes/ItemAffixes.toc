@@ -11,3 +11,4 @@ ItemAffixRollUI.lua
 ReforgeUI.xml
 ReforgeUI.lua
 ProgressionUI.lua
+OptionsUI.lua

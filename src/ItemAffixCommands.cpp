@@ -3,8 +3,10 @@
 #include "CommandScript.h"
 #include "Creature.h"
 #include "DatabaseEnv.h"
+#include "Group.h"
 #include "Item.h"
 #include "ItemAffix.h"
+#include "ObjectAccessor.h"
 #include "Player.h"
 #include "PlayerProgression.h"
 #include "RBAC.h"
@@ -31,11 +33,18 @@ public:
             { "roll",    HandleAffixReforgeRollCommand,    rbac::RBAC_PERM_COMMAND_GM, Console::No },
             { "pick",    HandleAffixReforgePickCommand,    rbac::RBAC_PERM_COMMAND_GM, Console::No },
         };
+        static ChatCommandTable botrollCommandTable =
+        {
+            { "bot",    HandleAffixBotRollBotCommand,     rbac::RBAC_PERM_COMMAND_GM, Console::No },
+            { "group",  HandleAffixBotRollGroupCommand,   rbac::RBAC_PERM_COMMAND_GM, Console::No },
+            { "raid",   HandleAffixBotRollRaidCommand,    rbac::RBAC_PERM_COMMAND_GM, Console::No },
+        };
         static ChatCommandTable affixCommandTable =
         {
             { "reroll",       HandleAffixRerollCommand,   rbac::RBAC_PERM_COMMAND_GM, Console::No },
             { "info",         HandleAffixInfoCommand,     rbac::RBAC_PERM_COMMAND_GM, Console::No },
             { "talents",      HandleAffixTalentsCommand,  rbac::RBAC_PERM_COMMAND_GM, Console::No },
+            { "botroll",      botrollCommandTable },
             { "progression",  progressionCommandTable },
             { "reforge",      reforgeCommandTable },
         };
@@ -45,6 +54,86 @@ public:
         };
         return commandTable;
     }
+
+    // -----------------------------------------------------------------------
+    // .affix botroll -- roll every UNROLLED slot on a bot's gear now (Rykaerdoe,
+    // 07b388a). GM tool: ignores the owner's "My bots roll affixes" option, but
+    // not ItemAffixes.Playerbots.Enable = 0. Bots on another map are skipped
+    // (they belong to another map thread); they roll on their next equip.
+    // -----------------------------------------------------------------------
+
+    static bool BotRollAllowed(ChatHandler* handler)
+    {
+        if (!sItemAffixMgr->IsPlayerbotsEnabled())
+        {
+            handler->SendSysMessage("|cffFFFF00[ItemAffixes]|r Bots are excluded (ItemAffixes.Playerbots.Enable = 0).");
+            return false;
+        }
+        return true;
+    }
+
+    // .affix botroll bot <name>
+    static bool HandleAffixBotRollBotCommand(ChatHandler* handler, std::string botName)
+    {
+        if (!BotRollAllowed(handler))
+            return true;
+
+        Player* gm  = handler->GetSession()->GetPlayer();
+        Player* bot = ObjectAccessor::FindPlayerByName(botName, false);
+        if (!bot || !bot->IsInWorld() || !ItemAffixMgr::IsBot(bot))
+        {
+            handler->PSendSysMessage("|cffFFFF00[ItemAffixes]|r Bot '{}' not found.", botName);
+            return true;
+        }
+        if (bot->GetMap() != gm->GetMap())
+        {
+            handler->PSendSysMessage("|cffFFFF00[ItemAffixes]|r Bot '{}' is on another map.", botName);
+            return true;
+        }
+
+        uint32 items = sItemAffixMgr->RollAllUnrolledItems(bot);
+        handler->PSendSysMessage("|cffFFFF00[ItemAffixes]|r Botroll '{}': {} item(s) rolled.", bot->GetName(), items);
+        return true;
+    }
+
+    static bool BotRollGroup(ChatHandler* handler, bool raidOnly)
+    {
+        if (!BotRollAllowed(handler))
+            return true;
+
+        Player* gm    = handler->GetSession()->GetPlayer();
+        Group*  group = gm->GetGroup();
+        if (!group || (raidOnly && !group->isRaidGroup()))
+        {
+            handler->SendSysMessage(raidOnly ? "|cffFFFF00[ItemAffixes]|r You are not in a raid."
+                                             : "|cffFFFF00[ItemAffixes]|r You are not in a group.");
+            return true;
+        }
+
+        uint32 bots = 0, items = 0, elsewhere = 0;
+        for (GroupReference* itr = group->GetFirstMember(); itr != nullptr; itr = itr->next())
+        {
+            Player* member = itr->GetSource();
+            if (!member || !member->IsInWorld() || !ItemAffixMgr::IsBot(member))
+                continue;
+            if (member->GetMap() != gm->GetMap())
+            {
+                ++elsewhere;
+                continue;
+            }
+            ++bots;
+            items += sItemAffixMgr->RollAllUnrolledItems(member);
+        }
+
+        handler->PSendSysMessage("|cffFFFF00[ItemAffixes]|r Botroll {}: {} bot(s), {} item(s) rolled{}.",
+            raidOnly ? "raid" : "group", bots, items,
+            elsewhere ? Acore::StringFormat(" ({} bot(s) on another map skipped)", elsewhere) : "");
+        return true;
+    }
+
+    // .affix botroll group / raid
+    static bool HandleAffixBotRollGroupCommand(ChatHandler* handler) { return BotRollGroup(handler, false); }
+    static bool HandleAffixBotRollRaidCommand(ChatHandler* handler)  { return BotRollGroup(handler, true); }
 
     // .affix reroll
     static bool HandleAffixRerollCommand(ChatHandler* handler)

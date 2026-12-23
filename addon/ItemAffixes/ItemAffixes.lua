@@ -654,6 +654,9 @@ function AFXM:OnServerMsg(msg)
         end
         if GameTooltip:IsVisible() then GameTooltip:Hide(); GameTooltip:Show() end
 
+    elseif cmd == "SETTINGS" then
+        if AFXM.OnSettings then AFXM:OnSettings(parts) end
+
     elseif cmd == "CONFIG" then
         AFX_CFG_TYPE = tonumber(parts[2]) or 1
         AFX_CFG_SPEC = tonumber(parts[3]) or 1
@@ -2416,6 +2419,7 @@ frame:SetScript("OnEvent", function(self, event, ...)
         pendingAuctionReq  = {}
         auctionGroupOffset = {}
         AFXM:SendToServer("CONFIG")
+        AFXM:SendToServer("SETTINGS")
         AFXM:SendToServer("ALLDATA")
         worldEntered = true
         if #pendingSwaps > 0 then
@@ -2594,7 +2598,11 @@ end
 
 SLASH_ITEMAFFIXES1 = "/affixes"
 SlashCmdList["ITEMAFFIXES"] = function(msg)
-    if msg == "debug" then
+    if msg == "options" or msg == "config" then
+        if AFXM.OpenOptions then AFXM:OpenOptions() end
+        return
+
+    elseif msg == "debug" then
         AFX_DEBUG = not AFX_DEBUG
         print("|cff44DDFF[ItemAffixes]|r Debug " .. (AFX_DEBUG and "ON" or "OFF"))
         return
