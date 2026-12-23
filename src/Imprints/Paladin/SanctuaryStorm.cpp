@@ -1,4 +1,5 @@
 #include "../ImprintMgr.h"
+#include "../../CooldownCompat.h"
 #include "ItemAffix.h"
 #include "Player.h"
 #include "SpellInfo.h"
@@ -54,18 +55,16 @@ public:
             return;
 
         // Save and restore the existing cooldown so the triggered cast doesn't reset it.
-        uint32 prevCd = caster->HasSpellCooldown(consecId)
-                        ? caster->GetSpellCooldownDelay(consecId)
-                        : 0;
+        uint32 prevCd = AfxCooldown::GetRemaining(caster, consecId);
 
         caster->CastSpell(caster, consecId,
             TriggerCastFlags(TRIGGERED_IGNORE_GCD |
                              TRIGGERED_IGNORE_SPELL_AND_CATEGORY_CD |
                              TRIGGERED_IGNORE_CAST_IN_PROGRESS));
 
-        caster->RemoveSpellCooldown(consecId, true);
+        AfxCooldown::Clear(caster, consecId);
         if (prevCd > 0)
-            caster->AddSpellCooldown(consecId, 0, prevCd, true);
+            AfxCooldown::Start(caster, consecId, prevCd);
 
         LOG_DEBUG("module", "mod-item-affixes: RighteousSanctuary — cast Consecration {} for {}",
             consecId, caster->GetName());

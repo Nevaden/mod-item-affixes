@@ -1,4 +1,5 @@
 #include "ItemAffix.h"
+#include "CooldownCompat.h"
 #include "Imprints/ImprintMgr.h"
 #include "PlayerProgression.h"
 #include "GameTime.h"
@@ -588,21 +589,31 @@ public:
         sItemAffixMgr->ApplyBuffsToPet(creature, owner->ToPlayer());
     }
 
+    // Per-pet accumulator for the pet-cooldown affix. Lives in the creature's own
+    // CustomData (map updates run on several threads; a shared map would race).
+    struct PetCooldownTick : public DataMap::Base
+    {
+        uint32 elapsedMs = 0;
+    };
+
+    // Applied in ~0.5s batches rather than every tick: on cores with SpellHistory each
+    // adjustment sends the owner a packet per cooldown (see CooldownCompat.h).
+    static constexpr uint32 PET_COOLDOWN_BATCH_MS = 500;
+
     void OnAllCreatureUpdate(Creature* creature, uint32 diff) override
     {
         if (!creature->GetOwnerGUID().IsPlayer()) return;
         int32 pct = sItemAffixMgr->GetPetCooldownPct(creature->GetOwnerGUID().GetRawValue());
         if (pct <= 0) return;
 
-        uint32 extraMs = uint32(diff) * uint32(pct) / 100;
-        if (extraMs == 0) return;
+        PetCooldownTick* tick = creature->CustomData.GetDefault<PetCooldownTick>("AfxPetCdTick");
+        tick->elapsedMs += diff;
+        if (tick->elapsedMs < PET_COOLDOWN_BATCH_MS)
+            return;
 
-        uint32 now = uint32(GameTime::GetGameTimeMS().count());
-        for (auto& [spellId, cooldown] : creature->m_CreatureSpellCooldowns)
-        {
-            if (cooldown.end > now)
-                cooldown.end = (cooldown.end > now + extraMs) ? (cooldown.end - extraMs) : now;
-        }
+        uint32 extraMs = tick->elapsedMs * uint32(pct) / 100;
+        tick->elapsedMs = 0;
+        AfxCooldown::ReduceAll(creature, extraMs);
     }
 };
 
