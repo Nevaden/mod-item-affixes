@@ -1057,11 +1057,6 @@ EligibleAffixPools ItemAffixMgr::BuildEligibleAffixPools(uint32 itemQuality, Pla
 
     uint8 playerClass = player->getClass();
     uint8 itemCat   = item ? GetItemCategory(item) : ITEM_CAT_ANY;
-    // Pre-compute item budget for stat affix eligibility (avoid recomputing per affix).
-    float itemBudgetBase = item
-        ? ComputeItemBudget(item->GetTemplate()->ItemLevel) * GetSlotBudgetMod(item->GetTemplate()->InventoryType)
-        : ComputeItemBudget(static_cast<uint32>(player->GetLevel()) * 5) * 0.74f;  // fallback
-    float itemBudget = itemBudgetBase * GetQualityFraction(itemQuality);
 
     for (uint32 id : _pool)
     {
@@ -1084,13 +1079,8 @@ EligibleAffixPools ItemAffixMgr::BuildEligibleAffixPools(uint32 itemQuality, Pla
             if (!ItemMatchesCategory(itemCat, def->itemCategory))
                 continue;
 
-        if (def->affixType == AFFIX_TYPE_STAT
-            && def->statOp != static_cast<uint8>(GSTAT_MOVE_SPEED))
-        {
-            // Skip stat affixes whose budget would compute to zero for this item.
-            if (static_cast<int32>(itemBudget / GetStatCost(def->statOp)) < 1)
-                continue;
-        }
+        // No budget floor for stat affixes: RollBudgetStatValue gives every stat at least
+        // 1 point, so very low item levels still roll (+1) instead of finding nothing.
 
         if (def->roleMask != 0 && preferredRole != 0)
         {
