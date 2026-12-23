@@ -16,6 +16,8 @@
 #include "ObjectGuid.h"
 #include "Opcodes.h"
 #include "Random.h"
+#include "SpellAuraEffects.h"
+#include "SpellAuras.h"
 #include "SpellMgr.h"
 #include "StringConvert.h"
 #include "StringFormat.h"
@@ -24,6 +26,38 @@
 #include <algorithm>
 #include <cstring>
 #include <sstream>
+
+// Hidden passive carrier auras for stat affixes (data/sql/db-world/spell_dbc_affix_stat_auras.sql).
+constexpr uint32 SPELL_AFFIX_MOVE_SPEED = 600010;  // SPELL_AURA_MOD_SPEED_ALWAYS
+constexpr uint32 SPELL_AFFIX_PET_HEALTH = 600011;  // SPELL_AURA_MOD_INCREASE_HEALTH_PERCENT
+
+static int32 GetAffixAuraAmount(Unit* target, uint32 spellId)
+{
+    if (AuraEffect const* eff = target->GetAuraEffect(spellId, EFFECT_0))
+        return eff->GetAmount();
+    return 0;
+}
+
+// Sets the carrier aura to an absolute amount; <= 0 removes it.
+static void SetAffixAuraAmount(Unit* target, uint32 spellId, int32 amount)
+{
+    if (amount <= 0)
+    {
+        target->RemoveAurasDueToSpell(spellId);
+        return;
+    }
+    Aura* aura = target->GetAura(spellId);
+    if (!aura)
+        aura = target->AddAura(spellId, target);
+    if (!aura)
+    {
+        LOG_ERROR("module", "mod-item-affixes: could not apply carrier aura {} (missing spell_dbc row?)", spellId);
+        return;
+    }
+    if (AuraEffect* eff = aura->GetEffect(EFFECT_0))
+        if (eff->GetAmount() != amount)
+            eff->ChangeAmount(amount);
+}
 
 ItemAffixMgr* ItemAffixMgr::instance()
 {
@@ -383,16 +417,11 @@ static void ApplyGenericStat(Player* player, uint8 statOp, int32 value, bool app
         }
         case GSTAT_MOVE_SPEED:
         {
-            // value = percent bonus (e.g., 15 → +15% run speed).
-            // WotLK 3.3.5a player base run speed rate is 1.0 (7.0 y/s absolute).
-            // SetSpeed takes the rate; GetSpeed returns absolute (rate * 7.0).
-            constexpr float BASE_RUN = 7.0f;
-            float pct  = static_cast<float>(value) / 100.0f;
-            float cur  = player->GetSpeed(MOVE_RUN);
-            float newRate = apply
-                ? (cur * (1.0f + pct)) / BASE_RUN
-                : (cur / (1.0f + pct)) / BASE_RUN;
-            player->SetSpeed(MOVE_RUN, newRate, true);
+            // value = percent bonus (e.g., 15 -> +15% run speed). Summed into one
+            // hidden passive SPELL_AURA_MOD_SPEED_ALWAYS aura so Unit::UpdateSpeed
+            // keeps it (SetSpeed was overwritten on every mount/aura change).
+            int32 current = GetAffixAuraAmount(player, SPELL_AFFIX_MOVE_SPEED);
+            SetAffixAuraAmount(player, SPELL_AFFIX_MOVE_SPEED, current + (apply ? value : -value));
             break;
         }
         default:
@@ -1387,13 +1416,17 @@ void ItemAffixMgr::ApplyPetStatDelta(Creature* pet, GenericStatOp statOp, int32 
     {
         case GSTAT_PET_HEALTH_PCT:
         {
-            uint32 curMax = pet->GetMaxHealth();
-            uint32 newMax = apply ? (curMax * uint32(100 + value) / 100u)
-                                  : (curMax * 100u / uint32(100 + value));
-            if (newMax < 1) newMax = 1;
-            pet->SetMaxHealth(newMax);
-            if (pet->GetHealth() > newMax)
-                pet->SetHealth(newMax);
+            // Absolute total from _petStatBuffs (already updated by ApplyPetStatBuff),
+            // carried by a MOD_INCREASE_HEALTH_PERCENT aura so UpdateMaxHealth keeps it.
+            int32 total = 0;
+            if (Unit* owner = pet->GetOwner())
+            {
+                std::shared_lock lock(_statLock);
+                auto it = _petStatBuffs.find(owner->GetGUID().GetRawValue());
+                if (it != _petStatBuffs.end())
+                    total = it->second.healthPct;
+            }
+            SetAffixAuraAmount(pet, SPELL_AFFIX_PET_HEALTH, total);
             break;
         }
         case GSTAT_PET_ATTACKSPEED_PCT:
@@ -1413,14 +1446,8 @@ void ItemAffixMgr::ApplyBuffsToPet(Creature* pet, Player* owner)
         buff = it->second;  // copy; apply outside the lock
     }
 
-    if (buff.healthPct != 0)
-    {
-        uint32 newMax = pet->GetMaxHealth() * uint32(100 + buff.healthPct) / 100u;
-        if (newMax < 1) newMax = 1;
-        pet->SetMaxHealth(newMax);
-        if (pet->GetHealth() > newMax)
-            pet->SetHealth(newMax);
-    }
+    if (buff.healthPct > 0)
+        SetAffixAuraAmount(pet, SPELL_AFFIX_PET_HEALTH, buff.healthPct);
     if (buff.attackSpeedPct != 0)
         pet->ApplyAttackTimePercentMod(BASE_ATTACK, float(buff.attackSpeedPct), true);
     // damagePct and dmgRedPct are applied dynamically via UnitScript hooks

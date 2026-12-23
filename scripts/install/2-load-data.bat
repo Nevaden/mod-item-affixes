@@ -34,6 +34,8 @@ echo Applying affix data to %DB_WORLD%...
 if %ERRORLEVEL% neq 0 ( echo ERROR: affix_template.sql failed & pause & exit /b 1 )
 %MYSQL% -h %MYSQL_HOST% -u %USER% -p%PASS% %DB_WORLD% < "%SQL_WORLD%\talent_affix_def.sql"
 if %ERRORLEVEL% neq 0 ( echo ERROR: talent_affix_def.sql failed & pause & exit /b 1 )
+%MYSQL% -h %MYSQL_HOST% -u %USER% -p%PASS% %DB_WORLD% < "%SQL_WORLD%\spell_dbc_affix_stat_auras.sql"
+if %ERRORLEVEL% neq 0 ( echo ERROR: spell_dbc_affix_stat_auras.sql failed & pause & exit /b 1 )
 echo   Affix data applied.
 echo.
 
