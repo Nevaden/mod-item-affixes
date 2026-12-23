@@ -434,7 +434,7 @@
                                        "flags":  [
                                                      32,
                                                      0,
-                                                     0
+                                                     8
                                                  ],
                                        "verified":  false,
                                        "verify_command":  ".spellinfo all 43265"
@@ -494,7 +494,7 @@
                                        "flags":  [
                                                      32,
                                                      0,
-                                                     0
+                                                     8
                                                  ],
                                        "verified":  false,
                                        "verify_command":  ".spellinfo all 43265"
@@ -870,9 +870,9 @@
                                     }
                     },
                     {
-                        "id":  10027,
+                        "id":  10027, "_retired": "2026-12-03 QA: Heart Strike has no cooldown.",
                         "name":  "Heart Strike: -2s Cooldown",
-                        "weight":  100,
+                        "weight":  0,
                         "spec_tree":  0,
                         "min_quality":  1,
                         "target":  {
@@ -938,7 +938,7 @@
                     },
                     {
                         "id":  10029,
-                        "name":  "Blood Boil: +15% DoT",
+                        "name":  "Blood Boil: +15% Damage",
                         "weight":  100,
                         "spec_tree":  0,
                         "min_quality":  1,
@@ -955,15 +955,15 @@
                                        "verify_command":  ".spellinfo all 48721"
                                    },
                         "effect":  {
-                                       "op":  22,
-                                       "op_name":  "DOT",
+                                       "op":  0,
+                                       "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
                                        "value":  15
                                    },
                         "tooltip":  {
                                         "enchant_id":  4289,
-                                        "display_name":  "Blood Boil: +15% DoT"
+                                        "display_name":  "Blood Boil: +15% Damage"
                                     }
                     },
                     {
@@ -998,7 +998,7 @@
                     },
                     {
                         "id":  10031,
-                        "name":  "Blood Boil: +15% DoT, -2s Cooldown",
+                        "name":  "Blood Boil: +15% Damage, -2s Cooldown",
                         "weight":  10,
                         "spec_tree":  0,
                         "min_quality":  2,
@@ -1015,8 +1015,8 @@
                                        "verify_command":  ".spellinfo all 48721"
                                    },
                         "effect":  {
-                                       "op":  22,
-                                       "op_name":  "DOT",
+                                       "op":  0,
+                                       "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
                                        "value":  15
@@ -1030,7 +1030,7 @@
                                     },
                         "tooltip":  {
                                         "enchant_id":  4291,
-                                        "display_name":  "Blood Boil: +15% DoT, -2s Cooldown"
+                                        "display_name":  "Blood Boil: +15% Damage, -2s Cooldown"
                                     }
                     },
                     {

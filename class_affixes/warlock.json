@@ -1348,8 +1348,8 @@
                                        "verify_command":  ".spellinfo all 755"
                                    },
                         "effect":  {
-                                       "op":  0,
-                                       "op_name":  "DAMAGE",
+                                       "op":  22,
+                                       "op_name":  "DOT",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
                                        "value":  15
@@ -1378,8 +1378,8 @@
                                        "verify_command":  ".spellinfo all 755"
                                    },
                         "effect":  {
-                                       "op":  0,
-                                       "op_name":  "DAMAGE",
+                                       "op":  22,
+                                       "op_name":  "DOT",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
                                        "value":  20

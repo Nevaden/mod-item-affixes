@@ -269,7 +269,7 @@
                                        "carrier_spell_id":  20473,
                                        "flags":  [
                                                      2097152,
-                                                     0,
+                                                     65536,
                                                      0
                                                  ],
                                        "verified":  false,
@@ -299,7 +299,7 @@
                                        "carrier_spell_id":  20473,
                                        "flags":  [
                                                      2097152,
-                                                     0,
+                                                     65536,
                                                      0
                                                  ],
                                        "verified":  false,
@@ -329,7 +329,7 @@
                                        "carrier_spell_id":  20473,
                                        "flags":  [
                                                      2097152,
-                                                     0,
+                                                     65536,
                                                      0
                                                  ],
                                        "verified":  false,
@@ -359,7 +359,7 @@
                                        "carrier_spell_id":  20473,
                                        "flags":  [
                                                      2097152,
-                                                     0,
+                                                     65536,
                                                      0
                                                  ],
                                        "verified":  false,
@@ -620,8 +620,8 @@
                                        "verify_command":  ".spellinfo all 26573"
                                    },
                         "effect":  {
-                                       "op":  0,
-                                       "op_name":  "DAMAGE",
+                                       "op":  22,
+                                       "op_name":  "DOT",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
                                        "value":  15
@@ -680,8 +680,8 @@
                                        "verify_command":  ".spellinfo all 26573"
                                    },
                         "effect":  {
-                                       "op":  0,
-                                       "op_name":  "DAMAGE",
+                                       "op":  22,
+                                       "op_name":  "DOT",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
                                        "value":  20
@@ -707,14 +707,14 @@
                         "target":  {
                                        "family":  10,
                                        "family_name":  "PALADIN",
-                                       "carrier_spell_id":  54158,
+                                       "carrier_spell_id":  20271,
                                        "flags":  [
                                                      8388608,
                                                      0,
-                                                     0
+                                                     8
                                                  ],
                                        "verified":  false,
-                                       "verify_command":  ".spellinfo all 54158"
+                                       "verify_command":  ".spellinfo all 20271"
                                    },
                         "effect":  {
                                        "op":  0,
@@ -737,14 +737,14 @@
                         "target":  {
                                        "family":  10,
                                        "family_name":  "PALADIN",
-                                       "carrier_spell_id":  54158,
+                                       "carrier_spell_id":  20271,
                                        "flags":  [
                                                      8388608,
                                                      0,
-                                                     0
+                                                     8
                                                  ],
                                        "verified":  false,
-                                       "verify_command":  ".spellinfo all 54158"
+                                       "verify_command":  ".spellinfo all 20271"
                                    },
                         "effect":  {
                                        "op":  7,
@@ -767,14 +767,14 @@
                         "target":  {
                                        "family":  10,
                                        "family_name":  "PALADIN",
-                                       "carrier_spell_id":  54158,
+                                       "carrier_spell_id":  20271,
                                        "flags":  [
                                                      8388608,
                                                      0,
-                                                     0
+                                                     8
                                                  ],
                                        "verified":  false,
-                                       "verify_command":  ".spellinfo all 54158"
+                                       "verify_command":  ".spellinfo all 20271"
                                    },
                         "effect":  {
                                        "op":  11,
@@ -797,14 +797,14 @@
                         "target":  {
                                        "family":  10,
                                        "family_name":  "PALADIN",
-                                       "carrier_spell_id":  54158,
+                                       "carrier_spell_id":  20271,
                                        "flags":  [
                                                      8388608,
                                                      0,
-                                                     0
+                                                     8
                                                  ],
                                        "verified":  false,
-                                       "verify_command":  ".spellinfo all 54158"
+                                       "verify_command":  ".spellinfo all 20271"
                                    },
                         "effect":  {
                                        "op":  0,
@@ -1588,9 +1588,9 @@
                                     }
                     },
                     {
-                        "id":  4051,
+                        "id":  4051, "_retired": "2026-12-03 QA: Beacon of Light is already instant.",
                         "name":  "Beacon of Light: -500ms Cast",
-                        "weight":  80,
+                        "weight":  0,
                         "spec_tree":  0,
                         "min_quality":  1,
                         "target":  {
@@ -1618,9 +1618,9 @@
                                     }
                     },
                     {
-                        "id":  4052,
+                        "id":  4052, "_retired": "2026-12-03 QA: Beacon of Light is already instant.",
                         "name":  "Beacon of Light: Instant Cast",
-                        "weight":  5,
+                        "weight":  0,
                         "spec_tree":  0,
                         "min_quality":  3,
                         "target":  {
@@ -1678,9 +1678,9 @@
                                     }
                     },
                     {
-                        "id":  4054,
+                        "id":  4054, "_retired": "2026-12-03 QA: Sacred Shield has no cooldown.",
                         "name":  "Sacred Shield: -15s Cooldown",
-                        "weight":  100,
+                        "weight":  0,
                         "spec_tree":  0,
                         "min_quality":  1,
                         "target":  {
@@ -1708,9 +1708,9 @@
                                     }
                     },
                     {
-                        "id":  4055,
+                        "id":  4055, "_retired": "2026-12-03 QA: Sacred Shield has no cooldown.",
                         "name":  "Sacred Shield: +25% Duration, -15s Cooldown",
-                        "weight":  10,
+                        "weight":  0,
                         "spec_tree":  0,
                         "min_quality":  2,
                         "target":  {
@@ -1756,7 +1756,7 @@
                                        "carrier_spell_id":  54428,
                                        "flags":  [
                                                      0,
-                                                     2147500032,
+                                                     0,
                                                      1
                                                  ],
                                        "verified":  false,
@@ -1786,7 +1786,7 @@
                                        "carrier_spell_id":  54428,
                                        "flags":  [
                                                      0,
-                                                     2147500032,
+                                                     0,
                                                      1
                                                  ],
                                        "verified":  false,

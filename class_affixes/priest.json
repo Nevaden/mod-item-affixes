@@ -522,7 +522,7 @@
                                        "family_name":  "PRIEST",
                                        "carrier_spell_id":  15237,
                                        "flags":  [
-                                                     4194304,
+                                                     138412032,
                                                      0,
                                                      0
                                                  ],
@@ -552,7 +552,7 @@
                                        "family_name":  "PRIEST",
                                        "carrier_spell_id":  15237,
                                        "flags":  [
-                                                     4194304,
+                                                     138412032,
                                                      0,
                                                      0
                                                  ],
@@ -582,7 +582,7 @@
                                        "family_name":  "PRIEST",
                                        "carrier_spell_id":  15237,
                                        "flags":  [
-                                                     4194304,
+                                                     138412032,
                                                      0,
                                                      0
                                                  ],
@@ -609,9 +609,9 @@
                                     }
                     },
                     {
-                        "id":  1019,
+                        "id":  1019, "_retired": "2026-12-03 QA: Lightwell has no family bit of its own (0x40000000 is shared with Guardian Spirit, Shadowfiend, Resurrection).",
                         "name":  "Lightwell: -15s Cooldown",
-                        "weight":  100,
+                        "weight":  0,
                         "spec_tree":  1,
                         "min_quality":  1,
                         "target":  {
@@ -639,9 +639,9 @@
                                     }
                     },
                     {
-                        "id":  1020,
+                        "id":  1020, "_retired": "2026-12-03 QA: Lightwell has no family bit of its own (0x40000000 is shared with Guardian Spirit, Shadowfiend, Resurrection).",
                         "name":  "Lightwell: Instant Cast",
-                        "weight":  5,
+                        "weight":  0,
                         "spec_tree":  1,
                         "min_quality":  2,
                         "target":  {
@@ -837,7 +837,7 @@
                                        "carrier_spell_id":  48045,
                                        "flags":  [
                                                      0,
-                                                     1048576,
+                                                     1572864,
                                                      0
                                                  ],
                                        "verified":  false,
@@ -867,7 +867,7 @@
                                        "carrier_spell_id":  48045,
                                        "flags":  [
                                                      0,
-                                                     1048576,
+                                                     1572864,
                                                      0
                                                  ],
                                        "verified":  false,
@@ -887,7 +887,7 @@
                     },
                     {
                         "id":  1028,
-                        "name":  "Mind Sear: +20% Damage, -500ms Channel",
+                        "name":  "Mind Sear: +20% Damage",
                         "weight":  10,
                         "spec_tree":  2,
                         "min_quality":  2,
@@ -897,7 +897,7 @@
                                        "carrier_spell_id":  48045,
                                        "flags":  [
                                                      0,
-                                                     1048576,
+                                                     1572864,
                                                      0
                                                  ],
                                        "verified":  false,
@@ -910,16 +910,9 @@
                                        "modifier_name":  "PCT",
                                        "value":  20
                                    },
-                        "effect2":  {
-                                        "op":  10,
-                                        "op_name":  "CASTING_TIME",
-                                        "modifier":  107,
-                                        "modifier_name":  "FLAT",
-                                        "value":  -500
-                                    },
                         "tooltip":  {
                                         "enchant_id":  3918,
-                                        "display_name":  "Mind Sear: +20% Damage, -500ms Channel"
+                                        "display_name":  "Mind Sear: +20% Damage"
                                     }
                     },
                     {
@@ -934,8 +927,8 @@
                                        "carrier_spell_id":  47540,
                                        "flags":  [
                                                      0,
-                                                     8388608,
-                                                     0
+                                                     8486912,
+                                                     128
                                                  ],
                                        "verified":  false,
                                        "verify_command":  ".spellinfo all 47540"
@@ -964,8 +957,8 @@
                                        "carrier_spell_id":  47540,
                                        "flags":  [
                                                      0,
-                                                     8388608,
-                                                     0
+                                                     8486912,
+                                                     128
                                                  ],
                                        "verified":  false,
                                        "verify_command":  ".spellinfo all 47540"
@@ -994,8 +987,8 @@
                                        "carrier_spell_id":  47540,
                                        "flags":  [
                                                      0,
-                                                     8388608,
-                                                     0
+                                                     8486912,
+                                                     128
                                                  ],
                                        "verified":  false,
                                        "verify_command":  ".spellinfo all 47540"
@@ -1824,7 +1817,7 @@
                                        "flags":  [
                                                      0,
                                                      4194304,
-                                                     0
+                                                     4
                                                  ],
                                        "verified":  false,
                                        "verify_command":  ".spellinfo all 64843"
@@ -1854,7 +1847,7 @@
                                        "flags":  [
                                                      0,
                                                      4194304,
-                                                     0
+                                                     4
                                                  ],
                                        "verified":  false,
                                        "verify_command":  ".spellinfo all 64843"
@@ -1884,7 +1877,7 @@
                                        "flags":  [
                                                      0,
                                                      4194304,
-                                                     0
+                                                     4
                                                  ],
                                        "verified":  false,
                                        "verify_command":  ".spellinfo all 64843"

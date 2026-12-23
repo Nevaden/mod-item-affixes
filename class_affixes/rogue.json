@@ -14,7 +14,7 @@
                                        "family_name":  "ROGUE",
                                        "carrier_spell_id":  1752,
                                        "flags":  [
-                                                     8388610,
+                                                     2,
                                                      0,
                                                      0
                                                  ],
@@ -44,7 +44,7 @@
                                        "family_name":  "ROGUE",
                                        "carrier_spell_id":  1752,
                                        "flags":  [
-                                                     8388610,
+                                                     2,
                                                      0,
                                                      0
                                                  ],
@@ -75,7 +75,7 @@
                                        "family_name":  "ROGUE",
                                        "carrier_spell_id":  1752,
                                        "flags":  [
-                                                     8388610,
+                                                     2,
                                                      0,
                                                      0
                                                  ],
@@ -106,7 +106,7 @@
                                        "family_name":  "ROGUE",
                                        "carrier_spell_id":  1752,
                                        "flags":  [
-                                                     8388610,
+                                                     2,
                                                      0,
                                                      0
                                                  ],
@@ -136,7 +136,7 @@
                                        "family_name":  "ROGUE",
                                        "carrier_spell_id":  1752,
                                        "flags":  [
-                                                     8388610,
+                                                     2,
                                                      0,
                                                      0
                                                  ],
@@ -174,7 +174,7 @@
                                        "family_name":  "ROGUE",
                                        "carrier_spell_id":  53,
                                        "flags":  [
-                                                     8388612,
+                                                     4,
                                                      0,
                                                      0
                                                  ],
@@ -205,7 +205,7 @@
                                        "family_name":  "ROGUE",
                                        "carrier_spell_id":  53,
                                        "flags":  [
-                                                     8388612,
+                                                     4,
                                                      0,
                                                      0
                                                  ],
@@ -236,7 +236,7 @@
                                        "family_name":  "ROGUE",
                                        "carrier_spell_id":  53,
                                        "flags":  [
-                                                     8388612,
+                                                     4,
                                                      0,
                                                      0
                                                  ],
@@ -267,7 +267,7 @@
                                        "family_name":  "ROGUE",
                                        "carrier_spell_id":  53,
                                        "flags":  [
-                                                     8388612,
+                                                     4,
                                                      0,
                                                      0
                                                  ],
@@ -298,7 +298,7 @@
                                        "family_name":  "ROGUE",
                                        "carrier_spell_id":  53,
                                        "flags":  [
-                                                     8388612,
+                                                     4,
                                                      0,
                                                      0
                                                  ],
@@ -336,7 +336,7 @@
                                        "family_name":  "ROGUE",
                                        "carrier_spell_id":  8676,
                                        "flags":  [
-                                                     8389120,
+                                                     512,
                                                      0,
                                                      0
                                                  ],
@@ -367,7 +367,7 @@
                                        "family_name":  "ROGUE",
                                        "carrier_spell_id":  8676,
                                        "flags":  [
-                                                     8389120,
+                                                     512,
                                                      0,
                                                      0
                                                  ],
@@ -398,7 +398,7 @@
                                        "family_name":  "ROGUE",
                                        "carrier_spell_id":  8676,
                                        "flags":  [
-                                                     8389120,
+                                                     512,
                                                      0,
                                                      0
                                                  ],
@@ -429,7 +429,7 @@
                                        "family_name":  "ROGUE",
                                        "carrier_spell_id":  8676,
                                        "flags":  [
-                                                     8389120,
+                                                     512,
                                                      0,
                                                      0
                                                  ],
@@ -460,7 +460,7 @@
                                        "family_name":  "ROGUE",
                                        "carrier_spell_id":  8676,
                                        "flags":  [
-                                                     8389120,
+                                                     512,
                                                      0,
                                                      0
                                                  ],
@@ -498,7 +498,7 @@
                                        "carrier_spell_id":  1329,
                                        "flags":  [
                                                      0,
-                                                     2097152,
+                                                     2097158,
                                                      0
                                                  ],
                                        "verified":  false,
@@ -528,7 +528,7 @@
                                        "carrier_spell_id":  1329,
                                        "flags":  [
                                                      0,
-                                                     2097152,
+                                                     2097158,
                                                      0
                                                  ],
                                        "verified":  false,
@@ -558,7 +558,7 @@
                                        "carrier_spell_id":  1329,
                                        "flags":  [
                                                      0,
-                                                     2097152,
+                                                     2097158,
                                                      0
                                                  ],
                                        "verified":  false,
@@ -588,7 +588,7 @@
                                        "carrier_spell_id":  1329,
                                        "flags":  [
                                                      0,
-                                                     2097152,
+                                                     2097158,
                                                      0
                                                  ],
                                        "verified":  false,
@@ -617,7 +617,7 @@
                                        "family_name":  "ROGUE",
                                        "carrier_spell_id":  2098,
                                        "flags":  [
-                                                     8519680,
+                                                     131072,
                                                      0,
                                                      0
                                                  ],
@@ -647,7 +647,7 @@
                                        "family_name":  "ROGUE",
                                        "carrier_spell_id":  2098,
                                        "flags":  [
-                                                     8519680,
+                                                     131072,
                                                      0,
                                                      0
                                                  ],
@@ -677,7 +677,7 @@
                                        "family_name":  "ROGUE",
                                        "carrier_spell_id":  2098,
                                        "flags":  [
-                                                     8519680,
+                                                     131072,
                                                      0,
                                                      0
                                                  ],
@@ -707,7 +707,7 @@
                                        "family_name":  "ROGUE",
                                        "carrier_spell_id":  2098,
                                        "flags":  [
-                                                     8519680,
+                                                     131072,
                                                      0,
                                                      0
                                                  ],
@@ -737,7 +737,7 @@
                                        "family_name":  "ROGUE",
                                        "carrier_spell_id":  2098,
                                        "flags":  [
-                                                     8519680,
+                                                     131072,
                                                      0,
                                                      0
                                                  ],
@@ -774,7 +774,7 @@
                                        "family_name":  "ROGUE",
                                        "carrier_spell_id":  32645,
                                        "flags":  [
-                                                     8388608,
+                                                     0,
                                                      8,
                                                      0
                                                  ],
@@ -804,7 +804,7 @@
                                        "family_name":  "ROGUE",
                                        "carrier_spell_id":  32645,
                                        "flags":  [
-                                                     8388608,
+                                                     0,
                                                      8,
                                                      0
                                                  ],
@@ -834,7 +834,7 @@
                                        "family_name":  "ROGUE",
                                        "carrier_spell_id":  32645,
                                        "flags":  [
-                                                     8388608,
+                                                     0,
                                                      8,
                                                      0
                                                  ],
@@ -884,9 +884,9 @@
                                     }
                     },
                     {
-                        "id":  6028,
+                        "id":  6028, "_retired": "2026-12-03 QA: Fan of Knives has no cooldown.",
                         "name":  "Fan of Knives: -1s Cooldown",
-                        "weight":  100,
+                        "weight":  0,
                         "min_quality":  1,
                         "spec_tree":  1,
                         "target":  {
@@ -945,7 +945,7 @@
                     },
                     {
                         "id":  6030,
-                        "name":  "Hemorrhage: +15% DoT",
+                        "name":  "Hemorrhage: +15% Damage",
                         "weight":  100,
                         "min_quality":  1,
                         "spec_tree":  2,
@@ -954,7 +954,7 @@
                                        "family_name":  "ROGUE",
                                        "carrier_spell_id":  16511,
                                        "flags":  [
-                                                     41943040,
+                                                     33554432,
                                                      0,
                                                      0
                                                  ],
@@ -962,15 +962,15 @@
                                        "verify_command":  ".spellinfo all 16511"
                                    },
                         "effect":  {
-                                       "op":  22,
-                                       "op_name":  "DOT",
+                                       "op":  0,
+                                       "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
                                        "value":  15
                                    },
                         "tooltip":  {
                                         "enchant_id":  4158,
-                                        "display_name":  "Hemorrhage: +15% DoT"
+                                        "display_name":  "Hemorrhage: +15% Damage"
                                     }
                     },
                     {
@@ -984,7 +984,7 @@
                                        "family_name":  "ROGUE",
                                        "carrier_spell_id":  16511,
                                        "flags":  [
-                                                     41943040,
+                                                     33554432,
                                                      0,
                                                      0
                                                  ],
@@ -1075,7 +1075,7 @@
                                        "carrier_spell_id":  1329,
                                        "flags":  [
                                                      0,
-                                                     2097152,
+                                                     2097158,
                                                      0
                                                  ],
                                        "verified":  false,
@@ -1111,7 +1111,7 @@
                                        "family_name":  "ROGUE",
                                        "carrier_spell_id":  16511,
                                        "flags":  [
-                                                     41943040,
+                                                     33554432,
                                                      0,
                                                      0
                                                  ],
@@ -1132,7 +1132,7 @@
                     },
                     {
                         "id":  6036,
-                        "name":  "Hemorrhage: +15% DoT, +5% Crit",
+                        "name":  "Hemorrhage: +15% Damage, +5% Crit",
                         "weight":  10,
                         "spec_tree":  2,
                         "min_quality":  2,
@@ -1141,7 +1141,7 @@
                                        "family_name":  "ROGUE",
                                        "carrier_spell_id":  16511,
                                        "flags":  [
-                                                     41943040,
+                                                     33554432,
                                                      0,
                                                      0
                                                  ],
@@ -1149,8 +1149,8 @@
                                        "verify_command":  ".spellinfo all 16511"
                                    },
                         "effect":  {
-                                       "op":  22,
-                                       "op_name":  "DOT",
+                                       "op":  0,
+                                       "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
                                        "value":  15
@@ -1164,7 +1164,7 @@
                                     },
                         "tooltip":  {
                                         "enchant_id":  4342,
-                                        "display_name":  "Hemorrhage: +15% DoT, +5% Crit"
+                                        "display_name":  "Hemorrhage: +15% Damage, +5% Crit"
                                     }
                     },
                     {
@@ -1430,14 +1430,14 @@
                         "target":  {
                                        "family":  8,
                                        "family_name":  "ROGUE",
-                                       "carrier_spell_id":  2818,
+                                       "carrier_spell_id":  1752,
                                        "flags":  [
                                                      65536,
-                                                     524288,
+                                                     0,
                                                      0
                                                  ],
                                        "verified":  false,
-                                       "verify_command":  ".spellinfo all 2818"
+                                       "verify_command":  ".spellinfo all 1752"
                                    },
                         "effect":  {
                                        "op":  22,
@@ -1460,14 +1460,14 @@
                         "target":  {
                                        "family":  8,
                                        "family_name":  "ROGUE",
-                                       "carrier_spell_id":  2818,
+                                       "carrier_spell_id":  1752,
                                        "flags":  [
                                                      65536,
-                                                     524288,
+                                                     0,
                                                      0
                                                  ],
                                        "verified":  false,
-                                       "verify_command":  ".spellinfo all 2818"
+                                       "verify_command":  ".spellinfo all 1752"
                                    },
                         "effect":  {
                                        "op":  1,
@@ -1490,14 +1490,14 @@
                         "target":  {
                                        "family":  8,
                                        "family_name":  "ROGUE",
-                                       "carrier_spell_id":  2818,
+                                       "carrier_spell_id":  1752,
                                        "flags":  [
                                                      65536,
-                                                     524288,
+                                                     0,
                                                      0
                                                  ],
                                        "verified":  false,
-                                       "verify_command":  ".spellinfo all 2818"
+                                       "verify_command":  ".spellinfo all 1752"
                                    },
                         "effect":  {
                                        "op":  22,
@@ -1520,32 +1520,32 @@
                     },
                     {
                         "id":  6048,
-                        "name":  "Wound Poison: +15% DoT",
+                        "name":  "Wound Poison: +15% Damage",
                         "weight":  100,
                         "spec_tree":  1,
                         "min_quality":  1,
                         "target":  {
                                        "family":  8,
                                        "family_name":  "ROGUE",
-                                       "carrier_spell_id":  13219,
+                                       "carrier_spell_id":  1752,
                                        "flags":  [
                                                      268435456,
                                                      0,
                                                      0
                                                  ],
                                        "verified":  false,
-                                       "verify_command":  ".spellinfo all 13219"
+                                       "verify_command":  ".spellinfo all 1752"
                                    },
                         "effect":  {
-                                       "op":  22,
-                                       "op_name":  "DOT",
+                                       "op":  0,
+                                       "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
                                        "value":  15
                                    },
                         "tooltip":  {
                                         "enchant_id":  4354,
-                                        "display_name":  "Wound Poison: +15% DoT"
+                                        "display_name":  "Wound Poison: +15% Damage"
                                     }
                     },
                     {
@@ -1557,14 +1557,14 @@
                         "target":  {
                                        "family":  8,
                                        "family_name":  "ROGUE",
-                                       "carrier_spell_id":  13219,
+                                       "carrier_spell_id":  1752,
                                        "flags":  [
                                                      268435456,
                                                      0,
                                                      0
                                                  ],
                                        "verified":  false,
-                                       "verify_command":  ".spellinfo all 13219"
+                                       "verify_command":  ".spellinfo all 1752"
                                    },
                         "effect":  {
                                        "op":  1,
@@ -1580,25 +1580,25 @@
                     },
                     {
                         "id":  6050,
-                        "name":  "Wound Poison: +15% DoT, +25% Duration",
+                        "name":  "Wound Poison: +15% Damage, +25% Duration",
                         "weight":  10,
                         "spec_tree":  1,
                         "min_quality":  2,
                         "target":  {
                                        "family":  8,
                                        "family_name":  "ROGUE",
-                                       "carrier_spell_id":  13219,
+                                       "carrier_spell_id":  1752,
                                        "flags":  [
                                                      268435456,
                                                      0,
                                                      0
                                                  ],
                                        "verified":  false,
-                                       "verify_command":  ".spellinfo all 13219"
+                                       "verify_command":  ".spellinfo all 1752"
                                    },
                         "effect":  {
-                                       "op":  22,
-                                       "op_name":  "DOT",
+                                       "op":  0,
+                                       "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
                                        "value":  15
@@ -1612,7 +1612,7 @@
                                     },
                         "tooltip":  {
                                         "enchant_id":  4356,
-                                        "display_name":  "Wound Poison: +15% DoT, +25% Duration"
+                                        "display_name":  "Wound Poison: +15% Damage, +25% Duration"
                                     }
                     },
                     {

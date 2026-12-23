@@ -370,14 +370,14 @@
                         "target":  {
                                        "family":  7,
                                        "family_name":  "DRUID",
-                                       "carrier_spell_id":  50288,
+                                       "carrier_spell_id":  48505,
                                        "flags":  [
                                                      0,
                                                      8388608,
-                                                     0
+                                                     256
                                                  ],
                                        "verified":  true,
-                                       "verify_command":  ".spellinfo all 50288"
+                                       "verify_command":  ".spellinfo all 48505"
                                    },
                         "effect":  {
                                        "op":  0,
@@ -404,7 +404,7 @@
                                        "flags":  [
                                                      0,
                                                      8388608,
-                                                     0
+                                                     256
                                                  ],
                                        "verified":  false,
                                        "verify_command":  ".spellinfo all 48505"
@@ -430,14 +430,14 @@
                         "target":  {
                                        "family":  7,
                                        "family_name":  "DRUID",
-                                       "carrier_spell_id":  50288,
+                                       "carrier_spell_id":  48505,
                                        "flags":  [
                                                      0,
                                                      8388608,
-                                                     0
+                                                     256
                                                  ],
                                        "verified":  true,
-                                       "verify_command":  ".spellinfo all 50288"
+                                       "verify_command":  ".spellinfo all 48505"
                                    },
                         "effect":  {
                                        "op":  0,
@@ -977,7 +977,7 @@
                                        "family_name":  "DRUID",
                                        "carrier_spell_id":  1079,
                                        "flags":  [
-                                                     8388608,
+                                                     0,
                                                      0,
                                                      2097152
                                                  ],
@@ -1007,7 +1007,7 @@
                                        "family_name":  "DRUID",
                                        "carrier_spell_id":  1079,
                                        "flags":  [
-                                                     8388608,
+                                                     0,
                                                      0,
                                                      2097152
                                                  ],
@@ -1037,7 +1037,7 @@
                                        "family_name":  "DRUID",
                                        "carrier_spell_id":  1079,
                                        "flags":  [
-                                                     8388608,
+                                                     0,
                                                      0,
                                                      2097152
                                                  ],
@@ -1445,9 +1445,9 @@
                                     }
                     },
                     {
-                        "id":  7045,
+                        "id":  7045, "_retired": "2026-12-03 QA: Treants are guardians; owner SpellMods do not reach their damage.",
                         "name":  "Force of Nature: +15% Damage",
-                        "weight":  100,
+                        "weight":  0,
                         "spec_tree":  0,
                         "min_quality":  1,
                         "target":  {
@@ -1535,9 +1535,9 @@
                                     }
                     },
                     {
-                        "id":  7048,
+                        "id":  7048, "_retired": "2026-12-03 QA: Treants are guardians; owner SpellMods do not reach their damage.",
                         "name":  "Force of Nature: +20% Damage, -30s Cooldown",
-                        "weight":  10,
+                        "weight":  0,
                         "spec_tree":  0,
                         "min_quality":  2,
                         "target":  {
@@ -1590,8 +1590,8 @@
                                        "verify_command":  ".spellinfo all 339"
                                    },
                         "effect":  {
-                                       "op":  0,
-                                       "op_name":  "DAMAGE",
+                                       "op":  22,
+                                       "op_name":  "DOT",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
                                        "value":  15
@@ -1729,9 +1729,9 @@
                                     }
                     },
                     {
-                        "id":  7054,
+                        "id":  7054, "_retired": "2026-12-03 QA: Faerie Fire deals no damage.",
                         "name":  "Faerie Fire: +15% Damage",
-                        "weight":  100,
+                        "weight":  0,
                         "spec_tree":  0,
                         "min_quality":  1,
                         "target":  {
@@ -1759,9 +1759,9 @@
                                     }
                     },
                     {
-                        "id":  7055,
+                        "id":  7055, "_retired": "2026-12-03 QA: Faerie Fire deals no damage.",
                         "name":  "Faerie Fire: +5% Crit",
-                        "weight":  100,
+                        "weight":  0,
                         "spec_tree":  0,
                         "min_quality":  1,
                         "target":  {
@@ -1789,9 +1789,9 @@
                                     }
                     },
                     {
-                        "id":  7056,
+                        "id":  7056, "_retired": "2026-12-03 QA: Faerie Fire deals no damage.",
                         "name":  "Faerie Fire: +20% Damage, +5% Crit",
-                        "weight":  10,
+                        "weight":  0,
                         "spec_tree":  0,
                         "min_quality":  2,
                         "target":  {

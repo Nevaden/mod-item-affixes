@@ -16,7 +16,7 @@
                                        "flags":  [
                                                      1,
                                                      0,
-                                                     8
+                                                     0
                                                  ],
                                        "verified":  false,
                                        "verify_command":  ".spellinfo all 133"
@@ -46,7 +46,7 @@
                                        "flags":  [
                                                      1,
                                                      0,
-                                                     8
+                                                     0
                                                  ],
                                        "verified":  false,
                                        "verify_command":  ".spellinfo all 133"
@@ -76,7 +76,7 @@
                                        "flags":  [
                                                      1,
                                                      0,
-                                                     8
+                                                     0
                                                  ],
                                        "verified":  false,
                                        "verify_command":  ".spellinfo all 133"
@@ -203,7 +203,7 @@
                                        "flags":  [
                                                      4194304,
                                                      0,
-                                                     8
+                                                     0
                                                  ],
                                        "verified":  false,
                                        "verify_command":  ".spellinfo all 11366"
@@ -233,7 +233,7 @@
                                        "flags":  [
                                                      4194304,
                                                      0,
-                                                     8
+                                                     0
                                                  ],
                                        "verified":  false,
                                        "verify_command":  ".spellinfo all 11366"
@@ -263,7 +263,7 @@
                                        "flags":  [
                                                      4194304,
                                                      0,
-                                                     8
+                                                     0
                                                  ],
                                        "verified":  false,
                                        "verify_command":  ".spellinfo all 11366"
@@ -484,7 +484,7 @@
                     {
                         "id":  2015,
                         "name":  "Blast Wave: +15% Damage",
-                        "_purpose":  "Flags shared with Ice Lance (flags=[131072,0,0]) Ã¢â‚¬â€ this affix affects both spells.",
+                        "_purpose":  "Blast Wave ranks 1-9 are mask1 0x40 (0x20000 was Ice Lance).",
                         "weight":  100,
                         "spec_tree":  1,
                         "min_quality":  1,
@@ -493,8 +493,8 @@
                                        "family_name":  "MAGE",
                                        "carrier_spell_id":  11113,
                                        "flags":  [
-                                                     131072,
                                                      0,
+                                                     64,
                                                      0
                                                  ],
                                        "verified":  false,
@@ -515,7 +515,7 @@
                     {
                         "id":  2016,
                         "name":  "Blast Wave: -5s Cooldown",
-                        "_purpose":  "Flags shared with Ice Lance Ã¢â‚¬â€ cooldown mod has no effect on Ice Lance (no Cooldown), harmless overlap.",
+                        "_purpose":  "Blast Wave ranks 1-9 are mask1 0x40 (0x20000 was Ice Lance).",
                         "weight":  100,
                         "spec_tree":  1,
                         "min_quality":  1,
@@ -524,8 +524,8 @@
                                        "family_name":  "MAGE",
                                        "carrier_spell_id":  11113,
                                        "flags":  [
-                                                     131072,
                                                      0,
+                                                     64,
                                                      0
                                                  ],
                                        "verified":  false,
@@ -554,8 +554,8 @@
                                        "family_name":  "MAGE",
                                        "carrier_spell_id":  11113,
                                        "flags":  [
-                                                     131072,
                                                      0,
+                                                     64,
                                                      0
                                                  ],
                                        "verified":  false,
@@ -688,7 +688,7 @@
                                        "family_name":  "MAGE",
                                        "carrier_spell_id":  5143,
                                        "flags":  [
-                                                     2048,
+                                                     2099200,
                                                      0,
                                                      0
                                                  ],
@@ -718,7 +718,7 @@
                                        "family_name":  "MAGE",
                                        "carrier_spell_id":  5143,
                                        "flags":  [
-                                                     2048,
+                                                     2099200,
                                                      0,
                                                      0
                                                  ],
@@ -748,7 +748,7 @@
                                        "family_name":  "MAGE",
                                        "carrier_spell_id":  5143,
                                        "flags":  [
-                                                     2048,
+                                                     2099200,
                                                      0,
                                                      0
                                                  ],
@@ -785,7 +785,7 @@
                                        "family_name":  "MAGE",
                                        "carrier_spell_id":  5143,
                                        "flags":  [
-                                                     2048,
+                                                     2099200,
                                                      0,
                                                      0
                                                  ],
@@ -815,7 +815,7 @@
                                        "family_name":  "MAGE",
                                        "carrier_spell_id":  5143,
                                        "flags":  [
-                                                     2048,
+                                                     2099200,
                                                      0,
                                                      0
                                                  ],
@@ -1108,7 +1108,7 @@
                                        "flags":  [
                                                      0,
                                                      524288,
-                                                     8
+                                                     0
                                                  ],
                                        "verified":  false,
                                        "verify_command":  ".spellinfo all 12042"
@@ -1138,7 +1138,7 @@
                                        "flags":  [
                                                      0,
                                                      524288,
-                                                     8
+                                                     0
                                                  ],
                                        "verified":  false,
                                        "verify_command":  ".spellinfo all 12042"
@@ -1166,7 +1166,7 @@
                                        "family_name":  "MAGE",
                                        "carrier_spell_id":  10,
                                        "flags":  [
-                                                     524416,
+                                                     128,
                                                      0,
                                                      0
                                                  ],
@@ -1196,7 +1196,7 @@
                                        "family_name":  "MAGE",
                                        "carrier_spell_id":  10,
                                        "flags":  [
-                                                     524416,
+                                                     128,
                                                      0,
                                                      0
                                                  ],
@@ -1290,7 +1290,7 @@
                                        "flags":  [
                                                      0,
                                                      128,
-                                                     8
+                                                     0
                                                  ],
                                        "verified":  false,
                                        "verify_command":  ".spellinfo all 45438"
@@ -1320,7 +1320,7 @@
                                        "flags":  [
                                                      0,
                                                      128,
-                                                     8
+                                                     0
                                                  ],
                                        "verified":  false,
                                        "verify_command":  ".spellinfo all 45438"
@@ -1350,7 +1350,7 @@
                                        "flags":  [
                                                      0,
                                                      16384,
-                                                     8
+                                                     0
                                                  ],
                                        "verified":  false,
                                        "verify_command":  ".spellinfo all 12472"
@@ -1380,7 +1380,7 @@
                                        "flags":  [
                                                      0,
                                                      16384,
-                                                     8
+                                                     0
                                                  ],
                                        "verified":  false,
                                        "verify_command":  ".spellinfo all 12472"
@@ -2149,7 +2149,7 @@
                                        "family_name":  "MAGE",
                                        "carrier_spell_id":  10,
                                        "flags":  [
-                                                     524416,
+                                                     128,
                                                      0,
                                                      0
                                                  ],
@@ -2179,7 +2179,7 @@
                                        "family_name":  "MAGE",
                                        "carrier_spell_id":  10,
                                        "flags":  [
-                                                     524416,
+                                                     128,
                                                      0,
                                                      0
                                                  ],
@@ -2216,7 +2216,7 @@
                                        "family_name":  "MAGE",
                                        "carrier_spell_id":  10,
                                        "flags":  [
-                                                     524416,
+                                                     128,
                                                      0,
                                                      0
                                                  ],
@@ -2292,7 +2292,7 @@
                                        "flags":  [
                                                      0,
                                                      128,
-                                                     8
+                                                     0
                                                  ],
                                        "verified":  false,
                                        "verify_command":  ".spellinfo all 45438"
@@ -2329,7 +2329,7 @@
                                        "flags":  [
                                                      0,
                                                      16384,
-                                                     8
+                                                     0
                                                  ],
                                        "verified":  false,
                                        "verify_command":  ".spellinfo all 12472"
@@ -2440,7 +2440,7 @@
                                        "flags":  [
                                                      0,
                                                      524288,
-                                                     8
+                                                     0
                                                  ],
                                        "verified":  false,
                                        "verify_command":  ".spellinfo all 12042"

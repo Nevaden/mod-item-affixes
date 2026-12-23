@@ -547,7 +547,7 @@
                                        "flags":  [
                                                      0,
                                                      2147483648,
-                                                     0
+                                                     512
                                                  ],
                                        "verified":  false,
                                        "verify_command":  ".spellinfo all 53301"
@@ -577,7 +577,7 @@
                                        "flags":  [
                                                      0,
                                                      2147483648,
-                                                     0
+                                                     512
                                                  ],
                                        "verified":  false,
                                        "verify_command":  ".spellinfo all 53301"
@@ -607,7 +607,7 @@
                                        "flags":  [
                                                      0,
                                                      2147483648,
-                                                     0
+                                                     512
                                                  ],
                                        "verified":  false,
                                        "verify_command":  ".spellinfo all 53301"
@@ -637,7 +637,7 @@
                                        "flags":  [
                                                      0,
                                                      2147483648,
-                                                     0
+                                                     512
                                                  ],
                                        "verified":  false,
                                        "verify_command":  ".spellinfo all 53301"
@@ -769,7 +769,7 @@
                                        "family_name":  "HUNTER",
                                        "carrier_spell_id":  3674,
                                        "flags":  [
-                                                     128,
+                                                     0,
                                                      134217728,
                                                      0
                                                  ],
@@ -799,7 +799,7 @@
                                        "family_name":  "HUNTER",
                                        "carrier_spell_id":  3674,
                                        "flags":  [
-                                                     128,
+                                                     0,
                                                      134217728,
                                                      0
                                                  ],
@@ -829,7 +829,7 @@
                                        "family_name":  "HUNTER",
                                        "carrier_spell_id":  3674,
                                        "flags":  [
-                                                     128,
+                                                     0,
                                                      134217728,
                                                      0
                                                  ],
@@ -866,7 +866,7 @@
                                        "family_name":  "HUNTER",
                                        "carrier_spell_id":  2973,
                                        "flags":  [
-                                                     2,
+                                                     0,
                                                      0,
                                                      65536
                                                  ],
@@ -896,7 +896,7 @@
                                        "family_name":  "HUNTER",
                                        "carrier_spell_id":  2973,
                                        "flags":  [
-                                                     2,
+                                                     0,
                                                      0,
                                                      65536
                                                  ],
@@ -926,7 +926,7 @@
                                        "family_name":  "HUNTER",
                                        "carrier_spell_id":  2973,
                                        "flags":  [
-                                                     2,
+                                                     0,
                                                      0,
                                                      65536
                                                  ],
@@ -1080,9 +1080,9 @@
                                     }
                     },
                     {
-                        "id":  5038,
+                        "id":  5038, "_retired": "2026-12-03 QA: Kill Command damage is dealt by the pet; owner SpellMods do not reach it.",
                         "name":  "Kill Command: +15% Damage",
-                        "weight":  100,
+                        "weight":  0,
                         "spec_tree":  0,
                         "min_quality":  1,
                         "target":  {
@@ -1110,9 +1110,9 @@
                                     }
                     },
                     {
-                        "id":  5039,
+                        "id":  5039, "_retired": "2026-12-03 QA: Kill Command damage is dealt by the pet; owner SpellMods do not reach it.",
                         "name":  "Kill Command: +5% Crit",
-                        "weight":  100,
+                        "weight":  0,
                         "spec_tree":  0,
                         "min_quality":  1,
                         "target":  {
@@ -1148,14 +1148,14 @@
                         "target":  {
                                        "family":  9,
                                        "family_name":  "HUNTER",
-                                       "carrier_spell_id":  34027,
+                                       "carrier_spell_id":  34026,
                                        "flags":  [
                                                      0,
                                                      2048,
                                                      0
                                                  ],
                                        "verified":  false,
-                                       "verify_command":  ".spellinfo all 34027"
+                                       "verify_command":  ".spellinfo all 34026"
                                    },
                         "effect":  {
                                        "op":  11,
@@ -1170,9 +1170,9 @@
                                     }
                     },
                     {
-                        "id":  5041,
+                        "id":  5041, "_retired": "2026-12-03 QA: Kill Command damage is dealt by the pet; owner SpellMods do not reach it.",
                         "name":  "Kill Command: +20% Damage, +5% Crit",
-                        "weight":  10,
+                        "weight":  0,
                         "spec_tree":  0,
                         "min_quality":  2,
                         "target":  {
@@ -1218,7 +1218,7 @@
                                        "carrier_spell_id":  19386,
                                        "flags":  [
                                                      0,
-                                                     4096,
+                                                     4352,
                                                      0
                                                  ],
                                        "verified":  false,
@@ -1248,7 +1248,7 @@
                                        "carrier_spell_id":  19386,
                                        "flags":  [
                                                      0,
-                                                     4096,
+                                                     4352,
                                                      0
                                                  ],
                                        "verified":  false,
@@ -1278,7 +1278,7 @@
                                        "carrier_spell_id":  19386,
                                        "flags":  [
                                                      0,
-                                                     4096,
+                                                     4352,
                                                      0
                                                  ],
                                        "verified":  false,
