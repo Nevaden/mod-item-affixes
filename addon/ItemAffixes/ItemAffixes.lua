@@ -96,6 +96,14 @@ local function GetItemUniqueId(link)
     return tonumber(link:match("|Hitem:%-?%d+:%-?%d+:%-?%d+:%-?%d+:%-?%d+:%-?%d+:%-?%d+:(%d+)"))
 end
 
+-- Compare tooltips (ShoppingTooltip1/2) reset the render guard in OnTooltipCleared,
+-- which fires on every client refill; resetting it again in post-hooks would append
+-- the lines twice. Other tooltips keep resetting in their post-hooks as before.
+-- (Ported from the coa branch, 2be5e81.)
+local function ResetAffixKey(tooltip)
+    if not tooltip._affixUsesClearHook then tooltip._affixLinesKey = nil end
+end
+
 -- Send a PEEK request for an item, subject to per-item rate limiting.
 local function RequestPeek(uniqueId)
     if not uniqueId or uniqueId == 0 then return end
@@ -608,7 +616,7 @@ function AFXM:OnServerMsg(msg)
             for _, ttName in ipairs({"ShoppingTooltip1", "ShoppingTooltip2"}) do
                 local tt = _G[ttName]
                 if tt and tt:IsShown() and tt._affixCompareEquipSlot == slot then
-                    tt._affixLinesKey = nil
+                    ResetAffixKey(tt)
                     AddAffixLines(tt, 255, slot)
                 end
             end
@@ -1643,7 +1651,7 @@ local function HookComparisonTooltip(tt)
     -- Path 1: SetInventoryItem("player", slot) — direct slot reference.
     pcall(function()
         hooksecurefunc(tt, "SetInventoryItem", function(self, unit, slot)
-            self._affixLinesKey = nil
+            ResetAffixKey(self)
             if unit == "player" then
                 AddAffixLines(self, 255, slot)
             elseif UnitIsPlayer(unit) then
@@ -1654,7 +1662,7 @@ local function HookComparisonTooltip(tt)
     -- Path 2: SetBagItem(bag, slot) — comparison against another bag item.
     pcall(function()
         hooksecurefunc(tt, "SetBagItem", function(self, bag, slot)
-            self._affixLinesKey = nil
+            ResetAffixKey(self)
             AddAffixLines(self, bag, slot)
         end)
     end)
@@ -1663,7 +1671,7 @@ local function HookComparisonTooltip(tt)
     -- uniqueId so we can use the already-cached bag=255 data.
     pcall(function()
         hooksecurefunc(tt, "SetHyperlink", function(self, link)
-            self._affixLinesKey = nil
+            ResetAffixKey(self)
             if not link then return end
             local slot = FindEquippedSlotByLink(link)
             if slot then
@@ -1686,6 +1694,35 @@ local function HookComparisonTooltip(tt)
             end
         end)
     end)
+    -- Path 4: the client refills ShoppingTooltip1/2 while the compare modifier
+    -- is held, not always through GameTooltip_ShowCompareItem, which wiped the
+    -- appended lines after a moment.  OnTooltipSetItem fires on every refill and
+    -- OnTooltipCleared resets the guard, so each refill gets the lines exactly
+    -- once.  (Ported from the coa branch, 2be5e81.)
+    if tt ~= ItemRefTooltip and tt.HookScript then
+        pcall(function()
+            tt:HookScript("OnTooltipCleared", function(self)
+                self._affixLinesKey = nil
+            end)
+            tt:HookScript("OnTooltipSetItem", function(self)
+                local _, link = self:GetItem()
+                if not link then return end
+                local slot = FindEquippedSlotByLink(link)
+                if not slot and (GetItemUniqueId(link) or 0) == 0 then
+                    -- No uniqueId in the link: match the equipped item by itemId.
+                    local itemId = link:match("item:(%d+)")
+                    for s = 1, 19 do
+                        local elink = GetInventoryItemLink("player", s)
+                        if elink and elink:match("item:(%d+)") == itemId then slot = s break end
+                    end
+                end
+                if not slot then return end
+                self._affixCompareEquipSlot = slot
+                AddAffixLines(self, 255, slot)
+            end)
+            tt._affixUsesClearHook = true
+        end)
+    end
     if AFX_DEBUG then
         local name = (tt.GetName and tt:GetName()) or "(unnamed)"
         print("|cff44DDFF[ItemAffixes]|r Hooked comparison tooltip: " .. name)
@@ -1787,7 +1824,7 @@ local function AddCompareTooltipAffixes()
             local resolvedSlot = ResolveEquippedSlot(invSlot)
             if resolvedSlot then
                 tt._affixCompareEquipSlot = resolvedSlot
-                tt._affixLinesKey = nil
+                ResetAffixKey(tt)
                 AddAffixLines(tt, 255, resolvedSlot)
             end
         end
