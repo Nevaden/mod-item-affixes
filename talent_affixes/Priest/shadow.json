@@ -35,6 +35,7 @@
     {
       "id": 180,
       "name": "Improved Shadow Word: Pain",
+      "talent_spell_id": 15275,
       "class": "PRIEST",
       "spec_tree": 2,
       "max_rank": 2,
@@ -50,19 +51,20 @@
     },
 
     {
-      "id": 181,
+      "id": 181, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Shadow Focus",
+      "talent_spell_id": 15260,
       "class": "PRIEST",
       "spec_tree": 2,
       "max_rank": 3,
       "spell_family": "PRIEST",
-      "family_flags": [4294967295, 4294967295, 4294967295],
+      "family_flags": [109814020, 3933258, 8520],
       "carrier_spell": 589,
       "carrier_name": "Shadow Word: Pain",
       "spellmod_op": "RESIST_MISS_CHANCE",
       "spellmod_type": "FLAT",
-      "value_per_rank": -100,
-      "notes": "Shadow spell resist chance -1%/rank (RESIST_MISS_CHANCE FLAT: -100=-1%). All-ones used since 'Shadow school' cannot be targeted by Priest family SpellMod directly.",
+      "value_per_rank": 1,
+      "notes": "Spell hit +1%/rank (RESIST_MISS_CHANCE FLAT: 1=+1% hit; core adds the value to modHitChance in whole percent, positive = more hit). Was -100, which subtracted 100%/rank hit and made priest spells miss. All-ones used since 'Shadow school' cannot be targeted by Priest family SpellMod directly.",
       "verified": true
     },
 
@@ -71,6 +73,7 @@
     {
       "id": 51,
       "name": "Improved Mind Blast",
+      "talent_spell_id": 15273,
       "class": "PRIEST",
       "spec_tree": 2,
       "max_rank": 5,
@@ -86,13 +89,14 @@
     },
 
     {
-      "id": 182,
+      "id": 182, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Shadow Affinity",
+      "talent_spell_id": 15318,
       "class": "PRIEST",
       "spec_tree": 2,
       "max_rank": 3,
       "spell_family": "PRIEST",
-      "family_flags": [4294967295, 4294967295, 4294967295],
+      "family_flags": [109814020, 787530, 8256],
       "carrier_spell": 589,
       "carrier_name": "Shadow Word: Pain",
       "spellmod_op": "THREAT",
@@ -103,8 +107,9 @@
     },
 
     {
-      "id": 183,
+      "id": 183, "_qa_2026_12_03": "family_flags and spellmod_op taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Improved Vampiric Embrace",
+      "talent_spell_id": 27839,
       "class": "PRIEST",
       "spec_tree": 2,
       "max_rank": 2,
@@ -112,7 +117,7 @@
       "family_flags": [4, 0, 0],
       "carrier_spell": 15286,
       "carrier_name": "Vampiric Embrace",
-      "spellmod_op": "DAMAGE",
+      "spellmod_op": "ALL_EFFECTS",
       "spellmod_type": "PCT",
       "value_per_rank": 33,
       "notes": "flags=[4,0,0]=0x4 (mask0 bit2). Vampiric Embrace healing from Shadow damage +33%/rank.",
@@ -122,6 +127,7 @@
     {
       "id": 184,
       "name": "Improved Fade",
+      "display_label": "IMPROVED_FADE",
       "class": "PRIEST",
       "spec_tree": 2,
       "max_rank": 3,
@@ -139,13 +145,14 @@
     {"_section": "── Tier 3 (10 pts) ──────────────────────────────────────"},
 
     {
-      "id": 185,
+      "id": 185, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Focused Mind",
+      "talent_spell_id": 33213,
       "class": "PRIEST",
       "spec_tree": 2,
       "max_rank": 3,
       "spell_family": "PRIEST",
-      "family_flags": [139264, 0, 64],
+      "family_flags": [139264, 1048576, 64],
       "carrier_spell": 8092,
       "carrier_name": "Mind Blast",
       "spellmod_op": "COST",
@@ -160,19 +167,20 @@
     {"_section": "── Tier 4 (15 pts) ──────────────────────────────────────"},
 
     {
-      "id": 186,
+      "id": 186, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Shadow Power",
+      "talent_spell_id": 33221,
       "class": "PRIEST",
       "spec_tree": 2,
       "max_rank": 3,
       "spell_family": "PRIEST",
-      "family_flags": [8192, 0, 64],
+      "family_flags": [8396800, 2, 0],
       "carrier_spell": 8092,
       "carrier_name": "Mind Blast",
       "spellmod_op": "CRIT_DAMAGE",
-      "spellmod_type": "FLAT",
-      "value_per_rank": 2000,
-      "notes": "flags=[8192,0,64]: Mind Blast(8092)+Mind Flay(15407). Critical strike damage bonus +20%/rank (CRIT_DAMAGE FLAT: assumed 100=1%, so 2000=20% — verify unit in-game).",
+      "spellmod_type": "PCT",
+      "value_per_rank": 20,
+      "notes": "flags=[8192,0,64]: Mind Blast(8092)+Mind Flay(15407). Critical strike damage bonus +20%/rank (CRIT_DAMAGE PCT: core applies SPELLMOD_CRIT_DAMAGE_BONUS to the crit bonus portion; FLAT added raw damage, so the old FLAT 2000 added +2000 dmg per rank to every crit).",
       "verified": true
     },
 
@@ -183,13 +191,14 @@
     {"_todo": "Vampiric Embrace (1r, tier 5) — Single-rank talent, excluded by design."},
 
     {
-      "id": 187,
+      "id": 187, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Darkness",
+      "talent_spell_id": 15259,
       "class": "PRIEST",
       "spec_tree": 2,
       "max_rank": 5,
       "spell_family": "PRIEST",
-      "family_flags": [4294967295, 4294967295, 4294967295],
+      "family_flags": [42475520, 524290, 0],
       "carrier_spell": 589,
       "carrier_name": "Shadow Word: Pain",
       "spellmod_op": "DAMAGE",
@@ -208,13 +217,14 @@
     {"_todo": "Vampiric Touch (1r, tier 7) — Single-rank talent, excluded by design."},
 
     {
-      "id": 188,
+      "id": 188, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Veiled Shadows",
+      "talent_spell_id": 15274,
       "class": "PRIEST",
       "spec_tree": 2,
       "max_rank": 2,
       "spell_family": "PRIEST",
-      "family_flags": [0, 262144, 0],
+      "family_flags": [16384, 256, 0],
       "carrier_spell": 47585,
       "carrier_name": "Dispersion",
       "spellmod_op": "COOLDOWN",

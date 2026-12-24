@@ -42,9 +42,10 @@
       }
     },
     {
-      "id": 120, "name": "Opportunity",
+      "id": 120, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)", "name": "Opportunity",
+      "talent_spell_id": 14057,
       "class": "ROGUE", "spec_tree": 2, "max_rank": 5,
-      "spell_family": "ROGUE", "family_flags": [772, 2097152, 0],
+      "spell_family": "ROGUE", "family_flags": [516, 6, 0],
       "carrier_spell": 1752, "carrier_name": "Sinister Strike",
       "spellmod_op": "DAMAGE", "spellmod_type": "PCT", "value_per_rank": 4,
       "notes": "Backstab+Ambush+Garrote+Mutilate dmg +4% per bonus rank. Unique bits: Backstab bit2(4)|Garrote bit8(256)|Ambush bit9(512)=772 in mask0; Mutilate bit21(2097152) in mask1. Bit 23 excluded — shared across Rogue offensive spells.",
@@ -76,6 +77,8 @@
     },
     {
       "id": 121, "name": "Elusiveness (Evasion)",
+      "talent_spell_id": 13981,
+      "qualifier_spell_id": 5277,
       "class": "ROGUE", "spec_tree": 2, "max_rank": 2,
       "spell_family": "ROGUE", "family_flags": [32, 0, 0],
       "carrier_spell": 5277, "carrier_name": "Evasion",
@@ -85,6 +88,8 @@
     },
     {
       "id": 122, "name": "Elusiveness (Vanish)",
+      "talent_spell_id": 13981,
+      "qualifier_spell_id": 1856,
       "class": "ROGUE", "spec_tree": 2, "max_rank": 2,
       "spell_family": "ROGUE", "family_flags": [2048, 0, 0],
       "carrier_spell": 1856, "carrier_name": "Vanish",
@@ -136,6 +141,7 @@
     },
     {
       "id": 123, "name": "Improved Ambush",
+      "talent_spell_id": 14079,
       "class": "ROGUE", "spec_tree": 2, "max_rank": 3,
       "spell_family": "ROGUE", "family_flags": [512, 0, 0],
       "carrier_spell": 8676, "carrier_name": "Ambush",
@@ -222,6 +228,7 @@
     },
     {
       "id": 124, "name": "Serrated Blades",
+      "talent_spell_id": 14171,
       "class": "ROGUE", "spec_tree": 2, "max_rank": 3,
       "spell_family": "ROGUE", "family_flags": [1048576, 0, 0],
       "carrier_spell": 1943, "carrier_name": "Rupture",
@@ -273,6 +280,7 @@
     },
     {
       "id": 125, "name": "Sinister Calling",
+      "talent_spell_id": 31216,
       "class": "ROGUE", "spec_tree": 2, "max_rank": 5,
       "spell_family": "ROGUE", "family_flags": [33554436, 0, 0],
       "carrier_spell": 53, "carrier_name": "Backstab",

@@ -1,0 +1,156 @@
+diff --git a/src/server/game/Entities/Player/Player.cpp b/src/server/game/Entities/Player/Player.cpp
+index d26ca28d8..0abbe59b8 100644
+--- a/src/server/game/Entities/Player/Player.cpp
++++ b/src/server/game/Entities/Player/Player.cpp
+@@ -10297,12 +10297,13 @@ void Player::ApplyModToSpell(SpellModifier* mod, Spell* spell)
+     if (!spell)
+         return;
+ 
+-    // don't do anything with no charges
+-    if (mod->ownerAura->IsUsingCharges() && !mod->ownerAura->GetCharges())
++    // don't do anything with no charges (ownerAura is null for item-affix mods - skip charge logic)
++    if (mod->ownerAura && mod->ownerAura->IsUsingCharges() && !mod->ownerAura->GetCharges())
+         return;
+ 
+-    // register inside spell, proc system uses this to drop charges
+-    spell->m_appliedMods.insert(mod->ownerAura);
++    // register inside spell, proc system uses this to drop charges; skip if no ownerAura (item-affix mods have none)
++    if (mod->ownerAura)
++        spell->m_appliedMods.insert(mod->ownerAura);
+ }
+ 
+ bool Player::HasSpellModApplied(SpellModifier* mod, Spell* spell)
+diff --git a/src/server/game/Entities/Player/PlayerQuest.cpp b/src/server/game/Entities/Player/PlayerQuest.cpp
+index c36b8556b..572878b8e 100644
+--- a/src/server/game/Entities/Player/PlayerQuest.cpp
++++ b/src/server/game/Entities/Player/PlayerQuest.cpp
+@@ -678,6 +678,11 @@ void Player::RewardQuest(Quest const* quest, uint32 reward, Object* questGiver,
+     //should work fine, cause far teleport will be executed in Player::Update()
+     SetMustDelayTeleport(true);
+ 
++    // Fires before any reward item is stored, so a module's own
++    // OnPlayerStoreNewItem/OnPlayerAfterStoreOrEquipNewItem handler can tell
++    // a quest-reward item apart from any other newly-stored item.
++    sScriptMgr->OnPlayerBeforeQuestReward(this, quest);
++
+     uint32 quest_id = quest->GetQuestId();
+ 
+     for (uint8 i = 0; i < QUEST_ITEM_OBJECTIVES_COUNT; ++i)
+diff --git a/src/server/game/Entities/Unit/Unit.cpp b/src/server/game/Entities/Unit/Unit.cpp
+index edfbe80de..83f299db9 100644
+--- a/src/server/game/Entities/Unit/Unit.cpp
++++ b/src/server/game/Entities/Unit/Unit.cpp
+@@ -1214,7 +1214,7 @@ uint32 Unit::DealDamage(Unit* attacker, Unit* victim, uint32 damage, CleanDamage
+         {
+             uint32 unDamage = health < damage ? health : damage;
+             bool damagedByPlayer = unDamage && attacker && (attacker->IsPlayer() || attacker->m_movedByPlayer != nullptr
+-                || attacker->GetCharmerGUID().IsPlayer());
++                || attacker->GetCharmerGUID().IsPlayer() || attacker->GetOwnerGUID().IsPlayer());
+ 
+             uint8 attackerLevel = 0;
+             if (damagedByPlayer)
+@@ -11312,7 +11312,7 @@ void Unit::AtTargetAttacked(Unit* target, bool canInitialAggro)
+     // Patch 3.0.8: All player spells which cause a creature to become aggressive
+     // to you will now also immediately cause the creature to be tapped.
+     if (Creature* creature = target->ToCreature())
+-        if (!creature->hasLootRecipient() && IsPlayer())
++        if (!creature->hasLootRecipient() && (IsPlayer() || IsControlledByPlayer()))
+             creature->SetLootRecipient(this);
+ 
+     Player* myPlayerOwner = GetCharmerOrOwnerPlayerOrPlayerItself();
+diff --git a/src/server/game/Handlers/ChatHandler.cpp b/src/server/game/Handlers/ChatHandler.cpp
+index b9ba20d62..8219756df 100644
+--- a/src/server/game/Handlers/ChatHandler.cpp
++++ b/src/server/game/Handlers/ChatHandler.cpp
+@@ -363,6 +363,15 @@ void WorldSession::HandleMessagechatOpcode(WorldPacket& recvData)
+ 
+     sScriptMgr->OnPlayerBeforeSendChatMessage(_player, type, lang, msg);
+ 
++    // Some modules (e.g. mod-item-affixes) use type=0 + lang=LANG_ADDON as a
++    // "message handled, suppress delivery" sentinel via OnPlayerBeforeSendChatMessage.
++    // Catch it here rather than falling through to the switch's default case, which
++    // would otherwise log a spurious "unknown message type" error every time.
++    if (type == 0 && lang == LANG_ADDON)
++    {
++        return;
++    }
++
+     switch (type)
+     {
+         case CHAT_MSG_SAY:
+diff --git a/src/server/game/Handlers/ItemHandler.cpp b/src/server/game/Handlers/ItemHandler.cpp
+index 58db8f4af..4b55c1eee 100644
+--- a/src/server/game/Handlers/ItemHandler.cpp
++++ b/src/server/game/Handlers/ItemHandler.cpp
+@@ -1384,7 +1384,10 @@ void WorldSession::HandleSocketOpcode(WorldPackets::Item::SocketGems& packet)
+         {
+             itemTarget->SetEnchantment(EnchantmentSlot(SOCK_ENCHANTMENT_SLOT + i), GemEnchants[i], 0, 0, _player->GetGUID());
+             if (Item* guidItem = _player->GetItemByGuid(packet.GemGuids[i]))
++            {
++                sScriptMgr->OnPlayerSocketGem(_player, itemTarget, guidItem, i);
+                 _player->DestroyItem(guidItem->GetBagSlot(), guidItem->GetSlot(), true);
++            }
+         }
+     }
+ 
+diff --git a/src/server/game/Scripting/ScriptDefines/PlayerScript.cpp b/src/server/game/Scripting/ScriptDefines/PlayerScript.cpp
+index b9b602257..88fc974a4 100644
+--- a/src/server/game/Scripting/ScriptDefines/PlayerScript.cpp
++++ b/src/server/game/Scripting/ScriptDefines/PlayerScript.cpp
+@@ -1020,4 +1020,14 @@ PlayerScript::PlayerScript(char const* name, std::vector<uint16> enabledHooks)
+     ScriptRegistry<PlayerScript>::AddScript(this, std::move(enabledHooks));
+ }
+ 
++void ScriptMgr::OnPlayerSocketGem(Player* player, Item* item, Item* gem, uint8 slot)
++{
++    CALL_ENABLED_HOOKS(PlayerScript, PLAYERHOOK_ON_SOCKET_GEM, script->OnPlayerSocketGem(player, item, gem, slot));
++}
++
++void ScriptMgr::OnPlayerBeforeQuestReward(Player* player, Quest const* quest)
++{
++    CALL_ENABLED_HOOKS(PlayerScript, PLAYERHOOK_ON_BEFORE_QUEST_REWARD, script->OnPlayerBeforeQuestReward(player, quest));
++}
++
+ template class AC_GAME_API ScriptRegistry<PlayerScript>;
+diff --git a/src/server/game/Scripting/ScriptDefines/PlayerScript.h b/src/server/game/Scripting/ScriptDefines/PlayerScript.h
+index be1969b8d..fb19cbcc5 100644
+--- a/src/server/game/Scripting/ScriptDefines/PlayerScript.h
++++ b/src/server/game/Scripting/ScriptDefines/PlayerScript.h
+@@ -107,6 +107,8 @@ enum PlayerHook
+     PLAYERHOOK_ON_AFTER_MOVE_ITEM_TO_INVENTORY,
+     PLAYERHOOK_ON_EQUIP,
+     PLAYERHOOK_ON_UNEQUIP_ITEM,
++    PLAYERHOOK_ON_SOCKET_GEM,
++    PLAYERHOOK_ON_BEFORE_QUEST_REWARD,
+     PLAYERHOOK_ON_PLAYER_JOIN_BG,
+     PLAYERHOOK_ON_PLAYER_JOIN_ARENA,
+     PLAYERHOOK_GET_CUSTOM_GET_ARENA_TEAM_ID,
+@@ -450,6 +452,15 @@ public:
+     // After an item has been unequipped
+     virtual void OnPlayerUnequip(Player* /*player*/, Item* /*it*/) { }
+ 
++    // After a gem is socketed into an item (before the gem item is destroyed)
++    virtual void OnPlayerSocketGem(Player* /*player*/, Item* /*item*/, Item* /*gem*/, uint8 /*slot*/) { }
++
++    // Just before RewardQuest stores any reward item(s) -- fires once per quest
++    // turn-in, before both reward-item loops run. Lets a module distinguish a
++    // quest-reward item from any other newly-stored item at the point its own
++    // OnPlayerStoreNewItem/OnPlayerAfterStoreOrEquipNewItem hook fires for it.
++    virtual void OnPlayerBeforeQuestReward(Player* /*player*/, Quest const* /*quest*/) { }
++
+     // After player enters queue for BG
+     virtual void OnPlayerJoinBG(Player* /*player*/) { }
+ 
+diff --git a/src/server/game/Scripting/ScriptMgr.h b/src/server/game/Scripting/ScriptMgr.h
+index eb04c145f..1dbf4b8f4 100644
+--- a/src/server/game/Scripting/ScriptMgr.h
++++ b/src/server/game/Scripting/ScriptMgr.h
+@@ -364,6 +364,8 @@ public: /* PlayerScript */
+     void OnPlayerAfterMoveItemToInventory(Player* player, Item* it, bool update);
+     void OnPlayerEquip(Player* player, Item* it, uint8 bag, uint8 slot, bool update);
+     void OnPlayerUnequip(Player* player, Item* it);
++    void OnPlayerSocketGem(Player* player, Item* item, Item* gem, uint8 slot);
++    void OnPlayerBeforeQuestReward(Player* player, Quest const* quest);
+     void OnPlayerJoinBG(Player* player);
+     void OnPlayerJoinArena(Player* player);
+     void OnPlayerGetMaxPersonalArenaRatingRequirement(Player const* player, uint32 minSlot, uint32& maxArenaRating) const;

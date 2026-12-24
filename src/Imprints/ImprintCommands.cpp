@@ -63,7 +63,7 @@ static bool HandleImprintInspect(ChatHandler* handler)
         Item* item = player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot);
         if (!item)
             continue;
-        ImprintInstance const* inst = sImprintMgr->GetInstance(item->GetGUID().GetRawValue());
+        std::optional<ImprintInstance> const inst = sImprintMgr->GetInstance(item->GetGUID().GetRawValue());
         if (!inst)
             continue;
         ImprintDef const* def = sImprintMgr->GetDef(inst->imprintId);
@@ -78,7 +78,7 @@ static bool HandleImprintInspect(ChatHandler* handler)
     {
         Item* item = player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot);
         if (!item) continue;
-        ImprintInstance const* inst = sImprintMgr->GetInstance(item->GetGUID().GetRawValue());
+        std::optional<ImprintInstance> const inst = sImprintMgr->GetInstance(item->GetGUID().GetRawValue());
         if (!inst) continue;
         ImprintDef const* def = sImprintMgr->GetDef(inst->imprintId);
         std::string name = def ? def->name : "Unknown";
@@ -96,7 +96,7 @@ static bool HandleImprintInspect(ChatHandler* handler)
         {
             Item* item = player->GetItemByPos(bag, slot);
             if (!item) continue;
-            ImprintInstance const* inst = sImprintMgr->GetInstance(item->GetGUID().GetRawValue());
+            std::optional<ImprintInstance> const inst = sImprintMgr->GetInstance(item->GetGUID().GetRawValue());
             if (!inst) continue;
             ImprintDef const* def = sImprintMgr->GetDef(inst->imprintId);
             std::string name = def ? def->name : "Unknown";
@@ -136,7 +136,7 @@ static bool HandleImprintExtract(ChatHandler* handler, std::string const& slotSt
         return false;
     }
 
-    ImprintInstance const* inst = sImprintMgr->GetInstance(item->GetGUID().GetRawValue());
+    std::optional<ImprintInstance> const inst = sImprintMgr->GetInstance(item->GetGUID().GetRawValue());
     if (!inst)
     {
         handler->SendSysMessage("That item has no Imprint to extract.");

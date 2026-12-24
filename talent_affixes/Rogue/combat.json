@@ -25,6 +25,7 @@
     },
     {
       "id": 100, "name": "Improved Gouge",
+      "talent_spell_id": 13741,
       "class": "ROGUE", "spec_tree": 1, "max_rank": 3,
       "spell_family": "ROGUE", "family_flags": [8, 0, 0],
       "carrier_spell": 1776, "carrier_name": "Gouge",
@@ -35,6 +36,7 @@
 
     {
       "id": 41, "name": "Improved Sinister Strike",
+      "talent_spell_id": 13732,
       "class": "ROGUE", "spec_tree": 1, "max_rank": 2,
       "spell_family": "ROGUE", "family_flags": [2, 0, 0],
       "carrier_spell": 1752, "carrier_name": "Sinister Strike",
@@ -67,6 +69,7 @@
     },
     {
       "id": 101, "name": "Improved Slice and Dice",
+      "talent_spell_id": 14165,
       "class": "ROGUE", "spec_tree": 1, "max_rank": 3,
       "spell_family": "ROGUE", "family_flags": [262144, 0, 0],
       "carrier_spell": 5171, "carrier_name": "Slice and Dice",
@@ -109,6 +112,8 @@
     },
     {
       "id": 102, "name": "Endurance (Sprint)",
+      "talent_spell_id": 13742,
+      "qualifier_spell_id": 2983,
       "class": "ROGUE", "spec_tree": 1, "max_rank": 2,
       "spell_family": "ROGUE", "family_flags": [64, 0, 0],
       "carrier_spell": 2983, "carrier_name": "Sprint",
@@ -118,6 +123,8 @@
     },
     {
       "id": 103, "name": "Endurance (Evasion)",
+      "talent_spell_id": 13742,
+      "qualifier_spell_id": 5277,
       "class": "ROGUE", "spec_tree": 1, "max_rank": 2,
       "spell_family": "ROGUE", "family_flags": [32, 0, 0],
       "carrier_spell": 5277, "carrier_name": "Evasion",
@@ -148,6 +155,7 @@
     },
     {
       "id": 104, "name": "Aggression",
+      "talent_spell_id": 18427,
       "class": "ROGUE", "spec_tree": 1, "max_rank": 3,
       "spell_family": "ROGUE", "family_flags": [131078, 0, 0],
       "carrier_spell": 1752, "carrier_name": "Sinister Strike",
@@ -274,6 +282,7 @@
     },
     {
       "id": 105, "name": "Savage Combat",
+      "talent_spell_id": 51682,
       "class": "ROGUE", "spec_tree": 1, "max_rank": 2,
       "spell_family": "ROGUE", "family_flags": [4294967295, 4294967295, 4294967295],
       "carrier_spell": 1752, "carrier_name": "Sinister Strike",

@@ -2,6 +2,7 @@
 
 #include "Player.h"
 #include "PlayerProgressionNodes.h"
+#include <mutex>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -171,6 +172,11 @@ private:
     std::unordered_map<uint64, std::vector<uint32>>                _activePctSpells; // guid -> currently-applied % aura spell ids
     std::unordered_map<uint64, std::vector<uint32>>                _activeTaughtSpells; // guid -> currently-taught spell ids
     std::unordered_map<uint64, int32>                               _activeSpellPowerPctBonus; // guid -> currently-applied dynamic SP bonus (0/absent = none)
+
+    // Guards every cache above. Public entry points run on several map threads
+    // (login, XP gain, equip, addon messages). Recursive because public methods
+    // call each other (GetNodeBonus -> GetNodeRank, HandleAddonMessage -> ...).
+    mutable std::recursive_mutex _lock;
 };
 
 #define sPlayerProgressionMgr PlayerProgressionMgr::instance()

@@ -44,6 +44,16 @@ REM silently overwrite it.
 REM set PATCH_SUFFIX_DBC=
 REM set PATCH_SUFFIX_SPELLS=
 
+REM -- Non-English clients (recommended) -----------------------------------------
+REM The patch scripts copy the server's DBCs into the client patch with English text
+REM only; a German, French, ... client would show blank spell names. With Python 3
+REM installed they fill in the other languages afterwards: each language your client
+REM Data folder has a folder for (deDE, frFR, ...) gets its own text, read from that
+REM folder with Ladik's MPQ Editor (http://www.zezula.net/en/mpq/download.html);
+REM the rest get English. Nothing Blizzard-made ships with this mod: it is all built
+REM on your machine from your own client.
+REM set MPQEDITOR=C:\Tools\MPQEditor\x64\MPQEditor.exe
+
 REM -- Custom ID ranges ---------------------------------------------------------
 REM IDs this module inserts into shared world-DB tables and the DBC.
 REM Change only if another mod already uses the same range, then re-run install.

@@ -3,7 +3,15 @@
 ## Notes: Displays ARPG-style affixes on items and handles the roll-and-choose UI. Requires the server mod.
 ## Version: 1.0.0
 ## Author: Server Team
+## OptionalDeps: DragonUI
 ## SavedVariablesPerCharacter: ItemAffixes_SwapBarSlots
+
+Locales\Core.lua
+Locales\enUS.lua
+Locales\zhCN.lua
+Locales\zhTW.lua
+Locales\deDE.lua
+AffixText.lua
 
 ItemAffixes.lua
 ItemAffixRollUI.xml
@@ -11,3 +19,4 @@ ItemAffixRollUI.lua
 ReforgeUI.xml
 ReforgeUI.lua
 ProgressionUI.lua
+OptionsUI.lua

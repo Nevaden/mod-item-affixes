@@ -28,6 +28,7 @@
     {
       "id": 281,
       "name": "Improved Health Funnel",
+      "talent_spell_id": 18703,
       "class": "WARLOCK",
       "spec_tree": 1,
       "max_rank": 2,
@@ -53,6 +54,7 @@
     {
       "id": 282,
       "name": "Demonic Aegis",
+      "talent_spell_id": 30143,
       "class": "WARLOCK",
       "spec_tree": 1,
       "max_rank": 3,
@@ -84,6 +86,7 @@
     {
       "id": 283,
       "name": "Improved Enslave Demon",
+      "display_label": "IMPROVED_ENSLAVE_DEMON",
       "class": "WARLOCK",
       "spec_tree": 1,
       "max_rank": 2,

@@ -32,6 +32,7 @@
     {
       "id": 480,
       "name": "Resourcefulness",
+      "talent_spell_id": 34491,
       "class": "HUNTER",
       "spec_tree": 2,
       "max_rank": 3,
@@ -51,13 +52,14 @@
     {"_todo": "Expose Weakness (3r, tier 3) — Your ranged crits trigger Expose Weakness, increasing AP of your and party members' melee attackers. Proc/aura, not implementable as SpellMod."},
 
     {
-      "id": 481,
+      "id": 481, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Trap Mastery",
+      "talent_spell_id": 19376,
       "class": "HUNTER",
       "spec_tree": 2,
       "max_rank": 3,
       "spell_family": "HUNTER",
-      "family_flags": [128, 0, 0],
+      "family_flags": [24, 0, 0],
       "carrier_spell": 13809,
       "carrier_name": "Frost Trap",
       "spellmod_op": "DURATION",

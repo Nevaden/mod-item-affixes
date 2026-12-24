@@ -27,6 +27,26 @@
 # — LootMode=1 bypasses the picker entirely, so there is nothing to select.
 ItemAffixes.LootMode = 1
 
+# Let each player choose Manual or Auto (LootMode 0/1) for their own gear from
+# the addon's options panel (Interface > AddOns > Item Affixes, /affixes options).
+# A player who never changes it follows LootMode above.
+# 1 = allowed (default), 0 = everyone uses LootMode.
+ItemAffixes.AllowPlayerRollMode = 1
+
+# --- Playerbots (mod-playerbots) ---------------------------------------------
+# Bots have no roll UI, so their gear only ever auto-rolls (spec-aware, the same
+# rolls as Auto mode). Whether it rolls is up to the player commanding the bot:
+# the "My bots roll affixes" option in the addon's options panel.
+#
+# Enable: 0 = bots take no part at all -- no affix slots, no rolls, no affix
+#     effects, and every affix hook skips them (saves the synchronous DB work
+#     on servers with many random bots). 1 = bots take part (default).
+ItemAffixes.Playerbots.Enable = 1
+# Whether random bots that no real player is commanding roll their gear.
+ItemAffixes.Playerbots.UnownedBotsRoll = 1
+# Starting value of each player's "My bots roll affixes" option.
+ItemAffixes.Playerbots.BotsRollDefault = 1
+
 # D3 mode only (no effect in Manual mode). How strongly prefix (class/SpellMod)
 # affixes and talent affixes should favor the player's dominant talent tree,
 # without ever fully locking out the other two — weighted, not exclusive.
@@ -72,10 +92,14 @@ ItemAffixes.D3OverrideClassAffixMaxPerItem = 0
 ItemAffixes.TwoHanderBonusSlots = 1
 
 # Number of affix slots granted per quality tier (non-gem items only). Clamped to 1-6.
+# Heirlooms are checked separately from the Legendary+ bucket (they outrank Legendary
+# numerically in ItemQualities but are deliberately capped lower here — they're meant to
+# help level a new character, not compete with true legendary/epic endgame gear).
 ItemAffixes.SlotCountGreen     = 1
 ItemAffixes.SlotCountBlue      = 2
 ItemAffixes.SlotCountPurple    = 3
 ItemAffixes.SlotCountLegendary = 4
+ItemAffixes.SlotCountHeirloom  = 3
 
 # Manual mode only. Number of affix options presented to the player when
 # rolling each quality tier. The player picks one; the rest are discarded.
@@ -216,6 +240,25 @@ ItemAffixes.BudgetMinRoll = 0.75
 # 2.0 = double values (high-power server).
 # Does not affect SpellMod affixes (class skill bonuses).
 ItemAffixes.StatMultiplier = 3.0
+
+# Heirloom stat affixes are handled differently from every other quality: rather than one
+# random roll frozen at pickup level, their magnitude is recomputed deterministically off
+# the character's CURRENT level (on pickup, level-up, equip, and login) — no BudgetMinRoll
+# variance applies to them. This is the cap on that recompute, as a percentage of the tier's
+# true max for the character's current level. Clamped to 1-100.
+# 100 = a max-level heirloom stat rolls exactly as strong as a max-roll legendary of the same
+#       level — heirlooms would then have little reason to ever be replaced.
+# 85  = default. Still strong enough to carry a leveling character, but leaves headroom for
+#       real endgame gear to be an upgrade at max level.
+ItemAffixes.HeirloomStatValuePct = 85
+
+# Heirlooms are meant to help level a new character, not hand out class/spec power on top
+# of that. 1 (default) restricts them to generic stat affixes only -- no class SpellMod
+# affixes, no Imprints, no Talent affixes, ever. 0 lets heirlooms roll class affixes exactly
+# like any other item quality (subject to the normal ClassAffixChance/ProgressionGate rules).
+# A heirloom that already has a class affix from before this was enabled self-heals back to
+# a stat affix the next time that slot is rerolled (manually, or via the Reforge NPC).
+ItemAffixes.HeirloomStatsOnly = 1
 
 # ===========================================================================
 # 7. Reforge NPC — pick one APPLIED prefix/suffix line, pay to reroll it

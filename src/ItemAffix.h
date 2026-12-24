@@ -5,11 +5,19 @@
 #include "Player.h"     // SpellModifier, SpellModType (107=FLAT, 108=PCT), SpellModOp
 #include "SpellDefines.h" // SpellModOp enum values
 #include "Util.h"
+#include <mutex>
 #include <set>
+#include <atomic>
+#include <shared_mutex>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
 #include <vector>
+
+// Version of the text protocol the server speaks to the addon, sent in CONFIG.
+// 1 = finished English text; 2 = language-neutral tokens the addon renders per
+// locale (addon/ItemAffixes/AffixText.lua, docs/I18N_PLAN.md).
+constexpr uint32 AFFIX_TEXT_PROTOCOL = 2;
 
 // SpellModOp: SPELLMOD_CASTING_TIME=10  (from SpellDefines.h)
 // SpellModType: SPELLMOD_FLAT=107, SPELLMOD_PCT=108  (from Player.h — these equal aura type IDs)
@@ -47,6 +55,13 @@ struct TalentAffixDef
     uint8       spellmodType;   // SpellModType: 107=SPELLMOD_FLAT, 108=SPELLMOD_PCT
     int32       valuePerRank;   // spellmod magnitude per rolled rank (e.g. -100 ms)
     uint8       itemCategory;   // AffixItemCategory — 0=any; 8=DAGGER (daggers + non-weapons)
+    // i18n (issue #1): what the addon names this talent with, instead of `name`.
+    // talentSpellId = rank-1 spell of the talent (client localizes it via GetSpellInfo);
+    // qualifierSpellId narrows it ("Blood Spatter (Garrote)"); displayLabel = addon
+    // LABEL_ key for talents that do not exist under that name. All empty = send `name`.
+    uint32      talentSpellId    = 0;
+    uint32      qualifierSpellId = 0;
+    std::string displayLabel;
 };
 
 // Item category filter for stat affixes (determines which item types can roll the affix).
@@ -113,6 +128,14 @@ enum ItemAffixLootMode : uint8
     LOOT_MODE_D3     = 1,  // items arrive fully rolled and APPLIED on pickup, no player interaction
 };
 
+// A player's own roll-mode choice (character_affix_settings.roll_mode).
+enum AffixRollPref : uint8
+{
+    ROLL_PREF_SERVER = 0,  // follow ItemAffixes.LootMode
+    ROLL_PREF_MANUAL = 1,  // pick from options in the roll UI
+    ROLL_PREF_AUTO   = 2,  // roll and apply on pickup (spec-aware, same as LootMode=1)
+};
+
 enum AffixRollState : uint8
 {
     AFFIX_ROLL_UNROLLED = 0,   // slot exists, not yet rolled
@@ -148,6 +171,13 @@ struct AffixDefinition
     // SPELL_SWAP chain scaling: index = chainCount-1, pair = (soloSpell, comboSpell).
     // Loaded from spell_swap_chain_spells. Empty = use effects[0]/[1] only (no scaling).
     std::vector<std::pair<uint32, uint32>> chainSwapSpells;
+    // i18n (issue #1): the addon renders "<display name>: <effect phrases>" itself.
+    // displaySpell (else carrierSpellId) is shown by its client-localized name, or
+    // displayLabel names an addon LABEL_ key instead. displayKeys holds one phrase key
+    // per active effect in effects[] order ("-" = not shown). Empty = send `name` as is.
+    uint32                   displaySpell = 0;
+    std::string              displayLabel;
+    std::vector<std::string> displayKeys;
 };
 
 struct ActiveStatMod
@@ -186,6 +216,9 @@ struct ItemAffixPlayerData : public DataMap::Base
     // base spell ID -> variant spell ID currently taught to the player.
     // Populated by CollectAndApplySpellSwaps; cleared by RemoveSpellSwaps.
     std::unordered_map<uint32, uint32> activeSpellSwaps;
+
+    // OnPlayerUpdate countdown for CheckEquipmentConsistency (ms).
+    uint32 equipCheckTimer = 0;
 };
 
 // Persisted affix record: one row in item_affix table (applied affixes only)
@@ -271,6 +304,8 @@ public:
     void InitItemSlots(Player* player, Item* item);
     void Upgrade2HSlots(Player* player, Item* item);     // adds the extra 2H slot to one pre-existing item
     void UpgradeAll2HSlots(Player* player);              // iterates all player items and calls Upgrade2HSlots
+    void RescaleHeirloomItem(Player* player, Item* item);      // re-derives one heirloom's applied stat affixes for the player's current level
+    void RescaleAllEquippedHeirlooms(Player* player);          // calls RescaleHeirloomItem for every equipped item, then syncs once
 
     // Roll a talent affix at first-roll time.  specOverride: 0/1/2=explicit tree, -1=use dominant.
     // No-op if item quality < rare, talent affix already assigned, or no eligible defs exist.
@@ -280,6 +315,49 @@ public:
 
     // Send CONFIG message to client with server-side feature toggle flags.
     void SendConfig(Player* player);
+
+    // ---- Per-player options (character_affix_settings, addon options panel) ----
+    // Loaded on login, dropped on logout. Bots never load any: their behavior
+    // follows the player commanding them (see BotMayRoll).
+    void  LoadPlayerSettings(Player* player);
+    void  ForgetPlayerSettings(uint64 playerGuid);
+    // SETTINGS|rollPref|effectiveLootMode|botsRoll|botOptionShown|rollPrefAllowed
+    void  SendSettings(Player* player);
+    // Client "SET|<key>|<value>": key rollmode (0 server default, 1 manual, 2 auto)
+    // or botsroll (0/1).
+    void  HandleSettingChange(Player* player, std::string const& key, std::string const& value);
+    // LOOT_MODE_MANUAL or LOOT_MODE_D3 for this player right now: the player's own
+    // choice if they made one (and AllowPlayerRollMode is on), else ItemAffixes.LootMode.
+    // Bots: D3 when BotMayRoll, else MANUAL (slots stay UNROLLED until allowed).
+    uint8 GetEffectiveLootMode(Player* player) const;
+
+    // ---- Playerbots ----
+    // A bot is any character without a real client (headless session) --
+    // mod-playerbots random and alt bots alike. No mod-playerbots dependency.
+    static bool IsBot(Player* player);
+    // ItemAffixes.Playerbots.Enable = 0: bots skip every affix hook entirely.
+    bool  IsExcludedBot(Player* player) const;
+    bool  IsPlayerbotsEnabled() const { return _playerbotsEnable; }
+    // The real player commanding a bot (mod-playerbots master, else the leader
+    // of its group if that is a real player), or nullptr for an unowned bot.
+    static Player* GetBotOwner(Player* bot);
+    // Whether this bot's gear may roll affixes: its owner's "bots roll" option,
+    // or ItemAffixes.Playerbots.UnownedBotsRoll for a bot nobody commands.
+    bool  BotMayRoll(Player* bot) const;
+    // Roll every UNROLLED slot of an item right away (APPLIED), same rolls as
+    // auto mode. PENDING/APPLIED slots are never touched. Returns slots rolled.
+    // Idea and first version: Rykaerdoe (.affix botroll).
+    uint8 RollUnrolledSlots(Player* player, Item* item);
+    // RollUnrolledSlots on everything equipped and in bags. Returns items rolled.
+    uint32 RollAllUnrolledItems(Player* player);
+    // After a player turns "bots roll" on: roll the bots they command now.
+    // Only bots in their group on their own map (same map thread).
+    uint32 RollBotsOwnedBy(Player* owner);
+    // A bot joined a group: remember it, and roll its UNROLLED gear on its own
+    // next update (RollQueuedBot, called from OnPlayerUpdate) -- the group hook
+    // can run on another map's thread. Non-bots are dropped when consumed.
+    void  QueueBotRoll(ObjectGuid guid);
+    void  RollQueuedBot(Player* player);
 
     // Damage reduction % tracking for GSTAT_DAMAGE_REDUCTION_PCT affixes.
     void  ApplyDamageReduction(uint64 guid, int32 value, bool apply);
@@ -324,6 +402,16 @@ public:
     // excludeGuid: passed to ReapplyAllEquipped to exclude the item being unequipped.
     void SyncAffixes(Player* player, ObjectGuid excludeGuid = ObjectGuid::Empty);
 
+    // Full resync of affixes, imprints and progression SP after an equipment
+    // change that did not go through OnPlayerEquip/OnPlayerUnequip.
+    void ResyncEquipment(Player* player);
+
+    // OnPlayerUpdate: once per second, resync if any tracked item GUID is no
+    // longer equipped. OnPlayerUnequip only fires from Player::SwapItem, so an
+    // equipped item moved by the bag-button autostore opcode or destroyed
+    // would otherwise keep its mods until the next equip or relog.
+    void CheckEquipmentConsistency(Player* player, uint32 diff);
+
     AffixDefinition const* GetAffixDef(uint32 id) const;
 
     // Apply/remove one generic stat value directly on a player, independent of any
@@ -339,6 +427,9 @@ public:
     // so external scripts (e.g. the Reforge NPC's gossip handler) can push a
     // client-bound message without duplicating the addon-message plumbing.
     void SendAddonMsg(Player* player, std::string const& payload);
+    // A chat line the addon renders in the player's language: MSG|#E,<code>[,args].
+    // Args never contain ',' or '|'; I<id> = imprint name, N<entry> = item name.
+    void SendNotice(Player* player, std::string const& token);
 
     // Push current affix slot state for one item to the client.
     void SendItemStatus(Player* player, Item* item, std::string const& extraTalentLine = "");
@@ -455,6 +546,7 @@ private:
     void PersistAffix(uint64 itemGuid, uint8 slot, uint32 affixId, int32 rolledValue);
 
     std::string BuildAffixDisplayString(AffixDefinition const* def, int32 rolledValue);
+    std::string BuildTalentDisplayString(TalentAffixDef const& def, int32 ranks) const;
     void SendRollOptions(Player* player, Item* item, uint8 affixSlot, std::vector<PendingOpt> const& opts,
                          uint8 rerolls, uint8 lockedMask);
 
@@ -477,6 +569,12 @@ private:
     // Equivalent to old Phase 0 + reapply.  Call for ".affix reapply" or GM correction.
     void ForceReapplySpellSwaps(Player* player);
 
+    // Base-spell restore after a swap variant goes away: highest rank for the
+    // player's level (never the max-rank carrier). Returns the rank now known.
+    uint32 RestoreBaseRank(Player* player, uint32 baseSpell);
+    // Drops base-chain ranks above the player's level (repairs old max-rank restores).
+    void RemoveRanksAboveLevel(Player* player, uint32 baseSpell);
+
     void LoadTalentAffixDefs();
     TalentAffixDef const* GetEligibleTalentAffix(Player* player, Item const* item, int8 specOverride = -1,
                                                   bool includeOtherSpecWeighted = false, uint32 ownSpecWeight = 1);
@@ -486,6 +584,24 @@ private:
     std::vector<uint32> _pool;
     std::unordered_set<uint64> _pendingReroll;  // player GUIDs awaiting a reroll on next ROLL msg
     std::unordered_set<uint64> _questRewardInProgress;  // player GUIDs currently mid-RewardQuest
+
+    struct PlayerAffixSettings
+    {
+        uint8 rollPref = 0;      // ROLL_PREF_*
+        bool  botsRoll = true;
+    };
+    std::unordered_map<uint64, PlayerAffixSettings> _playerSettings;  // raw player GUID -> options (_stateLock)
+    PlayerAffixSettings GetPlayerSettings(uint64 playerGuid) const;
+    bool  _allowPlayerRollMode      = true;  // ItemAffixes.AllowPlayerRollMode
+    bool  _playerbotsEnable         = true;  // ItemAffixes.Playerbots.Enable
+    bool  _playerbotsUnownedRoll    = true;  // ItemAffixes.Playerbots.UnownedBotsRoll
+    bool  _playerbotsBotsRollDefault = true; // ItemAffixes.Playerbots.BotsRollDefault
+    std::unordered_set<uint64> _botRollQueue;      // raw GUIDs waiting for RollQueuedBot (_stateLock)
+    std::atomic<bool> _botRollQueued{ false };     // cheap "queue may be non-empty" check per update
+
+    // Auto-roll (D3) the given slots of an item; numSlots is the item's total
+    // slot count (decides which slots are prefixes). Returns slots rolled.
+    uint8 AutoRollD3Slots(Player* player, Item* item, std::vector<uint8> const& slots, uint8 numSlots, bool isGem);
 
     bool  _enableClassSkillAffixes          = true;   // when false, only stat affixes roll
     bool  _enableClassSkillAffixSelection   = false;  // when false, type selector hidden; class affixes still roll at Any weight
@@ -501,6 +617,11 @@ private:
     uint32 _classAffixMaxPerItem            = 0;     // 0 = unlimited (no cap); N = block once N class/spellmod affixes are APPLIED
     uint32 _badLuckStreakProtection         = 0;     // consecutive non-class options before next is forced class; 0 = disabled
     std::unordered_map<uint64, uint32> _optionStreak; // item GUID → consecutive non-class options seen this session
+    uint32 LoadOptionStreak(uint64 itemGuid) const;
+    void   StoreOptionStreak(uint64 itemGuid, uint32 value);
+    // Guards _optionStreak, _pendingReroll and _questRewardInProgress: they are
+    // touched from player opcode handlers on several map threads.
+    mutable std::mutex _stateLock;
     uint32 _talentAffixChanceGreen          = 10;    // % chance (0-100) an uncommon item rolls a talent affix
     uint32 _talentAffixChanceBlue           = 50;    // % chance (0-100) a rare item rolls a talent affix
     uint32 _talentAffixChancePurple         = 50;    // % chance (0-100) an epic item rolls a talent affix
@@ -518,6 +639,9 @@ private:
         int32 attackSpeedPct = 0;
     };
     std::unordered_map<uint64, PetStatBuff> _petStatBuffs;  // ownerGuid → accumulated pet stat buffs
+    // Guards _damageReductionPct and _petStatBuffs: read from damage hooks and
+    // creature updates on every map thread, written on equip/unequip.
+    mutable std::shared_mutex _statLock;
     uint8 _twoHanderBonusSlots      = 1;     // extra affix slots granted to 2H weapons (0 = no bonus)
     // Configurable option counts and reroll counts per quality tier
     uint8 _optionsCountGreen        = 1;     // how many options offered for green-quality items
@@ -532,6 +656,9 @@ private:
     uint8 _slotCountBlue            = 2;     // affix slots granted to rare (blue) items
     uint8 _slotCountPurple          = 3;     // affix slots granted to epic (purple) items
     uint8 _slotCountLegendary       = 4;     // affix slots granted to legendary+ items
+    uint8 _slotCountHeirloom        = 3;     // affix slots granted to heirloom items (checked before the
+                                              // Legendary-tier bucket below, since Heirloom > Legendary
+                                              // numerically in ItemQualities)
     uint8 _lootMode                 = 0;     // 0=Manual (current, player picks), 1=D3-style auto-roll on pickup
     uint32 _d3DominantSpecWeight    = 0;     // D3 mode only: how many EXTRA times the player's dominant-spec
                                               // pool is counted vs. other-spec, for both prefix affixes and
@@ -561,6 +688,15 @@ private:
     uint32 _imprintRollChance    = 30;     // % chance an Imprint option replaces the last roll option
     bool   _critRollEnabled      = true;   // whether crit rolls can fire at all
     uint32 _critRollChance       = 10;     // % chance each roll option lands a crit (0–100)
+    // Heirlooms scale their stat affixes deterministically off character level instead of
+    // using the normal random budget roll (see GetBudgetItemLevel and ComputeHeirloomStatValue) --
+    // this is the fraction of that level's max stat value they're allowed to reach. Kept below
+    // 1.0 so a max-level heirloom still leaves room for real endgame gear to be an upgrade.
+    float  _heirloomStatValuePct = 0.85f;
+    // When true, heirlooms never roll a class affix, SpellMod affix, Imprint, or Talent
+    // affix -- every slot is forced to the generic stat pool instead (see heirloomStatsOnly
+    // in AutoRollD3Item/HandleRollRequest/HandleRerollRequest/RollReforgeOptions).
+    bool   _heirloomStatsOnly    = true;
 };
 
 #define sItemAffixMgr ItemAffixMgr::instance()

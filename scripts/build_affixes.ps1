@@ -140,6 +140,9 @@ $lines.Add("  ``spec_tree``            TINYINT UNSIGNED  NOT NULL DEFAULT 255,")
 $lines.Add("  ``role_mask``            TINYINT UNSIGNED  NOT NULL DEFAULT 0,")
 $lines.Add("  ``class_mask``           INT UNSIGNED      NOT NULL DEFAULT 0,")
 $lines.Add("  ``loot_bucket``          TINYINT UNSIGNED  NOT NULL DEFAULT 0,")
+$lines.Add("  ``display_spell``        INT UNSIGNED      NOT NULL DEFAULT 0,")
+$lines.Add("  ``display_label``        VARCHAR(48)       NOT NULL DEFAULT '',")
+$lines.Add("  ``display_keys``         VARCHAR(96)       NOT NULL DEFAULT '',")
 $lines.Add("  PRIMARY KEY (``id``)")
 $lines.Add(") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;")
 $lines.Add("")
@@ -173,7 +176,11 @@ foreach ($col in @(
     @{ n="spec_tree";      t="TINYINT UNSIGNED NOT NULL DEFAULT 255" },
     @{ n="role_mask";      t="TINYINT UNSIGNED NOT NULL DEFAULT 0" },
     @{ n="class_mask";     t="INT UNSIGNED NOT NULL DEFAULT 0" },
-    @{ n="loot_bucket";    t="TINYINT UNSIGNED NOT NULL DEFAULT 0" }
+    @{ n="loot_bucket";    t="TINYINT UNSIGNED NOT NULL DEFAULT 0" },
+    # i18n (issue #1): what the addon shows instead of the English name, see tools/check_display_keys.py
+    @{ n="display_spell";  t="INT UNSIGNED NOT NULL DEFAULT 0" },
+    @{ n="display_label";  t="VARCHAR(48) NOT NULL DEFAULT ''''" },
+    @{ n="display_keys";   t="VARCHAR(96) NOT NULL DEFAULT ''''" }
 )) {
     $varName = "@add_$($col.n -replace '[^a-zA-Z0-9]','_')"
     $lines.Add("SET $varName = IF((SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS")
@@ -352,6 +359,16 @@ foreach ($affix in $allAffixes) {
     }
 
     $safeName  = $affix.name -replace "'", "''"
+    # i18n display data: the addon renders <display_spell|display_label|carrier>: <FX keys>
+    $dispSpell = if ($affix.PSObject.Properties['display_spell']) { [int]$affix.display_spell } else { 0 }
+    $dispLabel = if ($affix.PSObject.Properties['display_label']) { [string]$affix.display_label } else { "" }
+    if ($affix.PSObject.Properties['display_keys']) {
+        $dispKeys = [string]$affix.display_keys
+    } else {
+        $dispKeys = (@('effect', 'effect2', 'effect3', 'effect4') |
+            Where-Object { $affix.PSObject.Properties[$_] -and $affix.$_.PSObject.Properties['display'] } |
+            ForEach-Object { [string]$affix.$_.display }) -join ','
+    }
     $classMask = if ($affix.PSObject.Properties['class_mask']) { [int]$affix.class_mask } else { 0 }
     $lines.Add("INSERT INTO ``affix_template``")
     $lines.Add("    (id, name, weight, min_quality, spellmod_op, spellmod_type, spellmod_value,")
@@ -360,7 +377,8 @@ foreach ($affix in $allAffixes) {
     $lines.Add("     spellmod_op2, spellmod_type2, spellmod_value2,")
     $lines.Add("     spellmod_op3, spellmod_type3, spellmod_value3,")
     $lines.Add("     spellmod_op4, spellmod_type4, spellmod_value4,")
-    $lines.Add("     affix_type, stat_op, stat_tiers, level_min, level_max, item_category, spec_tree, role_mask, class_mask, loot_bucket)")
+    $lines.Add("     affix_type, stat_op, stat_tiers, level_min, level_max, item_category, spec_tree, role_mask, class_mask, loot_bucket,")
+    $lines.Add("     display_spell, display_label, display_keys)")
     $lines.Add("VALUES")
     if ($isStatAffix -or $isSpellSwap) {
         $lines.Add("    ($($affix.id), '$safeName', $($affix.weight), $($affix.min_quality), $op, $typ, $val,")
@@ -369,7 +387,8 @@ foreach ($affix in $allAffixes) {
         $lines.Add("     $op2, $typ2, $val2,")
         $lines.Add("     $op3, $typ3, $val3,")
         $lines.Add("     $op4, $typ4, $val4,")
-        $lines.Add("     $affixType, $statOp, '$statTiersStr', $levelMin, $levelMax, $itemCat, $specTree, $roleMask, $classMask, $lootBucket)")
+        $lines.Add("     $affixType, $statOp, '$statTiersStr', $levelMin, $levelMax, $itemCat, $specTree, $roleMask, $classMask, $lootBucket,")
+        $lines.Add("     $dispSpell, '$dispLabel', '$dispKeys')")
     } else {
         $lines.Add("    ($($affix.id), '$safeName', $($affix.weight), $($affix.min_quality), $op, $typ, $($affix.effect.value),")
         $lines.Add("     $family, $f0, $f1, $f2,")
@@ -377,7 +396,8 @@ foreach ($affix in $allAffixes) {
         $lines.Add("     $op2, $typ2, $val2,")
         $lines.Add("     $op3, $typ3, $val3,")
         $lines.Add("     $op4, $typ4, $val4,")
-        $lines.Add("     $affixType, $statOp, '$statTiersStr', $levelMin, $levelMax, $itemCat, $specTree, $roleMask, $classMask, $lootBucket)")
+        $lines.Add("     $affixType, $statOp, '$statTiersStr', $levelMin, $levelMax, $itemCat, $specTree, $roleMask, $classMask, $lootBucket,")
+        $lines.Add("     $dispSpell, '$dispLabel', '$dispKeys')")
     }
     $lines.Add("ON DUPLICATE KEY UPDATE")
     $lines.Add("    name = VALUES(name),")
@@ -410,7 +430,10 @@ foreach ($affix in $allAffixes) {
     $lines.Add("    spec_tree = VALUES(spec_tree),")
     $lines.Add("    role_mask = VALUES(role_mask),
     class_mask = VALUES(class_mask),
-    loot_bucket = VALUES(loot_bucket);")
+    loot_bucket = VALUES(loot_bucket),
+    display_spell = VALUES(display_spell),
+    display_label = VALUES(display_label),
+    display_keys = VALUES(display_keys);")
     $lines.Add("")
 }
 

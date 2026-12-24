@@ -706,3 +706,6 @@ Write-Host ""
 Write-Host "Done. Restart the WoW client to pick up the new spells from the MPQ patch."
 $patchedList = ($spells | ForEach-Object { "$($_.id) ($($_.name))" }) -join ', '
 Write-Host "Custom spells patched: $patchedList"
+
+. (Join-Path $PSScriptRoot "locale_patches\Invoke-LocalePatches.ps1")
+Invoke-LocalePatches

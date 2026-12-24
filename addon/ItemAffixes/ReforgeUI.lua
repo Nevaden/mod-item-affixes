@@ -14,6 +14,8 @@
 --
 -- AFX_DEBUG is declared in ItemAffixes.lua (the shared global).
 
+local L = ItemAffixes_L
+
 local MAX_LINES = 6  -- matches the module's SlotCount clamp (1-6)
 local MAX_OPTS  = 7  -- current + up to 6 fresh rolls
 
@@ -75,9 +77,9 @@ local function CopperToString(copper)
     local silver = math.floor((copper % 10000) / 100)
     local bronze = copper % 100
     local parts = {}
-    if gold   > 0 then parts[#parts + 1] = gold   .. "|cffffd700g|r" end
-    if silver > 0 then parts[#parts + 1] = silver .. "|cffc7c7cfs|r" end
-    if bronze > 0 or #parts == 0 then parts[#parts + 1] = bronze .. "|cffeda55fc|r" end
+    if gold   > 0 then parts[#parts + 1] = gold   .. "|cffffd700" .. L.COIN_GOLD .. "|r" end
+    if silver > 0 then parts[#parts + 1] = silver .. "|cffc7c7cf" .. L.COIN_SILVER .. "|r" end
+    if bronze > 0 or #parts == 0 then parts[#parts + 1] = bronze .. "|cffeda55f" .. L.COIN_COPPER .. "|r" end
     return table.concat(parts, " ")
 end
 
@@ -107,7 +109,7 @@ local function BuildFrame()
 
     f._title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     f._title:SetPoint("TOP", f, "TOP", 0, -14)
-    f._title:SetText("Reforge Master")
+    f._title:SetText(L.REFORGE_MASTER)
     f._title:SetTextColor(1, 0.82, 0)
 
     local closeBtn = CreateFrame("Button", nil, f, "UIPanelCloseButton")
@@ -190,7 +192,7 @@ local function BuildFrame()
 
     local socketHint = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     socketHint:SetPoint("TOP", socket, "BOTTOM", 0, -4)
-    socketHint:SetText("Drag an item here (right-click to remove)")
+    socketHint:SetText(L.REFORGE_SOCKET_HINT)
     socketHint:SetTextColor(0.65, 0.65, 0.65)
     f._socketHint = socketHint
 
@@ -234,7 +236,7 @@ local function BuildFrame()
     local reforgeBtn = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
     reforgeBtn:SetSize(140, 30)
     reforgeBtn:SetPoint("TOP", f._lineRows[MAX_LINES], "BOTTOM", 0, -14)
-    reforgeBtn:SetText("Reforge")
+    reforgeBtn:SetText(L.REFORGE)
     reforgeBtn:Disable()
     reforgeBtn:SetScript("OnClick", function()
         if f.bag and f.selectedAffixSlot then
@@ -294,7 +296,7 @@ function AFXReforgeFrame:SetItem(itemLink, hintBag, hintSlot)
         bag, slot = FindBagSlotForLink(itemLink)
     end
     if not bag then
-        print("|cff44DDFF[ItemAffixes]|r Couldn't locate that item -- try again.")
+        print("|cff44DDFF[ItemAffixes]|r " .. L.ITEM_NOT_FOUND)
         return
     end
     if AFX_DEBUG then
@@ -319,7 +321,7 @@ function AFXReforgeFrame:SetItem(itemLink, hintBag, hintSlot)
     self._socket._bg:Hide()
     self._socket._border:Hide()
     self._socketHint:Hide()
-    self._statusText:SetText("Loading...")
+    self._statusText:SetText(L.LOADING)
 
     -- If the cursor is still sitting over the socket from the drop that just
     -- happened, OnEnter won't fire again on its own -- refresh the tooltip
@@ -404,7 +406,7 @@ function AFXM:HandleReforgeStatus(bag, slot, numSlots, lockedSlot, cost, linePar
                 local eligible = (state == "A") and (not locked or lockedSlot == idx)
                 f._lines[i] = {
                     affixSlot = idx,
-                    text      = text ~= "" and text or "(empty)",
+                    text      = text ~= "" and text or L.EMPTY,
                     eligible  = eligible,
                 }
             end
@@ -412,9 +414,9 @@ function AFXM:HandleReforgeStatus(bag, slot, numSlots, lockedSlot, cost, linePar
     end
 
     if locked then
-        f._statusText:SetText("Locked to slot " .. lockedSlot .. "  |  Cost: " .. CopperToString(cost))
+        f._statusText:SetText(L:F("REFORGE_LOCKED", lockedSlot, CopperToString(cost)))
     else
-        f._statusText:SetText("Not yet reforged  |  Cost: " .. CopperToString(cost))
+        f._statusText:SetText(L:F("REFORGE_NOT_YET", CopperToString(cost)))
     end
 
     f:ShowLineRows()
@@ -446,7 +448,7 @@ function AFXM:HandleReforgeOpts(bag, slot, affixSlot, optionTexts)
             if isCrit then
                 label = "|cffFFD700** " .. label .. " **|r"
             end
-            if i == 1 then label = label .. "  |cff888888(current)|r" end
+            if i == 1 then label = label .. "  |cff888888" .. L.CURRENT .. "|r" end
             btn:SetText(label)
             btn:SetScript("OnClick", function()
                 AFXM:SendToServer("REFORGE_PICK|" .. bag .. "|" .. slot .. "|" .. affixSlot .. "|" .. (i - 1))
@@ -491,7 +493,7 @@ local function BuildPreviewFrame()
 
     p._title = p:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     p._title:SetPoint("TOP", p, "TOP", 0, -14)
-    p._title:SetText("Possible Rolls")
+    p._title:SetText(L.POSSIBLE_ROLLS)
     p._title:SetTextColor(1, 0.82, 0)
 
     local closeBtn = CreateFrame("Button", nil, p, "UIPanelCloseButton")
@@ -539,10 +541,14 @@ function AFXReforgeFrame:ShowPreviewPanel(affixSlot, texts)
 
     local body
     if #texts == 0 then
-        body = "|cff888888No other options for this line right now.|r"
+        body = "|cff888888" .. L.NO_OTHER_OPTIONS .. "|r"
     else
+        -- Alphabetical in the player's language (the server sends them unordered tokens).
+        local sorted = {}
+        for i, t in ipairs(texts) do sorted[i] = t end
+        table.sort(sorted)
         local lines = {}
-        for _, t in ipairs(texts) do lines[#lines + 1] = "- " .. t end
+        for _, t in ipairs(sorted) do lines[#lines + 1] = "- " .. t end
         body = table.concat(lines, "\n")
     end
     p._content._text:SetText(body)

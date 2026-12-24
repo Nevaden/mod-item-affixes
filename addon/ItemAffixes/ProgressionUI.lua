@@ -10,33 +10,46 @@
 -- sends id:rank:maxRank:unlockTier per node, not display text.
 
 local AFXM = _G["AFXM"]
+local L = ItemAffixes_L
+
+-- name/suffix are resolved through the locale table (Locales/*.lua) at load.
+-- A suffix of "%" or "" is language-neutral and used as-is.
+local function NodeInfo(nameKey, category, suffix)
+    return { name = L[nameKey], category = category, suffix = suffix and L[suffix] or "" }
+end
 
 local NODE_INFO = {
-    [1]  = { name = "Reroll Tier",          category = "Affixes", suffix = " reroll(s)" },
-    [2]  = { name = "Options Tier",         category = "Affixes", suffix = " option(s)" },
-    [3]  = { name = "Extra Slot",           category = "Affixes", suffix = " slot" },
-    [4]  = { name = "Crit Roll Chance",     category = "Affixes", suffix = "%" },
-    [5]  = { name = "Unlock Class Affixes", category = "Affixes", suffix = "" },
-    [6]  = { name = "Meta-XP Bonus",        category = "Affixes", suffix = "%" },
-    [10] = { name = "Stamina",              category = "Player",  suffix = "" },
-    [11] = { name = "Strength",             category = "Player",  suffix = "" },
-    [12] = { name = "Agility",              category = "Player",  suffix = "" },
-    [13] = { name = "Intellect",            category = "Player",  suffix = "" },
-    [14] = { name = "Spirit",               category = "Player",  suffix = "" },
-    [15] = { name = "Attack Power",         category = "Player",  suffix = "" },
-    [16] = { name = "Spell Power",          category = "Player",  suffix = "" },
-    [17] = { name = "Crit Rating",          category = "Player",  suffix = "" },
-    [18] = { name = "Haste Rating",         category = "Player",  suffix = "" },
-    [19] = { name = "Mp5",                  category = "Player",  suffix = "" },
-    [20] = { name = "Move Speed",           category = "Misc",    suffix = "%" },
-    [21] = { name = "Armor",                category = "Misc",    suffix = "" },
-    [22] = { name = "Damage Reduction",     category = "Misc",    suffix = "%" },
-    [24] = { name = "Character XP Bonus",   category = "Misc",    suffix = "%" },
-    [26] = { name = "Boss Drops",           category = "Misc",    suffix = " extra item(s)" },
-    [27] = { name = "Lifesteal",            category = "Misc",    suffix = "%" },
+    [1]  = NodeInfo("PROG_NODE_REROLL_TIER",   "Affixes", "PROG_SUFFIX_REROLLS"),
+    [2]  = NodeInfo("PROG_NODE_OPTIONS_TIER",  "Affixes", "PROG_SUFFIX_OPTIONS"),
+    [3]  = NodeInfo("PROG_NODE_EXTRA_SLOT",    "Affixes", "PROG_SUFFIX_SLOT"),
+    [4]  = NodeInfo("PROG_NODE_CRIT_CHANCE",   "Affixes", "%"),
+    [5]  = NodeInfo("PROG_NODE_CLASS_AFFIXES", "Affixes"),
+    [6]  = NodeInfo("PROG_NODE_META_XP",       "Affixes", "%"),
+    [10] = NodeInfo("STAT_STAMINA",            "Player"),
+    [11] = NodeInfo("STAT_STRENGTH",           "Player"),
+    [12] = NodeInfo("STAT_AGILITY",            "Player"),
+    [13] = NodeInfo("STAT_INTELLECT",          "Player"),
+    [14] = NodeInfo("STAT_SPIRIT",             "Player"),
+    [15] = NodeInfo("STAT_ATTACK_POWER",       "Player"),
+    [16] = NodeInfo("STAT_SPELL_POWER",        "Player"),
+    [17] = NodeInfo("STAT_CRIT_RATING",        "Player"),
+    [18] = NodeInfo("STAT_HASTE_RATING",       "Player"),
+    [19] = NodeInfo("STAT_MP5",                "Player"),
+    [20] = NodeInfo("STAT_MOVE_SPEED",         "Misc",    "%"),
+    [21] = NodeInfo("STAT_ARMOR",              "Misc"),
+    [22] = NodeInfo("STAT_DAMAGE_REDUCTION",   "Misc",    "%"),
+    [24] = NodeInfo("PROG_NODE_CHAR_XP",       "Misc",    "%"),
+    [26] = NodeInfo("PROG_NODE_BOSS_DROPS",    "Misc",    "PROG_SUFFIX_EXTRA_ITEMS"),
+    [27] = NodeInfo("PROG_NODE_LIFESTEAL",     "Misc",    "%"),
 }
 
+-- Internal category ids (table keys, never shown) -> display label.
 local CATEGORY_ORDER = { "Affixes", "Player", "Misc" }
+local CATEGORY_LABEL = {
+    Affixes = L.PROG_CAT_AFFIXES,
+    Player  = L.PROG_CAT_PLAYER,
+    Misc    = L.PROG_CAT_MISC,
+}
 local NODES_BY_CATEGORY = {
     Affixes = { 1, 2, 3, 4, 5, 6 },
     Player  = { 10, 11, 12, 13, 14, 15, 16, 17, 18, 19 },
@@ -108,9 +121,9 @@ end
 -- Escape and the "Discard" button both dismiss via OnCancel in classic StaticPopup;
 -- both mean the same thing here (drop the unapplied staged points).
 StaticPopupDialogs["AFX_PROGRESSION_UNSAVED_CONFIRM"] = {
-    text = "You have unapplied Progression changes. Apply them before closing?",
-    button1 = "Apply",
-    button2 = "Discard",
+    text = L.PROG_UNSAVED,
+    button1 = L.PROG_APPLY,
+    button2 = L.PROG_DISCARD,
     OnAccept = function()
         ApplyDraft()
         if _G["AFXProgressionFrame"] then _G["AFXProgressionFrame"]:Hide() end
@@ -126,9 +139,9 @@ StaticPopupDialogs["AFX_PROGRESSION_UNSAVED_CONFIRM"] = {
 }
 
 StaticPopupDialogs["AFX_PROGRESSION_RESPEC_CONFIRM"] = {
-    text = "Respec your Progression tree? This resets every node on this character to 0 for a gold fee so you can re-invest your points.",
-    button1 = "Respec",
-    button2 = "Cancel",
+    text = L.PROG_RESPEC_CONFIRM,
+    button1 = L.PROG_RESPEC,
+    button2 = L.CANCEL,
     OnAccept = function()
         AFXM.progDraft = nil  -- next STATE reply reinitializes fresh, see ProgressionUI.lua header note
         AFXM:SendToServer("PROG|RESPEC")
@@ -267,7 +280,7 @@ local function BuildFrame()
     f._title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     f._title:SetPoint("TOP", f, "TOP", 0, cursorY)
     f._title:SetTextColor(1, 0.82, 0)
-    f._title:SetText("Player Progression")
+    f._title:SetText(L.PROG_TITLE)
     cursorY = cursorY - 22
 
     cursorY = cursorY - 10
@@ -289,7 +302,7 @@ local function BuildFrame()
     for _, category in ipairs(CATEGORY_ORDER) do
         local tabBtn = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
         tabBtn:SetSize(90, TAB_HEIGHT)
-        tabBtn:SetText(category)
+        tabBtn:SetText(CATEGORY_LABEL[category] or category)
         tabBtn:SetPoint("TOPLEFT", f, "TOPLEFT", tabX, cursorY)
         tabBtn:SetScript("OnClick", function()
             f._activeCategory = category
@@ -333,7 +346,7 @@ local function BuildFrame()
     local applyBtn = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
     applyBtn:SetSize(140, 24)
     applyBtn:SetPoint("TOP", f, "TOP", 0, cursorY)
-    applyBtn:SetText("Apply")
+    applyBtn:SetText(L.PROG_APPLY)
     applyBtn:SetScript("OnClick", function(self)
         -- Disable immediately so a fast double-click can't re-send the same staged
         -- points before the server's confirmation round-trip updates progState.
@@ -354,7 +367,7 @@ local function BuildFrame()
     local respecBtn = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
     respecBtn:SetSize(140, 24)
     respecBtn:SetPoint("TOP", f, "TOP", 0, cursorY)
-    respecBtn:SetText("Respec")
+    respecBtn:SetText(L.PROG_RESPEC)
     respecBtn:SetScript("OnClick", function()
         StaticPopup_Show("AFX_PROGRESSION_RESPEC_CONFIRM")
     end)
@@ -372,9 +385,9 @@ function AFXM:UpdateProgressionFrame()
     local s = AFXM.progState
     if not f or not s or not f:IsShown() then return end
 
-    f._xpText:SetText("Lifetime Meta-XP: " .. s.xp)
-    f._pointsText:SetText("Points Available: " .. LocalPointsRemaining())
-    f._respecCostText:SetText("Respec cost: " .. FormatGold(s.respecCost))
+    f._xpText:SetText(L:F("PROG_LIFETIME_XP", s.xp))
+    f._pointsText:SetText(L:F("PROG_POINTS", LocalPointsRemaining()))
+    f._respecCostText:SetText(L:F("PROG_RESPEC_COST", FormatGold(s.respecCost)))
 
     -- Tab highlight + visible content
     for category, tabBtn in pairs(f._tabs) do
@@ -423,9 +436,9 @@ function AFXM:UpdateProgressionFrame()
                     local locked = node.unlockTier > s.currentTier
                     local suffix = ""
                     if draftRank ~= node.rank then
-                        suffix = "  |cffFFFF00(pending)|r"
+                        suffix = "  |cffFFFF00" .. L.PROG_PENDING .. "|r"
                     elseif locked then
-                        suffix = "  |cff888888(locked)|r"
+                        suffix = "  |cff888888" .. L.PROG_LOCKED .. "|r"
                     end
                     -- Flat and % are independent contributions — a hybrid node (e.g. Stamina)
                     -- shows both ("+18, +6%"); a pure-% bespoke node (e.g. Move Speed, where the

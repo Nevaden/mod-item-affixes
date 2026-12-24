@@ -31,6 +31,7 @@
     {
       "id": 10,
       "name": "Improved Heroic Strike",
+      "talent_spell_id": 12282,
       "class": "WARRIOR",
       "spec_tree": 0,
       "max_rank": 3,
@@ -51,6 +52,7 @@
     {
       "id": 11,
       "name": "Improved Rend",
+      "talent_spell_id": 12286,
       "class": "WARRIOR",
       "spec_tree": 0,
       "max_rank": 3,
@@ -68,6 +70,7 @@
     {
       "id": 380,
       "name": "Improved Charge",
+      "talent_spell_id": 12285,
       "class": "WARRIOR",
       "spec_tree": 0,
       "max_rank": 2,
@@ -90,6 +93,7 @@
     {
       "id": 12,
       "name": "Improved Overpower",
+      "talent_spell_id": 12290,
       "class": "WARRIOR",
       "spec_tree": 0,
       "max_rank": 2,
@@ -112,6 +116,7 @@
     {
       "id": 381,
       "name": "Improved Slam",
+      "talent_spell_id": 12862,
       "class": "WARRIOR",
       "spec_tree": 0,
       "max_rank": 2,
@@ -143,6 +148,7 @@
     {
       "id": 13,
       "name": "Improved Mortal Strike",
+      "talent_spell_id": 35446,
       "class": "WARRIOR",
       "spec_tree": 0,
       "max_rank": 5,
@@ -161,6 +167,7 @@
     {
       "id": 382,
       "name": "Unrelenting Assault",
+      "talent_spell_id": 46859,
       "class": "WARRIOR",
       "spec_tree": 0,
       "max_rank": 2,

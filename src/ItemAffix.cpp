@@ -2,19 +2,24 @@
 #include "Imprints/ImprintMgr.h"
 #include "PlayerProgression.h"
 #include "PlayerProgressionNodes.h"
+#include "SpellRankUtil.h"
 #include "Bag.h"
 #include "Pet.h"
 #include "Chat.h"
 #include "Config.h"
 #include "DatabaseEnv.h"
 #include "DBCStores.h"
+#include "Group.h"
 #include "Item.h"
 #include "ItemTemplate.h"
 #include "Log.h"
+#include "ObjectMgr.h"
 #include "ObjectAccessor.h"
 #include "ObjectGuid.h"
 #include "Opcodes.h"
 #include "Random.h"
+#include "SpellAuraEffects.h"
+#include "SpellAuras.h"
 #include "SpellMgr.h"
 #include "StringConvert.h"
 #include "StringFormat.h"
@@ -23,6 +28,46 @@
 #include <algorithm>
 #include <cstring>
 #include <sstream>
+
+#ifdef MOD_PLAYERBOTS
+#include "PlayerbotAI.h"
+#include "Playerbots.h"
+#endif
+
+// Max range for addon inspect lookups (PEEKUNIT / PEEKUNITALL), same as coa.
+constexpr float PEEK_UNIT_MAX_DISTANCE = 100.0f;
+
+// Hidden passive carrier auras for stat affixes (data/sql/db-world/spell_dbc_affix_stat_auras.sql).
+constexpr uint32 SPELL_AFFIX_MOVE_SPEED = 600010;  // SPELL_AURA_MOD_SPEED_ALWAYS
+constexpr uint32 SPELL_AFFIX_PET_HEALTH = 600011;  // SPELL_AURA_MOD_INCREASE_HEALTH_PERCENT
+
+static int32 GetAffixAuraAmount(Unit* target, uint32 spellId)
+{
+    if (AuraEffect const* eff = target->GetAuraEffect(spellId, EFFECT_0))
+        return eff->GetAmount();
+    return 0;
+}
+
+// Sets the carrier aura to an absolute amount; <= 0 removes it.
+static void SetAffixAuraAmount(Unit* target, uint32 spellId, int32 amount)
+{
+    if (amount <= 0)
+    {
+        target->RemoveAurasDueToSpell(spellId);
+        return;
+    }
+    Aura* aura = target->GetAura(spellId);
+    if (!aura)
+        aura = target->AddAura(spellId, target);
+    if (!aura)
+    {
+        LOG_ERROR("module", "mod-item-affixes: could not apply carrier aura {} (missing spell_dbc row?)", spellId);
+        return;
+    }
+    if (AuraEffect* eff = aura->GetEffect(EFFECT_0))
+        if (eff->GetAmount() != amount)
+            eff->ChangeAmount(amount);
+}
 
 ItemAffixMgr* ItemAffixMgr::instance()
 {
@@ -160,6 +205,19 @@ static float ComputeItemBudget(uint32 itemLevel)
     return ilvl * 1.92f - 105.0f;
 }
 
+// Heirlooms store a placeholder ItemLevel far below their real power -- WotLK scales their
+// actual stats per-character via ScalingStatDistribution, a system this budget model never
+// reads. Left alone, ComputeItemBudget(proto->ItemLevel) comes out so small that every stat
+// affix's minimum-budget check (BuildEligibleAffixPools) rounds it to zero, leaving heirlooms
+// with no eligible affix at all. Mirror the item==nullptr fallback used elsewhere in this file
+// and derive the budget from character level instead.
+static uint32 GetBudgetItemLevel(ItemTemplate const* proto, Player* player)
+{
+    if (proto->Quality == ITEM_QUALITY_HEIRLOOM)
+        return static_cast<uint32>(player->GetLevel()) * 5;
+    return proto->ItemLevel;
+}
+
 // Slot budget multipliers per WotLK itemization: Head/Chest/Legs/2H = 100%,
 // Shoulders/Hands/Waist/Feet = 74%, everything else = 54%.
 static float GetSlotBudgetMod(uint32 inventoryType)
@@ -181,22 +239,6 @@ static float GetSlotBudgetMod(uint32 inventoryType)
         default:               // neck, cloak, wrists, rings, trinkets, 1H weapons, wand, off-hands
             return 0.54f;
     }
-}
-
-// Shared by BuildAffixDisplayString and BuildStatRangeDisplayString so the
-// two display paths (single value vs. preview range) can never drift apart.
-static const char* const kStatNames[] = {
-    "Stamina", "Strength", "Agility", "Intellect", "Spirit",       // 0-4
-    "Attack Power", "Ranged Attack Power", "Spell Power", "Mp5",   // 5-8
-    "Armor", "Crit Rating", "Haste Rating", "Hit Rating",          // 9-12
-    "Dodge Rating", "Defense Rating", "Parry Rating",              // 13-15
-    "Expertise Rating", "Armor Pen Rating",                        // 16-17
-    "Move Speed", "Life Leech", "Hp5", "Damage Reduction",        // 18-21
-};
-
-static char const* GetStatName(uint8 statOp)
-{
-    return (statOp < sizeof(kStatNames) / sizeof(kStatNames[0])) ? kStatNames[statOp] : "Unknown";
 }
 
 // WotLK stat exchange rates: AP is cheap (0.5), SP is slightly cheap (0.86),
@@ -245,6 +287,37 @@ static int32 RollBudgetStatValue(uint8 statOp, float budget, float minRoll)
     return irand(minVal, maxVal);
 }
 
+// Heirloom stat magnitude: deterministic, not random. Heirlooms scale their stat affixes
+// by character level (see GetBudgetItemLevel) instead of by loot luck, so re-rolling the
+// same slot -- or re-deriving it on level-up -- must always land on the same number for a
+// given level, or the value would visibly jitter for no reason. pct caps it below the tier's
+// true max (see ItemAffixes.HeirloomStatValuePct) so a max-level heirloom doesn't out-roll
+// real endgame gear. MOVE_SPEED/pet-% affixes aren't budget-based for anyone, heirloom or
+// not, so they fall back to the normal roll.
+static int32 ComputeHeirloomStatValue(uint8 statOp, float budget, float pct)
+{
+    switch (static_cast<GenericStatOp>(statOp))
+    {
+        case GSTAT_MOVE_SPEED:
+        case GSTAT_DAMAGE_REDUCTION_PCT:
+        case GSTAT_PET_COOLDOWN_PCT:
+        case GSTAT_PET_HEALTH_PCT:
+        case GSTAT_PET_DAMAGE_PCT:
+        case GSTAT_PET_DMGRED_PCT:
+        case GSTAT_PET_ATTACKSPEED_PCT:
+            return RollBudgetStatValue(statOp, budget, 1.0f);
+        default:
+            break;
+    }
+
+    float cost   = GetStatCost(statOp);
+    int32 maxVal = static_cast<int32>(std::floor(budget / cost));
+    if (maxVal < 1) maxVal = 1;
+    int32 val = static_cast<int32>(std::floor(maxVal * pct));
+    if (val < 1) val = 1;
+    return val;
+}
+
 // Stage 5 preview panel: same logic as RollBudgetStatValue, but returns the
 // [min, max] range instead of picking one random point in it.
 struct StatValueRange { int32 minVal; int32 maxVal; };
@@ -268,37 +341,12 @@ static StatValueRange GetBudgetStatValueRange(uint8 statOp, float budget, float 
     return {minVal, maxVal};
 }
 
-// Mirrors BuildAffixDisplayString's STAT branch, but with a value range
-// instead of one rolled number. Collapses to a single value when the range
-// happens to be a single point, so a fixed-range stat (e.g. Move Speed)
-// doesn't render as a redundant "12-12".
+// Mirrors BuildAffixDisplayString's STAT branch, but with a value range instead of
+// one rolled number: #R,<statOp>,<min>,<max>. The addon words it per locale and shows
+// a single value when min == max, so a fixed-range stat never reads "12-12".
 static std::string BuildStatRangeDisplayString(AffixDefinition const* def, int32 minVal, int32 maxVal)
 {
-    auto fmt = [minVal, maxVal](char const* single, char const* range) -> std::string
-    {
-        return minVal == maxVal ? Acore::StringFormat(single, minVal)
-                                 : Acore::StringFormat(range, minVal, maxVal);
-    };
-
-    if (static_cast<GenericStatOp>(def->statOp) == GSTAT_MOVE_SPEED)
-        return fmt("+{}% Move Speed", "+{}-{}% Move Speed");
-    if (static_cast<GenericStatOp>(def->statOp) == GSTAT_DAMAGE_REDUCTION_PCT)
-        return fmt("-{}% Damage Taken", "-{}-{}% Damage Taken");
-    if (static_cast<GenericStatOp>(def->statOp) == GSTAT_PET_COOLDOWN_PCT)
-        return fmt("-{}% Pet Cooldowns", "-{}-{}% Pet Cooldowns");
-    if (static_cast<GenericStatOp>(def->statOp) == GSTAT_PET_HEALTH_PCT)
-        return fmt("+{}% Pet Health", "+{}-{}% Pet Health");
-    if (static_cast<GenericStatOp>(def->statOp) == GSTAT_PET_DAMAGE_PCT)
-        return fmt("+{}% Pet Damage", "+{}-{}% Pet Damage");
-    if (static_cast<GenericStatOp>(def->statOp) == GSTAT_PET_DMGRED_PCT)
-        return fmt("-{}% Pet Dmg Taken", "-{}-{}% Pet Dmg Taken");
-    if (static_cast<GenericStatOp>(def->statOp) == GSTAT_PET_ATTACKSPEED_PCT)
-        return fmt("+{}% Pet Atk Speed", "+{}-{}% Pet Atk Speed");
-
-    char const* statName = GetStatName(def->statOp);
-    if (minVal == maxVal)
-        return Acore::StringFormat("+{} {}", minVal, statName);
-    return Acore::StringFormat("+{}-{} {}", minVal, maxVal, statName);
+    return Acore::StringFormat("#R,{},{},{}", uint32(def->statOp), minVal, maxVal);
 }
 
 float ItemAffixMgr::GetQualityFraction(uint32 quality) const
@@ -320,16 +368,23 @@ static void ApplyGenericStat(Player* player, uint8 statOp, int32 value, bool app
     float fval = static_cast<float>(value);
     switch (static_cast<GenericStatOp>(statOp))
     {
+        // Primary stats go to BASE_VALUE + UpdateStatBuffMod, exactly like gear stats
+        // in Player::_ApplyItemBonuses (shown as green bonus; BASE_PCT talents apply).
         case GSTAT_STAMINA:
-            player->HandleStatFlatModifier(UNIT_MOD_STAT_STAMINA,        TOTAL_VALUE, fval, apply); break;
+            player->HandleStatFlatModifier(UNIT_MOD_STAT_STAMINA, BASE_VALUE, fval, apply);
+            player->UpdateStatBuffMod(STAT_STAMINA); break;
         case GSTAT_STRENGTH:
-            player->HandleStatFlatModifier(UNIT_MOD_STAT_STRENGTH,       TOTAL_VALUE, fval, apply); break;
+            player->HandleStatFlatModifier(UNIT_MOD_STAT_STRENGTH, BASE_VALUE, fval, apply);
+            player->UpdateStatBuffMod(STAT_STRENGTH); break;
         case GSTAT_AGILITY:
-            player->HandleStatFlatModifier(UNIT_MOD_STAT_AGILITY,        TOTAL_VALUE, fval, apply); break;
+            player->HandleStatFlatModifier(UNIT_MOD_STAT_AGILITY, BASE_VALUE, fval, apply);
+            player->UpdateStatBuffMod(STAT_AGILITY); break;
         case GSTAT_INTELLECT:
-            player->HandleStatFlatModifier(UNIT_MOD_STAT_INTELLECT,      TOTAL_VALUE, fval, apply); break;
+            player->HandleStatFlatModifier(UNIT_MOD_STAT_INTELLECT, BASE_VALUE, fval, apply);
+            player->UpdateStatBuffMod(STAT_INTELLECT); break;
         case GSTAT_SPIRIT:
-            player->HandleStatFlatModifier(UNIT_MOD_STAT_SPIRIT,         TOTAL_VALUE, fval, apply); break;
+            player->HandleStatFlatModifier(UNIT_MOD_STAT_SPIRIT, BASE_VALUE, fval, apply);
+            player->UpdateStatBuffMod(STAT_SPIRIT); break;
         case GSTAT_ATTACK_POWER:
             player->HandleStatFlatModifier(UNIT_MOD_ATTACK_POWER,        TOTAL_VALUE, fval, apply); break;
         case GSTAT_RANGED_AP:
@@ -382,16 +437,11 @@ static void ApplyGenericStat(Player* player, uint8 statOp, int32 value, bool app
         }
         case GSTAT_MOVE_SPEED:
         {
-            // value = percent bonus (e.g., 15 → +15% run speed).
-            // WotLK 3.3.5a player base run speed rate is 1.0 (7.0 y/s absolute).
-            // SetSpeed takes the rate; GetSpeed returns absolute (rate * 7.0).
-            constexpr float BASE_RUN = 7.0f;
-            float pct  = static_cast<float>(value) / 100.0f;
-            float cur  = player->GetSpeed(MOVE_RUN);
-            float newRate = apply
-                ? (cur * (1.0f + pct)) / BASE_RUN
-                : (cur / (1.0f + pct)) / BASE_RUN;
-            player->SetSpeed(MOVE_RUN, newRate, true);
+            // value = percent bonus (e.g., 15 -> +15% run speed). Summed into one
+            // hidden passive SPELL_AURA_MOD_SPEED_ALWAYS aura so Unit::UpdateSpeed
+            // keeps it (SetSpeed was overwritten on every mount/aura change).
+            int32 current = GetAffixAuraAmount(player, SPELL_AFFIX_MOVE_SPEED);
+            SetAffixAuraAmount(player, SPELL_AFFIX_MOVE_SPEED, current + (apply ? value : -value));
             break;
         }
         default:
@@ -478,6 +528,18 @@ static bool PlayerKnowsCarrierSpell(Player* player, uint32 carrierSpellId)
             return true;
         spell = sSpellMgr->GetNextSpellInChain(spell);
     }
+
+    // While a spell-swap variant is active the whole base chain is unlearned
+    // (e.g. Arcane Shot -> Arcane Shot: Multi). The variant keeps the base
+    // spell's family flags, so affixes for the base spell still apply and
+    // must stay rollable.
+    if (ItemAffixPlayerData* data = player->CustomData.Get<ItemAffixPlayerData>("ItemAffixData"))
+    {
+        uint32 first = sSpellMgr->GetFirstSpellInChain(carrierSpellId);
+        for (auto const& [base, variant] : data->activeSpellSwaps)
+            if (variant && sSpellMgr->GetFirstSpellInChain(base) == first && player->HasSpell(variant))
+                return true;
+    }
     return false;
 }
 
@@ -498,7 +560,7 @@ void ItemAffixMgr::LoadAffixTemplates()
         "spellmod_op3, spellmod_type3, spellmod_value3, "
         "spellmod_op4, spellmod_type4, spellmod_value4, "
         "affix_type, stat_op, stat_tiers, level_min, level_max, item_category, spec_tree, role_mask, class_mask, "
-        "loot_bucket "
+        "loot_bucket, display_spell, display_label, display_keys "
         "FROM affix_template WHERE weight > 0");
 
     if (!result)
@@ -533,6 +595,26 @@ void ItemAffixMgr::LoadAffixTemplates()
         def.classMask    = f[29].Get<uint32>();
         def.lootBucket   = static_cast<AffixLootBucket>(f[30].Get<uint8>());
         // f[23]=stat_tiers, f[24]=level_min, f[25]=level_max are legacy columns, no longer used.
+        def.displaySpell = f[31].Get<uint32>();
+        def.displayLabel = f[32].Get<std::string>();
+        std::string const keys = f[33].Get<std::string>();
+        for (std::string_view key : Acore::Tokenize(keys, ',', false))
+            def.displayKeys.emplace_back(key);
+        // One phrase key per active effect, or the addon would pair keys with the wrong
+        // values. A mismatch falls back to the English name (see BuildAffixDisplayString).
+        if (def.affixType == AFFIX_TYPE_SPELLMOD && !def.displayKeys.empty())
+        {
+            size_t active = 0;
+            for (AffixEffect const& e : def.effects)
+                if (e.op != 255)
+                    ++active;
+            if (active != def.displayKeys.size())
+            {
+                LOG_ERROR("module", "mod-item-affixes: affix {} has {} display key(s) for {} effect(s), "
+                    "showing its English name instead.", def.id, def.displayKeys.size(), active);
+                def.displayKeys.clear();
+            }
+        }
 
         if (def.affixType == AFFIX_TYPE_SPELLMOD)
         {
@@ -641,7 +723,12 @@ void ItemAffixMgr::LoadAffixTemplates()
     _slotCountBlue         = std::clamp(sConfigMgr->GetOption<uint8>("ItemAffixes.SlotCountBlue",      2), uint8(1), uint8(6));
     _slotCountPurple       = std::clamp(sConfigMgr->GetOption<uint8>("ItemAffixes.SlotCountPurple",    3), uint8(1), uint8(6));
     _slotCountLegendary    = std::clamp(sConfigMgr->GetOption<uint8>("ItemAffixes.SlotCountLegendary", 4), uint8(1), uint8(6));
+    _slotCountHeirloom     = std::clamp(sConfigMgr->GetOption<uint8>("ItemAffixes.SlotCountHeirloom",  3), uint8(1), uint8(6));
     _lootMode              = std::clamp(sConfigMgr->GetOption<uint8>("ItemAffixes.LootMode", 0), uint8(0), uint8(1));
+    _allowPlayerRollMode   = sConfigMgr->GetOption<bool>("ItemAffixes.AllowPlayerRollMode", true);
+    _playerbotsEnable      = sConfigMgr->GetOption<bool>("ItemAffixes.Playerbots.Enable", true);
+    _playerbotsUnownedRoll = sConfigMgr->GetOption<bool>("ItemAffixes.Playerbots.UnownedBotsRoll", true);
+    _playerbotsBotsRollDefault = sConfigMgr->GetOption<bool>("ItemAffixes.Playerbots.BotsRollDefault", true);
     _d3DominantSpecWeight  = sConfigMgr->GetOption<uint32>("ItemAffixes.D3DominantSpecWeight", 0u);
     _d3ExcludeQuestRewards = sConfigMgr->GetOption<bool>("ItemAffixes.D3ExcludeQuestRewards", true);
     _d3OverrideClassAffixMaxPerItem = sConfigMgr->GetOption<bool>("ItemAffixes.D3OverrideClassAffixMaxPerItem", false);
@@ -676,6 +763,8 @@ void ItemAffixMgr::LoadAffixTemplates()
     _imprintRollChance       = sConfigMgr->GetOption<uint32> ("ItemAffixes.ImprintRollChance",       30);
     _critRollEnabled         = sConfigMgr->GetOption<bool>  ("ItemAffixes.EnableCritRolls",          true);
     _critRollChance          = std::clamp(sConfigMgr->GetOption<uint32>("ItemAffixes.CritRollChance", 10u), 0u, 100u);
+    _heirloomStatValuePct    = std::clamp(sConfigMgr->GetOption<uint32>("ItemAffixes.HeirloomStatValuePct", 85u), 1u, 100u) / 100.0f;
+    _heirloomStatsOnly       = sConfigMgr->GetOption<bool>("ItemAffixes.HeirloomStatsOnly", true);
     _optionsCountGreen  = std::clamp(sConfigMgr->GetOption<uint8>("ItemAffixes.OptionsCountGreen",  1), uint8(1), uint8(6));
     _optionsCountBlue   = std::clamp(sConfigMgr->GetOption<uint8>("ItemAffixes.OptionsCountBlue",   2), uint8(1), uint8(6));
     _optionsCountPurple = std::clamp(sConfigMgr->GetOption<uint8>("ItemAffixes.OptionsCountPurple", 3), uint8(1), uint8(6));
@@ -697,7 +786,7 @@ void ItemAffixMgr::LoadTalentAffixDefs()
     QueryResult result = WorldDatabase.Query(
         "SELECT id, name, class_mask, spec_tree, max_rank, spell_family, "
         "family_flags0, family_flags1, family_flags2, carrier_spell, spellmod_op, spellmod_type, value_per_rank, "
-        "COALESCE(item_category, 0) "
+        "COALESCE(item_category, 0), talent_spell_id, qualifier_spell_id, display_label "
         "FROM talent_affix_def");
 
     if (!result)
@@ -725,6 +814,9 @@ void ItemAffixMgr::LoadTalentAffixDefs()
         def.spellmodType    = f[11].Get<uint8>();
         def.valuePerRank    = f[12].Get<int32>();
         def.itemCategory    = f[13].Get<uint8>();
+        def.talentSpellId    = f[14].Get<uint32>();
+        def.qualifierSpellId = f[15].Get<uint32>();
+        def.displayLabel     = f[16].Get<std::string>();
 
         if (!sSpellMgr->GetSpellInfo(def.carrierSpell))
         {
@@ -970,14 +1062,29 @@ void ItemAffixMgr::ApplyTalentAffixes(Player* player, Item* item)
             continue;
         TalentAffixDef const& def = it->second;
 
-        SpellModifier* mod = new SpellModifier(nullptr);
-        mod->op      = static_cast<SpellModOp>(def.spellmodOp);
-        mod->type    = static_cast<SpellModType>(def.spellmodType);
-        mod->spellId = def.carrierSpell;
-        mod->mask    = flag96(def.familyFlags[0], def.familyFlags[1], def.familyFlags[2]);
-        mod->value   = def.valuePerRank * rolledVal;
-        player->AddSpellMod(mod, true);
-        mods.push_back(mod);
+        auto addMod = [&](SpellModOp op)
+        {
+            SpellModifier* mod = new SpellModifier(nullptr);
+            mod->op      = op;
+            mod->type    = static_cast<SpellModType>(def.spellmodType);
+            mod->spellId = def.carrierSpell;
+            mod->mask    = flag96(def.familyFlags[0], def.familyFlags[1], def.familyFlags[2]);
+            mod->value   = def.valuePerRank * rolledVal;
+            player->AddSpellMod(mod, true);
+            mods.push_back(mod);
+        };
+
+        addMod(static_cast<SpellModOp>(def.spellmodOp));
+
+        // Core applies SPELLMOD_DAMAGE only to direct damage/healing and
+        // SPELLMOD_DOT only to periodic ticks (Unit::SpellDamageBonusDone /
+        // SpellHealingBonusDone pick one by damagetype, so no double-dipping).
+        // Real "increases damage/healing of X" talents carry both, so mirror
+        // that here -- otherwise DoT/HoT talent affixes (Improved Rend,
+        // Rupture/Garrote, Serpent Sting, Corruption, Rejuvenation, Renew,
+        // the periodic part of Moonfire, ...) do nothing at all.
+        if (def.spellmodOp == uint8(SPELLMOD_DAMAGE) && def.spellmodType == uint8(SPELLMOD_PCT))
+            addMod(SPELLMOD_DOT);
 
     } while (result->NextRow());
 }
@@ -1057,11 +1164,6 @@ EligibleAffixPools ItemAffixMgr::BuildEligibleAffixPools(uint32 itemQuality, Pla
 
     uint8 playerClass = player->getClass();
     uint8 itemCat   = item ? GetItemCategory(item) : ITEM_CAT_ANY;
-    // Pre-compute item budget for stat affix eligibility (avoid recomputing per affix).
-    float itemBudgetBase = item
-        ? ComputeItemBudget(item->GetTemplate()->ItemLevel) * GetSlotBudgetMod(item->GetTemplate()->InventoryType)
-        : ComputeItemBudget(static_cast<uint32>(player->GetLevel()) * 5) * 0.74f;  // fallback
-    float itemBudget = itemBudgetBase * GetQualityFraction(itemQuality);
 
     for (uint32 id : _pool)
     {
@@ -1084,13 +1186,8 @@ EligibleAffixPools ItemAffixMgr::BuildEligibleAffixPools(uint32 itemQuality, Pla
             if (!ItemMatchesCategory(itemCat, def->itemCategory))
                 continue;
 
-        if (def->affixType == AFFIX_TYPE_STAT
-            && def->statOp != static_cast<uint8>(GSTAT_MOVE_SPEED))
-        {
-            // Skip stat affixes whose budget would compute to zero for this item.
-            if (static_cast<int32>(itemBudget / GetStatCost(def->statOp)) < 1)
-                continue;
-        }
+        // No budget floor for stat affixes: RollBudgetStatValue gives every stat at least
+        // 1 point, so very low item levels still roll (+1) instead of finding nothing.
 
         if (def->roleMask != 0 && preferredRole != 0)
         {
@@ -1330,6 +1427,7 @@ void ItemAffixMgr::PersistAffix(uint64 itemGuid, uint8 slot, uint32 affixId, int
 
 void ItemAffixMgr::ApplyDamageReduction(uint64 guid, int32 value, bool apply)
 {
+    std::unique_lock lock(_statLock);
     auto& tracked = _damageReductionPct[guid];
     tracked = apply ? tracked + value : tracked - value;
     if (tracked <= 0)
@@ -1338,12 +1436,14 @@ void ItemAffixMgr::ApplyDamageReduction(uint64 guid, int32 value, bool apply)
 
 int32 ItemAffixMgr::GetDamageReductionPct(uint64 guid) const
 {
+    std::shared_lock lock(_statLock);
     auto it = _damageReductionPct.find(guid);
     return (it != _damageReductionPct.end()) ? it->second : 0;
 }
 
 void ItemAffixMgr::ApplyPetStatBuff(uint64 ownerGuid, uint8 statOp, int32 value, bool apply)
 {
+    std::unique_lock lock(_statLock);
     auto& buff = _petStatBuffs[ownerGuid];
     int32 delta = apply ? value : -value;
     switch (static_cast<GenericStatOp>(statOp))
@@ -1366,13 +1466,17 @@ void ItemAffixMgr::ApplyPetStatDelta(Creature* pet, GenericStatOp statOp, int32 
     {
         case GSTAT_PET_HEALTH_PCT:
         {
-            uint32 curMax = pet->GetMaxHealth();
-            uint32 newMax = apply ? (curMax * uint32(100 + value) / 100u)
-                                  : (curMax * 100u / uint32(100 + value));
-            if (newMax < 1) newMax = 1;
-            pet->SetMaxHealth(newMax);
-            if (pet->GetHealth() > newMax)
-                pet->SetHealth(newMax);
+            // Absolute total from _petStatBuffs (already updated by ApplyPetStatBuff),
+            // carried by a MOD_INCREASE_HEALTH_PERCENT aura so UpdateMaxHealth keeps it.
+            int32 total = 0;
+            if (Unit* owner = pet->GetOwner())
+            {
+                std::shared_lock lock(_statLock);
+                auto it = _petStatBuffs.find(owner->GetGUID().GetRawValue());
+                if (it != _petStatBuffs.end())
+                    total = it->second.healthPct;
+            }
+            SetAffixAuraAmount(pet, SPELL_AFFIX_PET_HEALTH, total);
             break;
         }
         case GSTAT_PET_ATTACKSPEED_PCT:
@@ -1384,18 +1488,16 @@ void ItemAffixMgr::ApplyPetStatDelta(Creature* pet, GenericStatOp statOp, int32 
 
 void ItemAffixMgr::ApplyBuffsToPet(Creature* pet, Player* owner)
 {
-    auto it = _petStatBuffs.find(owner->GetGUID().GetRawValue());
-    if (it == _petStatBuffs.end()) return;
-    const PetStatBuff& buff = it->second;
-
-    if (buff.healthPct != 0)
+    PetStatBuff buff;
     {
-        uint32 newMax = pet->GetMaxHealth() * uint32(100 + buff.healthPct) / 100u;
-        if (newMax < 1) newMax = 1;
-        pet->SetMaxHealth(newMax);
-        if (pet->GetHealth() > newMax)
-            pet->SetHealth(newMax);
+        std::shared_lock lock(_statLock);
+        auto it = _petStatBuffs.find(owner->GetGUID().GetRawValue());
+        if (it == _petStatBuffs.end()) return;
+        buff = it->second;  // copy; apply outside the lock
     }
+
+    if (buff.healthPct > 0)
+        SetAffixAuraAmount(pet, SPELL_AFFIX_PET_HEALTH, buff.healthPct);
     if (buff.attackSpeedPct != 0)
         pet->ApplyAttackTimePercentMod(BASE_ATTACK, float(buff.attackSpeedPct), true);
     // damagePct and dmgRedPct are applied dynamically via UnitScript hooks
@@ -1403,18 +1505,21 @@ void ItemAffixMgr::ApplyBuffsToPet(Creature* pet, Player* owner)
 
 int32 ItemAffixMgr::GetPetDamagePct(uint64 ownerGuid) const
 {
+    std::shared_lock lock(_statLock);
     auto it = _petStatBuffs.find(ownerGuid);
     return (it != _petStatBuffs.end()) ? it->second.damagePct : 0;
 }
 
 int32 ItemAffixMgr::GetPetDmgRedPct(uint64 ownerGuid) const
 {
+    std::shared_lock lock(_statLock);
     auto it = _petStatBuffs.find(ownerGuid);
     return (it != _petStatBuffs.end()) ? it->second.dmgRedPct : 0;
 }
 
 int32 ItemAffixMgr::GetPetCooldownPct(uint64 ownerGuid) const
 {
+    std::shared_lock lock(_statLock);
     auto it = _petStatBuffs.find(ownerGuid);
     return (it != _petStatBuffs.end()) ? it->second.cooldownPct : 0;
 }
@@ -1462,7 +1567,10 @@ void ItemAffixMgr::InitItemSlots(Player* player, Item* item)
     }
     else
     {
-        if      (proto->Quality >= ITEM_QUALITY_LEGENDARY) numSlots = _slotCountLegendary;
+        // Heirloom is numerically above Legendary in ItemQualities, so it must be checked
+        // first or it would fall into the Legendary bucket below.
+        if      (proto->Quality == ITEM_QUALITY_HEIRLOOM) numSlots = _slotCountHeirloom;
+        else if (proto->Quality >= ITEM_QUALITY_LEGENDARY) numSlots = _slotCountLegendary;
         else if (proto->Quality >= ITEM_QUALITY_EPIC)     numSlots = _slotCountPurple;
         else if (proto->Quality == ITEM_QUALITY_RARE)     numSlots = _slotCountBlue;
         else if (proto->Quality == ITEM_QUALITY_UNCOMMON) numSlots = _slotCountGreen;
@@ -1495,7 +1603,7 @@ void ItemAffixMgr::InitItemSlots(Player* player, Item* item)
     bool skipAutoRollForQuestReward = _d3ExcludeQuestRewards &&
         IsQuestRewardInProgress(player->GetGUID().GetRawValue());
 
-    if (_lootMode == LOOT_MODE_D3 && !skipAutoRollForQuestReward)
+    if (GetEffectiveLootMode(player) == LOOT_MODE_D3 && !skipAutoRollForQuestReward)
     {
         // D3 mode: roll and APPLY every new slot immediately, no picker UI.
         // See docs/D3_LOOT_MODE_PLAN.md for the full design.
@@ -1550,17 +1658,36 @@ void ItemAffixMgr::AutoRollD3Item(Player* player, Item* item, uint8 existingCoun
     if (existingCount >= numSlots)
         return;
 
+    std::vector<uint8> slots;
+    for (uint8 slot = existingCount; slot < numSlots; ++slot)
+        slots.push_back(slot);
+    AutoRollD3Slots(player, item, slots, numSlots, isGem);
+}
+
+// The roll itself, for any set of slots: new ones (AutoRollD3Item) or slots that
+// already exist UNROLLED (RollUnrolledSlots -- bots, or gear a player got
+// while in manual mode). Rows are upserted, so both cases work.
+uint8 ItemAffixMgr::AutoRollD3Slots(Player* player, Item* item, std::vector<uint8> const& slots, uint8 numSlots, bool isGem)
+{
+    if (slots.empty())
+        return 0;
+
+    uint8  rolledCount = 0;
     uint64 itemGuid    = item->GetGUID().GetRawValue();
     uint8  quality     = static_cast<uint8>(item->GetTemplate()->Quality);
     uint8  playerClass = player->getClass();
 
     uint8 prefixCount = isGem ? 0 : static_cast<uint8>((numSlots + 1) / 2);
+    // When on, heirlooms never roll a prefix (class/SpellMod) slot at all -- every slot
+    // falls straight to the generic/suffix pool below, and the Imprint roll and Talent
+    // affix roll (both gated on wantPrefix / this flag) are skipped along with it.
+    bool heirloomStatsOnly = (quality == ITEM_QUALITY_HEIRLOOM) && _heirloomStatsOnly;
 
     int   resolvedSpec   = GetDominantTalentTree(player);
     uint8 roleForRoll     = GetAutoRole(playerClass, resolvedSpec);
     uint8 mainStatForRoll = GetAutoMainStat(playerClass, resolvedSpec);
 
-    float itemBudget = ComputeItemBudget(item->GetTemplate()->ItemLevel)
+    float itemBudget = ComputeItemBudget(GetBudgetItemLevel(item->GetTemplate(), player))
                      * GetSlotBudgetMod(item->GetTemplate()->InventoryType)
                      * GetQualityFraction(quality);
     bool is2H = !isGem && Is2HWeapon(item);
@@ -1578,9 +1705,9 @@ void ItemAffixMgr::AutoRollD3Item(Player* player, Item* item, uint8 existingCoun
     // running the toast addon.
     auto [luaBag, luaSlot] = GetLuaBagSlot(item);
 
-    for (uint8 slot = existingCount; slot < numSlots; ++slot)
+    for (uint8 slot : slots)
     {
-        bool wantPrefix = !isGem && (slot < prefixCount);
+        bool wantPrefix = !isGem && !heirloomStatsOnly && (slot < prefixCount);
 
         // Imprint roll: only ever considered for a prefix slot (same rule as
         // manual mode -- Imprints are a super-version of a class ability, never
@@ -1593,7 +1720,7 @@ void ItemAffixMgr::AutoRollD3Item(Player* player, Item* item, uint8 existingCoun
             {
                 sImprintMgr->ApplyImprintFromRoll(player, item, impDef->id);
                 SendAddonMsg(player, Acore::StringFormat("D3ROLL|{}|{}|~{}",
-                    uint32(luaBag), uint32(luaSlot), impDef->name));
+                    uint32(luaBag), uint32(luaSlot), Acore::StringFormat("#I,{}", impDef->id)));
             }
         }
 
@@ -1619,7 +1746,7 @@ void ItemAffixMgr::AutoRollD3Item(Player* player, Item* item, uint8 existingCoun
             // Truly nothing eligible -- leave UNROLLED so the row still exists
             // and the slot count invariant InitItemSlots checks stays correct.
             CharacterDatabase.DirectExecute(
-                "INSERT INTO item_affix (item_guid, affix_slot, affix_id, rolled_value, roll_state, pending_opts) "
+                "INSERT IGNORE INTO item_affix (item_guid, affix_slot, affix_id, rolled_value, roll_state, pending_opts) "
                 "VALUES ({}, {}, 0, 0, {}, '')",
                 itemGuid, slot, uint8(AFFIX_ROLL_UNROLLED));
             continue;
@@ -1627,7 +1754,9 @@ void ItemAffixMgr::AutoRollD3Item(Player* player, Item* item, uint8 existingCoun
 
         auto const* def = GetAffixDef(id);
         int32 rolledValue = (def && def->affixType == AFFIX_TYPE_STAT)
-            ? RollBudgetStatValue(def->statOp, itemBudget, _budgetMinRoll)
+            ? (quality == ITEM_QUALITY_HEIRLOOM
+                ? ComputeHeirloomStatValue(def->statOp, itemBudget, _heirloomStatValuePct)
+                : RollBudgetStatValue(def->statOp, itemBudget, _budgetMinRoll))
             : 0;
 
         // 2H weapon bonus, same scaling as manual mode's option generation.
@@ -1664,8 +1793,10 @@ void ItemAffixMgr::AutoRollD3Item(Player* player, Item* item, uint8 existingCoun
 
         sPlayerProgressionMgr->GrantAffixXP(player, quality);
 
-        if (_enableTalentAffixes)
+        if (_enableTalentAffixes && !heirloomStatsOnly)
             InitTalentAffix(player, item, -1, slot, /*includeOtherSpecWeighted*/true, _d3DominantSpecWeight + 1);
+
+        ++rolledCount;
     }
 
     // Sync immediately if the item is already equipped (e.g. bought-and-equipped
@@ -1676,6 +1807,293 @@ void ItemAffixMgr::AutoRollD3Item(Player* player, Item* item, uint8 existingCoun
         SyncAffixes(player);
 
     SendItemStatus(player, item);
+    return rolledCount;
+}
+
+// ---------------------------------------------------------------------------
+// Per-player options and Playerbots support.
+//
+// Two groups of players asked for opposite things: some want bots to roll
+// affixes on their gear (Rykaerdoe's .affix botroll and alt-bot auto-roll),
+// some want bots left alone (Kainodyn's ExcludePlayerbots). Both are kept as
+// choices: the server decides whether bots take part at all
+// (ItemAffixes.Playerbots.Enable), and each player decides for the bots they
+// command, from the addon's options panel. The same panel lets each player
+// choose manual picking or auto-roll for their own gear.
+// ---------------------------------------------------------------------------
+
+ItemAffixMgr::PlayerAffixSettings ItemAffixMgr::GetPlayerSettings(uint64 playerGuid) const
+{
+    std::lock_guard<std::mutex> guard(_stateLock);
+    auto it = _playerSettings.find(playerGuid);
+    if (it != _playerSettings.end())
+        return it->second;
+    PlayerAffixSettings defaults;
+    defaults.botsRoll = _playerbotsBotsRollDefault;
+    return defaults;
+}
+
+void ItemAffixMgr::LoadPlayerSettings(Player* player)
+{
+    if (!player || IsBot(player))
+        return;
+
+    PlayerAffixSettings s;
+    s.botsRoll = _playerbotsBotsRollDefault;
+    if (QueryResult r = CharacterDatabase.Query(
+            "SELECT roll_mode, bots_roll FROM character_affix_settings WHERE guid = {}",
+            player->GetGUID().GetCounter()))
+    {
+        Field* f   = r->Fetch();
+        s.rollPref = std::min<uint8>(f[0].Get<uint8>(), ROLL_PREF_AUTO);
+        s.botsRoll = f[1].Get<uint8>() != 0;
+    }
+
+    std::lock_guard<std::mutex> guard(_stateLock);
+    _playerSettings[player->GetGUID().GetRawValue()] = s;
+}
+
+void ItemAffixMgr::ForgetPlayerSettings(uint64 playerGuid)
+{
+    std::lock_guard<std::mutex> guard(_stateLock);
+    _playerSettings.erase(playerGuid);
+}
+
+uint8 ItemAffixMgr::GetEffectiveLootMode(Player* player) const
+{
+    if (!player)
+        return _lootMode;
+
+    // Bots cannot use the roll UI, so they only ever auto-roll; when they may
+    // not roll, slots stay UNROLLED until they may (see RollUnrolledSlots).
+    if (IsBot(player))
+        return BotMayRoll(player) ? LOOT_MODE_D3 : LOOT_MODE_MANUAL;
+
+    if (!_allowPlayerRollMode)
+        return _lootMode;
+
+    switch (GetPlayerSettings(player->GetGUID().GetRawValue()).rollPref)
+    {
+        case ROLL_PREF_MANUAL: return LOOT_MODE_MANUAL;
+        case ROLL_PREF_AUTO:   return LOOT_MODE_D3;
+        default:               return _lootMode;
+    }
+}
+
+void ItemAffixMgr::SendSettings(Player* player)
+{
+    if (!player)
+        return;
+
+    PlayerAffixSettings s = GetPlayerSettings(player->GetGUID().GetRawValue());
+#ifdef MOD_PLAYERBOTS
+    bool botOptionShown = _playerbotsEnable;
+#else
+    bool botOptionShown = false;
+#endif
+
+    SendAddonMsg(player, Acore::StringFormat("SETTINGS|{}|{}|{}|{}|{}",
+        uint32(s.rollPref),
+        uint32(GetEffectiveLootMode(player)),
+        s.botsRoll ? 1 : 0,
+        botOptionShown ? 1 : 0,
+        _allowPlayerRollMode ? 1 : 0));
+}
+
+void ItemAffixMgr::HandleSettingChange(Player* player, std::string const& key, std::string const& value)
+{
+    if (!player || IsBot(player))
+        return;
+
+    auto v = Acore::StringTo<uint8>(value);
+    if (!v)
+        return;
+
+    uint64 guid = player->GetGUID().GetRawValue();
+    PlayerAffixSettings s = GetPlayerSettings(guid);
+    bool botsTurnedOn = false;
+
+    if (key == "rollmode")
+    {
+        if (!_allowPlayerRollMode || *v > ROLL_PREF_AUTO)
+            return;
+        s.rollPref = *v;
+    }
+    else if (key == "botsroll")
+    {
+        if (*v > 1)
+            return;
+        botsTurnedOn = (*v == 1) && !s.botsRoll;
+        s.botsRoll = (*v == 1);
+    }
+    else
+        return;
+
+    {
+        std::lock_guard<std::mutex> guard(_stateLock);
+        _playerSettings[guid] = s;
+    }
+    CharacterDatabase.Execute(
+        "REPLACE INTO character_affix_settings (guid, roll_mode, bots_roll) VALUES ({}, {}, {})",
+        player->GetGUID().GetCounter(), uint32(s.rollPref), s.botsRoll ? 1 : 0);
+
+    // CONFIG carries the effective loot mode the addon's UI keys off.
+    SendConfig(player);
+    SendSettings(player);
+
+    if (botsTurnedOn && _playerbotsEnable)
+    {
+        uint32 items = RollBotsOwnedBy(player);
+        if (items)
+            SendNotice(player, Acore::StringFormat("#E,BOTS_ROLLED,{}", items));
+    }
+}
+
+bool ItemAffixMgr::IsBot(Player* player)
+{
+    return player && player->GetSession() && player->GetSession()->IsHeadless();
+}
+
+bool ItemAffixMgr::IsExcludedBot(Player* player) const
+{
+    return !_playerbotsEnable && IsBot(player);
+}
+
+Player* ItemAffixMgr::GetBotOwner(Player* bot)
+{
+    if (!IsBot(bot))
+        return nullptr;
+
+#ifdef MOD_PLAYERBOTS
+    if (PlayerbotAI* ai = GET_PLAYERBOT_AI(bot))
+        if (Player* master = ai->GetMaster())
+            if (master != bot && !IsBot(master))
+                return master;
+#endif
+
+    // Without a master (or without mod-playerbots): a bot in a real player's
+    // group plays for that player.
+    if (Group* group = bot->GetGroup())
+        if (Player* leader = ObjectAccessor::FindConnectedPlayer(group->GetLeaderGUID()))
+            if (leader != bot && !IsBot(leader))
+                return leader;
+
+    return nullptr;
+}
+
+bool ItemAffixMgr::BotMayRoll(Player* bot) const
+{
+    if (!_playerbotsEnable || !IsBot(bot))
+        return false;
+
+    if (Player* owner = GetBotOwner(bot))
+        return GetPlayerSettings(owner->GetGUID().GetRawValue()).botsRoll;
+
+    return _playerbotsUnownedRoll;
+}
+
+uint8 ItemAffixMgr::RollUnrolledSlots(Player* player, Item* item)
+{
+    if (!player || !item || _pool.empty())
+        return 0;
+
+    ItemTemplate const* proto = item->GetTemplate();
+    if (!proto || proto->Quality < ITEM_QUALITY_UNCOMMON)
+        return 0;
+
+    QueryResult result = CharacterDatabase.Query(
+        "SELECT affix_slot, roll_state FROM item_affix WHERE item_guid = {} ORDER BY affix_slot",
+        item->GetGUID().GetRawValue());
+    if (!result)
+        return 0;  // no affix rows: not affix gear, or slots not created yet
+
+    uint8 numSlots = static_cast<uint8>(result->GetRowCount());
+    std::vector<uint8> unrolled;
+    do
+    {
+        Field* f = result->Fetch();
+        if (f[1].Get<uint8>() == AFFIX_ROLL_UNROLLED)
+            unrolled.push_back(f[0].Get<uint8>());
+    } while (result->NextRow());
+
+    return AutoRollD3Slots(player, item, unrolled, numSlots, proto->Class == ITEM_CLASS_GEM);
+}
+
+uint32 ItemAffixMgr::RollAllUnrolledItems(Player* player)
+{
+    if (!player)
+        return 0;
+
+    uint32 itemsRolled = 0;
+    auto roll = [&](Item* item)
+    {
+        if (item && RollUnrolledSlots(player, item))
+            ++itemsRolled;
+    };
+
+    for (uint8 slot = EQUIPMENT_SLOT_START; slot < EQUIPMENT_SLOT_END; ++slot)
+        roll(player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot));
+    for (uint8 slot = INVENTORY_SLOT_ITEM_START; slot < INVENTORY_SLOT_ITEM_END; ++slot)
+        roll(player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot));
+    for (uint8 bag = INVENTORY_SLOT_BAG_START; bag < INVENTORY_SLOT_BAG_END; ++bag)
+        if (Bag* pBag = player->GetBagByPos(bag))
+            for (uint32 j = 0; j < pBag->GetBagSize(); ++j)
+                roll(player->GetItemByPos(bag, static_cast<uint8>(j)));
+
+    return itemsRolled;
+}
+
+void ItemAffixMgr::QueueBotRoll(ObjectGuid guid)
+{
+    if (!_playerbotsEnable || !guid.IsPlayer())
+        return;
+    std::lock_guard<std::mutex> guard(_stateLock);
+    _botRollQueue.insert(guid.GetRawValue());
+    _botRollQueued.store(true, std::memory_order_release);
+}
+
+void ItemAffixMgr::RollQueuedBot(Player* player)
+{
+    if (!_botRollQueued.load(std::memory_order_acquire) || !player)
+        return;
+
+    {
+        std::lock_guard<std::mutex> guard(_stateLock);
+        if (!_botRollQueue.erase(player->GetGUID().GetRawValue()))
+            return;
+        if (_botRollQueue.empty())
+            _botRollQueued.store(false, std::memory_order_release);
+    }
+
+    if (!IsBot(player) || !player->IsInWorld() || !BotMayRoll(player))
+        return;
+
+    uint32 items = RollAllUnrolledItems(player);
+    if (!items)
+        return;
+    if (Player* owner = GetBotOwner(player))
+        if (owner->IsInWorld() && owner->GetMap() == player->GetMap())
+            SendNotice(owner, Acore::StringFormat("#E,BOT_ROLLED_ITEMS,{},{}", player->GetName(), items));
+}
+
+uint32 ItemAffixMgr::RollBotsOwnedBy(Player* owner)
+{
+    Group* group = owner ? owner->GetGroup() : nullptr;
+    if (!group)
+        return 0;
+
+    uint32 items = 0;
+    for (GroupReference* itr = group->GetFirstMember(); itr != nullptr; itr = itr->next())
+    {
+        Player* member = itr->GetSource();
+        // Same map only: another map's players belong to another map thread.
+        if (!member || member == owner || !member->IsInWorld() || member->GetMap() != owner->GetMap())
+            continue;
+        if (!IsBot(member) || GetBotOwner(member) != owner)
+            continue;
+        items += RollAllUnrolledItems(member);
+    }
+    return items;
 }
 
 // ---------------------------------------------------------------------------
@@ -1698,7 +2116,8 @@ void ItemAffixMgr::Upgrade2HSlots(Player* player, Item* item)
         return;
 
     uint8 expectedSlots = 0;
-    if      (proto->Quality >= ITEM_QUALITY_LEGENDARY) expectedSlots = _slotCountLegendary + _twoHanderBonusSlots;
+    if      (proto->Quality == ITEM_QUALITY_HEIRLOOM)  expectedSlots = _slotCountHeirloom  + _twoHanderBonusSlots;
+    else if (proto->Quality >= ITEM_QUALITY_LEGENDARY) expectedSlots = _slotCountLegendary + _twoHanderBonusSlots;
     else if (proto->Quality >= ITEM_QUALITY_EPIC)      expectedSlots = _slotCountPurple    + _twoHanderBonusSlots;
     else if (proto->Quality == ITEM_QUALITY_RARE)      expectedSlots = _slotCountBlue      + _twoHanderBonusSlots;
     else if (proto->Quality == ITEM_QUALITY_UNCOMMON)  expectedSlots = _slotCountGreen     + _twoHanderBonusSlots;
@@ -1762,6 +2181,83 @@ void ItemAffixMgr::UpgradeAll2HSlots(Player* player)
                 Upgrade2HSlots(player, item);
         }
     }
+}
+
+// ---------------------------------------------------------------------------
+// RescaleHeirloomItem / RescaleAllEquippedHeirlooms — re-derives a heirloom's
+// applied STAT affix magnitudes for the player's *current* level. Heirloom
+// stat values are deterministic (ComputeHeirloomStatValue), not stored-forever
+// like a normal roll, so whenever the player's effective level moves, the
+// persisted rolled_value is stale until one of these runs. SPELLMOD affixes
+// never depend on budget (fixed 150/200/250 sentinels) so they're untouched.
+// Uses DirectExecute for the same reason AutoRollD3Item does: SyncAffixes,
+// called right after, immediately re-reads item_affix via a synchronous Query.
+// ---------------------------------------------------------------------------
+
+void ItemAffixMgr::RescaleHeirloomItem(Player* player, Item* item)
+{
+    if (!player || !item)
+        return;
+
+    ItemTemplate const* proto = item->GetTemplate();
+    if (!proto || proto->Quality != ITEM_QUALITY_HEIRLOOM)
+        return;
+
+    uint64 itemGuid = item->GetGUID().GetRawValue();
+    auto slots = LoadAffixSlots(itemGuid);
+    if (slots.empty())
+        return;
+
+    float itemBudget = ComputeItemBudget(GetBudgetItemLevel(proto, player))
+                      * GetSlotBudgetMod(proto->InventoryType)
+                      * GetQualityFraction(proto->Quality);
+    bool is2H = Is2HWeapon(item);
+
+    bool changed = false;
+    for (uint8 slotIdx = 0; slotIdx < static_cast<uint8>(slots.size()); ++slotIdx)
+    {
+        AffixSlotInfo const& slot = slots[slotIdx];
+        if (slot.rollState != AFFIX_ROLL_APPLIED || slot.affixId == 0)
+            continue;
+
+        auto const* def = GetAffixDef(slot.affixId);
+        if (!def || def->affixType != AFFIX_TYPE_STAT)
+            continue;
+
+        // Same multiplier order as the initial roll (AutoRollD3Item etc.): base value
+        // first, then the 2H bonus, then the crit bonus on top of that.
+        int32 newVal = ComputeHeirloomStatValue(def->statOp, itemBudget, _heirloomStatValuePct);
+        if (is2H)
+            newVal = (newVal * 3 + 1) / 2;
+        if (slot.isCrit)
+            newVal = (newVal * 3 + 1) / 2;
+
+        if (newVal != slot.rolledValue)
+        {
+            CharacterDatabase.DirectExecute(
+                "UPDATE item_affix SET rolled_value = {} WHERE item_guid = {} AND affix_slot = {}",
+                newVal, itemGuid, slotIdx);
+            changed = true;
+        }
+    }
+
+    if (changed)
+        SendItemStatus(player, item);
+}
+
+void ItemAffixMgr::RescaleAllEquippedHeirlooms(Player* player)
+{
+    if (!player)
+        return;
+
+    for (uint8 slot = EQUIPMENT_SLOT_START; slot < EQUIPMENT_SLOT_END; ++slot)
+    {
+        Item* item = player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot);
+        if (item)
+            RescaleHeirloomItem(player, item);
+    }
+
+    SyncAffixes(player);
 }
 
 // ---------------------------------------------------------------------------
@@ -2037,6 +2533,70 @@ void ItemAffixMgr::SyncAffixes(Player* player, ObjectGuid excludeGuid)
 }
 
 // ---------------------------------------------------------------------------
+// ResyncEquipment / CheckEquipmentConsistency
+// ---------------------------------------------------------------------------
+
+void ItemAffixMgr::ResyncEquipment(Player* player)
+{
+    if (!player)
+        return;
+    SyncAffixes(player);
+    sImprintMgr->SyncImprints(player);
+    sPlayerProgressionMgr->RecomputeSpellPowerBonus(player);
+}
+
+void ItemAffixMgr::CheckEquipmentConsistency(Player* player, uint32 diff)
+{
+    if (!player)
+        return;
+    ItemAffixPlayerData* data = player->CustomData.Get<ItemAffixPlayerData>("ItemAffixData");
+    if (!data)
+        return;  // nothing has ever been applied for this player
+    if (data->equipCheckTimer > diff)
+    {
+        data->equipCheckTimer -= diff;
+        return;
+    }
+    data->equipCheckTimer = 1000;
+
+    std::unordered_set<uint64> equipped;
+    for (uint8 slot = EQUIPMENT_SLOT_START; slot < EQUIPMENT_SLOT_END; ++slot)
+        if (Item* item = player->GetItemByPos(INVENTORY_SLOT_BAG_0, slot))
+            equipped.insert(item->GetGUID().GetRawValue());
+
+    auto stale = [&equipped](auto const& tracked)
+    {
+        for (auto const& entry : tracked)
+            if (!equipped.count(entry.first))
+                return true;
+        return false;
+    };
+
+    auto anyStale = [&]()
+    {
+        return stale(data->activeMods) || stale(data->activeStatMods) || stale(data->activeTalentMods)
+            || stale(data->activeGemStatMods) || stale(data->activeImprints) || stale(data->activeImprintMods);
+    };
+
+    if (anyStale())
+    {
+        LOG_DEBUG("module", "mod-item-affixes: {} unequipped an affix item outside SwapItem, resyncing",
+            player->GetName());
+        ResyncEquipment(player);
+
+        // A resync rebuilds every map above from the equipped items, so this should never
+        // still be stale. If it is, back off instead of a full resync (with DB queries)
+        // every second for this player.
+        if (anyStale())
+        {
+            LOG_ERROR("module", "mod-item-affixes: {} still has affix state for unequipped items after a resync; "
+                "next consistency check in 60 s", player->GetName());
+            data->equipCheckTimer = 60000;
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
 // RemoveAllActiveMods
 // ---------------------------------------------------------------------------
 
@@ -2179,19 +2739,24 @@ void ItemAffixMgr::CollectAndApplySpellSwaps(Player* player, ObjectGuid excludeG
         // Already correct — track it and move on with no spell changes.
         if (player->HasSpell(targetSpell))
         {
+            // A base rank can reappear while the variant is active (trained at a
+            // trainer, or left over from older module versions) -- drop it again.
+            AffixSpellRank::RemoveChain(player, baseSpell);
             newActiveSwaps[baseSpell] = targetSpell;
             continue;
         }
 
         // Find what the player currently has for this base spell so we know what to remove.
-        // Priority: session tracking → base spell → full variant scan (handles persisted variants
-        // on login when activeSpellSwaps is freshly empty).
+        // Priority: session tracking → any known rank of the base chain → full variant scan
+        // (handles persisted variants on login when activeSpellSwaps is freshly empty).
+        // baseSpell is the max-rank carrier (e.g. Arcane Shot R11); a leveling player only
+        // knows a lower rank, so the whole chain has to be checked, not just baseSpell.
         uint32 currentSpell = 0;
         auto activeIt = data->activeSpellSwaps.find(baseSpell);
         if (activeIt != data->activeSpellSwaps.end() && player->HasSpell(activeIt->second))
             currentSpell = activeIt->second;
-        else if (player->HasSpell(baseSpell))
-            currentSpell = baseSpell;
+        else if (uint32 knownRank = AffixSpellRank::HighestKnown(player, baseSpell))
+            currentSpell = knownRank;
         else
         {
             for (auto const& [variant, vBase] : variantToBase)
@@ -2204,8 +2769,11 @@ void ItemAffixMgr::CollectAndApplySpellSwaps(Player* player, ObjectGuid excludeG
             }
         }
 
-        if (currentSpell)
+        // Remove the previous variant (if any) and every known rank of the base chain,
+        // so the player can't alternate between the variant and a lower base rank.
+        if (currentSpell && variantToBase.count(currentSpell))
             player->removeSpell(currentSpell, SPEC_MASK_ALL, false);
+        AffixSpellRank::RemoveChain(player, baseSpell);
 
         player->learnSpell(targetSpell);
         newActiveSwaps[baseSpell] = targetSpell;
@@ -2223,12 +2791,54 @@ void ItemAffixMgr::CollectAndApplySpellSwaps(Player* player, ObjectGuid excludeG
             continue;  // Phase 2 owns this base spell slot
 
         player->removeSpell(variant, SPEC_MASK_ALL, false);
-        if (!player->HasSpell(base))
-            player->learnSpell(base);
-        SendAddonMsg(player, Acore::StringFormat("SWAP|{}|{}", variant, base));
+        uint32 restored = RestoreBaseRank(player, base);
+        SendAddonMsg(player, Acore::StringFormat("SWAP|{}|{}", variant, restored ? restored : base));
     }
 
+    // Repair base chains that have no active swap: older versions restored the
+    // max-rank carrier (e.g. Arcane Shot R11) on unequip, giving leveling players
+    // a rank far above their level. Only touches swap base chains.
+    std::unordered_set<uint32> baseChains;
+    for (auto const& [variant, base] : variantToBase)
+        baseChains.insert(base);
+    for (uint32 base : baseChains)
+        if (newActiveSwaps.find(base) == newActiveSwaps.end())
+            RemoveRanksAboveLevel(player, base);
+
     data->activeSpellSwaps = std::move(newActiveSwaps);
+}
+
+// ---------------------------------------------------------------------------
+// Spell-swap rank helpers
+// ---------------------------------------------------------------------------
+
+// Gives back the base spell after a swap variant is removed: the highest rank
+// that fits the player's level, not the max-rank carrier baseSpell itself.
+uint32 ItemAffixMgr::RestoreBaseRank(Player* player, uint32 baseSpell)
+{
+    if (uint32 known = AffixSpellRank::HighestKnown(player, baseSpell))
+        return known;
+    uint32 rank = AffixSpellRank::HighestForLevel(baseSpell, player->GetLevel());
+    if (rank)
+        player->learnSpell(rank);
+    return rank;
+}
+
+void ItemAffixMgr::RemoveRanksAboveLevel(Player* player, uint32 baseSpell)
+{
+    for (uint32 id = sSpellMgr->GetFirstSpellInChain(baseSpell); id; id = sSpellMgr->GetNextSpellInChain(id))
+    {
+        SpellInfo const* info = sSpellMgr->GetSpellInfo(id);
+        if (!info || info->SpellLevel <= player->GetLevel())
+            continue;
+        if (!player->HasSpell(id))
+            continue;
+        // removeSpell also removes every higher rank.
+        player->removeSpell(id, SPEC_MASK_ALL, false);
+        uint32 restored = RestoreBaseRank(player, baseSpell);
+        SendAddonMsg(player, Acore::StringFormat("SWAP|{}|{}", id, restored ? restored : baseSpell));
+        return;
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -2247,8 +2857,8 @@ void ItemAffixMgr::RemoveSpellSwaps(Player* player, ItemAffixPlayerData* data)
         if (player->HasSpell(variantSpell))
         {
             player->removeSpell(variantSpell, SPEC_MASK_ALL, false);
-            player->learnSpell(baseSpell);
-            SendAddonMsg(player, Acore::StringFormat("SWAP|{}|{}", variantSpell, baseSpell));
+            uint32 restored = RestoreBaseRank(player, baseSpell);
+            SendAddonMsg(player, Acore::StringFormat("SWAP|{}|{}", variantSpell, restored ? restored : baseSpell));
         }
     }
     data->activeSpellSwaps.clear();
@@ -2272,13 +2882,13 @@ void ItemAffixMgr::ForceReapplySpellSwaps(Player* player)
             continue;
         for (auto const& [solo, combo] : def.chainSwapSpells)
         {
-            if (solo  && player->HasSpell(solo))  { player->removeSpell(solo,  SPEC_MASK_ALL, false); }
-            if (combo && player->HasSpell(combo))  { player->removeSpell(combo, SPEC_MASK_ALL, false); }
+            if (solo  && player->HasSpell(solo))  { player->removeSpell(solo,  SPEC_MASK_ALL, false); RestoreBaseRank(player, def.carrierSpellId); }
+            if (combo && player->HasSpell(combo)) { player->removeSpell(combo, SPEC_MASK_ALL, false); RestoreBaseRank(player, def.carrierSpellId); }
         }
         uint32 solo  = static_cast<uint32>(def.effects[0].value);
         uint32 combo = static_cast<uint32>(def.effects[1].value);
-        if (solo  && player->HasSpell(solo))  { player->removeSpell(solo,  SPEC_MASK_ALL, false); if (!player->HasSpell(def.carrierSpellId)) player->learnSpell(def.carrierSpellId); }
-        if (combo && player->HasSpell(combo)) { player->removeSpell(combo, SPEC_MASK_ALL, false); if (!player->HasSpell(def.carrierSpellId)) player->learnSpell(def.carrierSpellId); }
+        if (solo  && player->HasSpell(solo))  { player->removeSpell(solo,  SPEC_MASK_ALL, false); RestoreBaseRank(player, def.carrierSpellId); }
+        if (combo && player->HasSpell(combo)) { player->removeSpell(combo, SPEC_MASK_ALL, false); RestoreBaseRank(player, def.carrierSpellId); }
     }
 
     ItemAffixPlayerData* data = player->CustomData.Get<ItemAffixPlayerData>("ItemAffixData");
@@ -2325,12 +2935,18 @@ void ItemAffixMgr::SendConfig(Player* player)
     bool showType = _enableClassSkillAffixes && _enableClassSkillAffixSelection;
     bool showSpec = showType || (_enableTalentAffixes && _enableTalentAffixSelection);
 
-    SendAddonMsg(player, Acore::StringFormat("CONFIG|{}|{}|{}|{}|{}",
+    SendAddonMsg(player, Acore::StringFormat("CONFIG|{}|{}|{}|{}|{}|{}",
         showType     ? 1 : 0,
         showSpec     ? 1 : 0,
         showRole     ? 1 : 0,
         showMainStat ? 1 : 0,
-        uint32(_lootMode)));
+        uint32(GetEffectiveLootMode(player)),
+        AFFIX_TEXT_PROTOCOL));
+}
+
+void ItemAffixMgr::SendNotice(Player* player, std::string const& token)
+{
+    SendAddonMsg(player, "MSG|" + token);
 }
 
 // ---------------------------------------------------------------------------
@@ -2360,37 +2976,72 @@ static std::string ScaleNameNumerics(std::string const& name, float factor)
     return result;
 }
 
+// Affix text goes to the addon as a language-neutral token (AFFIX_TEXT_PROTOCOL 2) that
+// addon/ItemAffixes/AffixText.lua renders in the player's language:
+//   stat affix      #S,<statOp>,<value>
+//   spell affix     #M,<spellId|@LABEL>,<scalePct>,<KEY>,<value>[,<KEY>,<value>...]
+// scalePct is 150 for 2H/crit rolls and 225 for 2H crits, the same factors the
+// effects themselves get in ApplyAffixes. An affix without display data (not yet
+// migrated, see tools/check_display_keys.py) is sent as its English name, which the
+// addon shows unchanged.
 std::string ItemAffixMgr::BuildAffixDisplayString(AffixDefinition const* def, int32 rolledValue)
 {
     if (!def)
         return "";
 
     if (def->affixType == AFFIX_TYPE_STAT)
-    {
-        if (static_cast<GenericStatOp>(def->statOp) == GSTAT_MOVE_SPEED)
-            return Acore::StringFormat("+{}% Move Speed", rolledValue);
-        if (static_cast<GenericStatOp>(def->statOp) == GSTAT_DAMAGE_REDUCTION_PCT)
-            return Acore::StringFormat("-{}% Damage Taken", rolledValue);
-        if (static_cast<GenericStatOp>(def->statOp) == GSTAT_PET_COOLDOWN_PCT)
-            return Acore::StringFormat("-{}% Pet Cooldowns", rolledValue);
-        if (static_cast<GenericStatOp>(def->statOp) == GSTAT_PET_HEALTH_PCT)
-            return Acore::StringFormat("+{}% Pet Health", rolledValue);
-        if (static_cast<GenericStatOp>(def->statOp) == GSTAT_PET_DAMAGE_PCT)
-            return Acore::StringFormat("+{}% Pet Damage", rolledValue);
-        if (static_cast<GenericStatOp>(def->statOp) == GSTAT_PET_DMGRED_PCT)
-            return Acore::StringFormat("-{}% Pet Dmg Taken", rolledValue);
-        if (static_cast<GenericStatOp>(def->statOp) == GSTAT_PET_ATTACKSPEED_PCT)
-            return Acore::StringFormat("+{}% Pet Atk Speed", rolledValue);
+        return Acore::StringFormat("#S,{},{}", uint32(def->statOp), rolledValue);
 
-        return Acore::StringFormat("+{} {}", rolledValue, GetStatName(def->statOp));
+    uint32 scalePct = 100;
+    if (rolledValue == 150 || rolledValue == 200)
+        scalePct = 150;
+    else if (rolledValue == 250)
+        scalePct = 225;
+
+    if (def->displayKeys.empty())
+    {
+        // Legacy path: scale the numbers embedded in the English name.
+        if (scalePct == 150)
+            return ScaleNameNumerics(def->name, 1.5f);
+        if (scalePct == 225)
+            return ScaleNameNumerics(def->name, 2.25f);
+        return def->name;
     }
 
-    // Spellmod affix: name is human-readable; scale numeric values for 2H/crit boost.
-    if (rolledValue == 150 || rolledValue == 200)
-        return ScaleNameNumerics(def->name, 1.5f);
-    if (rolledValue == 250)
-        return ScaleNameNumerics(def->name, 2.25f);
-    return def->name;
+    std::string token = def->displayLabel.empty()
+        ? Acore::StringFormat("#M,{},{}", def->displaySpell ? def->displaySpell : def->carrierSpellId, scalePct)
+        : Acore::StringFormat("#M,@{},{}", def->displayLabel, scalePct);
+
+    // Spell-swap keys describe the swap as a whole (their effect values are spell ids).
+    bool const valued = def->affixType == AFFIX_TYPE_SPELLMOD;
+    size_t effect = 0;
+    for (std::string const& key : def->displayKeys)
+    {
+        int32 value = 0;
+        if (valued)
+        {
+            while (effect < 4 && def->effects[effect].op == 255)
+                ++effect;
+            value = effect < 4 ? def->effects[effect++].value : 0;
+        }
+        if (key != "-")
+            token += Acore::StringFormat(",{},{}", key, value);
+    }
+    return token;
+}
+
+// Talent affix: #T,<ranks>,<talentSpellId>[,<qualifierSpellId>] or #T,<ranks>,@LABEL;
+// the addon names the talent through GetSpellInfo, so it is already in the client's
+// language. A talent without display data is sent the old way, "+N to Name".
+std::string ItemAffixMgr::BuildTalentDisplayString(TalentAffixDef const& def, int32 ranks) const
+{
+    if (!def.displayLabel.empty())
+        return Acore::StringFormat("#T,{},@{}", ranks, def.displayLabel);
+    if (def.talentSpellId)
+        return def.qualifierSpellId
+            ? Acore::StringFormat("#T,{},{},{}", ranks, def.talentSpellId, def.qualifierSpellId)
+            : Acore::StringFormat("#T,{},{}", ranks, def.talentSpellId);
+    return Acore::StringFormat("+{} to {}", ranks, def.name);
 }
 
 // ---------------------------------------------------------------------------
@@ -2413,7 +3064,7 @@ void ItemAffixMgr::SendRollOptions(Player* player, Item* item, uint8 affixSlot,
             // ~ prefix tells the addon this option is an Imprint, not a normal affix.
             ImprintDef const* impDef = sImprintMgr->GetDef(opt.GetImprintId());
             msg += "~";
-            msg += impDef ? impDef->name : "Imprint";
+            msg += impDef ? Acore::StringFormat("#I,{}", impDef->id) : "Imprint";
         }
         else
         {
@@ -2482,7 +3133,7 @@ void ItemAffixMgr::SendItemStatus(Player* player, Item* item, std::string const&
     // shows the imprint even when the regular affix system hasn't assigned any slots.
     if (slots.empty())
     {
-        bool hasImprint = sImprintMgr->GetInstance(rawGuid) != nullptr;
+        bool hasImprint = sImprintMgr->GetInstance(rawGuid).has_value();
         bool hasTalent  = CharacterDatabase.Query(
             "SELECT 1 FROM item_talent_affix WHERE item_guid = {} LIMIT 1", rawGuid) != nullptr;
         if (!hasImprint && !hasTalent && extraTalentLine.empty())
@@ -2550,7 +3201,7 @@ void ItemAffixMgr::SendItemStatus(Player* player, Item* item, std::string const&
             int32  rolledVal  = f[1].Get<int32>();
             auto it = _talentDefs.find(affixId);
             if (it != _talentDefs.end())
-                msg += Acore::StringFormat("|ta:+{} to {}", rolledVal, it->second.name);
+                msg += "|ta:" + BuildTalentDisplayString(it->second, rolledVal);
         } while (talentResult->NextRow());
     }
     else if (!extraTalentLine.empty())
@@ -2583,11 +3234,11 @@ void ItemAffixMgr::SendItemStatus(Player* player, Item* item, std::string const&
     }
 
     // Append Imprint line if the item carries one.
-    ImprintInstance const* impInst = sImprintMgr->GetInstance(item->GetGUID().GetRawValue());
+    std::optional<ImprintInstance> const impInst = sImprintMgr->GetInstance(item->GetGUID().GetRawValue());
     if (impInst)
     {
         ImprintDef const* impDef = sImprintMgr->GetDef(impInst->imprintId);
-        std::string impName = impDef ? impDef->name : "Unknown Imprint";
+        std::string impName = impDef ? Acore::StringFormat("#I,{}", impDef->id) : "Unknown Imprint";
         msg += Acore::StringFormat("|imprint:{}:{}", impName, impInst->extractionsLeft);
     }
 
@@ -2665,6 +3316,10 @@ void ItemAffixMgr::HandleRollRequest(Player* player, Item* item, uint8 affixSlot
             // type=2 (Class Skills Only) is only respected when the selection UI is enabled.
             if (type == 2 && _enableClassSkillAffixSelection) { classOnly = true; genericsOnly = false; }
         }
+
+        // Overrides the player's type preference -- heirlooms never offer class affixes
+        // when HeirloomStatsOnly is on, even if "Class Skills Only" was requested.
+        if (quality == ITEM_QUALITY_HEIRLOOM && _heirloomStatsOnly) { genericsOnly = true; classOnly = false; }
     }
 
     int8  specForRoll    = (!isGem && spec >= 0) ? spec : -1;
@@ -2677,11 +3332,16 @@ void ItemAffixMgr::HandleRollRequest(Player* player, Item* item, uint8 affixSlot
     // Bad-luck streak protection: persistent counter of consecutive non-class options shown
     // across all rolls and rerolls for this item. Resets to 0 when a class option is generated.
     uint64 itemGuidForStreak = item->GetGUID().GetRawValue();
-    uint32& optionStreak = _optionStreak[itemGuidForStreak];
+    struct StreakWriteBack
+    {
+        ItemAffixMgr* mgr; uint64 guid; uint32 value;
+        ~StreakWriteBack() { mgr->StoreOptionStreak(guid, value); }
+    } streakWb{ this, itemGuidForStreak, LoadOptionStreak(itemGuidForStreak) };
+    uint32& optionStreak = streakWb.value;
 
     // Roll distinct affix IDs, pre-rolling the stat value for each so the
     // player sees exactly what they will get before they choose.
-    float itemBudget = ComputeItemBudget(item->GetTemplate()->ItemLevel)
+    float itemBudget = ComputeItemBudget(GetBudgetItemLevel(item->GetTemplate(), player))
                      * GetSlotBudgetMod(item->GetTemplate()->InventoryType)
                      * GetQualityFraction(quality);
     std::vector<PendingOpt> opts;
@@ -2701,7 +3361,9 @@ void ItemAffixMgr::HandleRollRequest(Player* player, Item* item, uint8 affixSlot
         int32 val = 0;
         auto const* newDef = GetAffixDef(id);
         if (newDef && newDef->affixType == AFFIX_TYPE_STAT)
-            val = RollBudgetStatValue(newDef->statOp, itemBudget, _budgetMinRoll);
+            val = (quality == ITEM_QUALITY_HEIRLOOM)
+                ? ComputeHeirloomStatValue(newDef->statOp, itemBudget, _heirloomStatValuePct)
+                : RollBudgetStatValue(newDef->statOp, itemBudget, _budgetMinRoll);
 
         bool dup = false;
         for (PendingOpt const& ex : opts)
@@ -2802,8 +3464,8 @@ void ItemAffixMgr::HandleRollRequest(Player* player, Item* item, uint8 affixSlot
         // nothing shown. Slot stays UNROLLED; the player can just try again.
         auto [luaBag, luaSlot] = GetLuaBagSlot(item);
         std::string reason = classOnly
-            ? "Class Skills isn't available for this item right now."
-            : "No eligible affix options right now — try again.";
+            ? "#E,CLASS_SKILLS_UNAVAILABLE"
+            : "#E,NO_ELIGIBLE_OPTIONS";
         SendAddonMsg(player, Acore::StringFormat("ERR|{}|{}|{}", luaBag, luaSlot, reason));
         return;
     }
@@ -2900,7 +3562,9 @@ void ItemAffixMgr::HandlePickOption(Player* player, Item* item, uint8 affixSlot,
     // Talent affix for this slot is committed now that the player has made their choice.
     // Must happen before SyncAffixes so the talent row is in the DB when sync reads it.
     // Use the spec the player selected in the addon UI; falls back to dominant tree if -1.
-    if (_enableTalentAffixes)
+    ItemTemplate const* protoForTalent = item->GetTemplate();
+    bool heirloomStatsOnly = protoForTalent && protoForTalent->Quality == ITEM_QUALITY_HEIRLOOM && _heirloomStatsOnly;
+    if (_enableTalentAffixes && !heirloomStatsOnly)
         InitTalentAffix(player, item, slotInfo.pendingSpec, affixSlot);
 
     // Sync immediately if the item is currently equipped
@@ -2968,7 +3632,7 @@ void ItemAffixMgr::HandleRerollRequest(Player* player, Item* item, int8 spec,
             return;
 
         uint32 quality    = proto->Quality;
-        float  itemBudget = ComputeItemBudget(proto->ItemLevel)
+        float  itemBudget = ComputeItemBudget(GetBudgetItemLevel(proto, player))
                           * GetSlotBudgetMod(proto->InventoryType)
                           * GetQualityFraction(quality);
 
@@ -2984,6 +3648,9 @@ void ItemAffixMgr::HandleRerollRequest(Player* player, Item* item, int8 spec,
             if (type == 1) { genericsOnly = true; }
             if (type == 2 && _enableClassSkillAffixSelection) { classOnly = true; genericsOnly = false; }
         }
+        // Overrides the player's type preference -- heirlooms never offer class affixes
+        // when HeirloomStatsOnly is on, even if "Class Skills Only" was requested.
+        if (quality == ITEM_QUALITY_HEIRLOOM && _heirloomStatsOnly) { genericsOnly = true; classOnly = false; }
         int   resolvedSpec2   = (spec >= 0) ? spec : GetDominantTalentTree(player);
         uint8 playerClass2    = player->getClass();
         // 255 = sentinel meaning the addon had no selector shown; always auto-detect in that case.
@@ -2998,7 +3665,12 @@ void ItemAffixMgr::HandleRerollRequest(Player* player, Item* item, int8 spec,
                 chosen.push_back(finalOpts[j]);
 
         // Bad-luck streak protection: same persistent counter as the initial roll.
-        uint32& optionStreak = _optionStreak[itemGuid];
+        struct StreakWriteBack
+        {
+            ItemAffixMgr* mgr; uint64 guid; uint32 value;
+            ~StreakWriteBack() { mgr->StoreOptionStreak(guid, value); }
+        } streakWb{ this, itemGuid, LoadOptionStreak(itemGuid) };
+        uint32& optionStreak = streakWb.value;
 
         // Phase 2: roll new options for each unlocked slot.
         // keptOriginal[j]=true means roll failed — keep the original value.
@@ -3031,7 +3703,9 @@ void ItemAffixMgr::HandleRerollRequest(Player* player, Item* item, int8 spec,
                 auto const* def = GetAffixDef(id);
                 int32 val = 0;
                 if (def && def->affixType == AFFIX_TYPE_STAT)
-                    val = RollBudgetStatValue(def->statOp, itemBudget, _budgetMinRoll);
+                    val = (quality == ITEM_QUALITY_HEIRLOOM)
+                        ? ComputeHeirloomStatValue(def->statOp, itemBudget, _heirloomStatValuePct)
+                        : RollBudgetStatValue(def->statOp, itemBudget, _budgetMinRoll);
 
                 newOpt = {id, val, false};
 
@@ -3319,7 +3993,11 @@ ReforgeRollResult ItemAffixMgr::RollReforgeOptions(Player* player, Item* item, u
     // this works uniformly for Manual-mode items (no inherent prefix/suffix
     // slot identity) and D3-mode items (slot position implies bucket, but
     // reading it off the current affix gives the same answer either way).
-    bool wantPrefix = (currentDef->affixType != AFFIX_TYPE_STAT);
+    // heirloomStatsOnly overrides this to false even if the slot already holds a
+    // class affix from before HeirloomStatsOnly was enabled -- Reforging it is
+    // then the way to self-heal it back to a stat affix.
+    bool heirloomStatsOnly = (quality == ITEM_QUALITY_HEIRLOOM) && _heirloomStatsOnly;
+    bool wantPrefix = !heirloomStatsOnly && (currentDef->affixType != AFFIX_TYPE_STAT);
 
     uint8 numOpts;
     if      (quality >= ITEM_QUALITY_LEGENDARY) numOpts = _optionsCountLegendary;
@@ -3333,7 +4011,7 @@ ReforgeRollResult ItemAffixMgr::RollReforgeOptions(Player* player, Item* item, u
     int   resolvedSpec = GetDominantTalentTree(player);
     uint8 roleForRoll     = GetAutoRole(playerClass, resolvedSpec);
     uint8 mainStatForRoll = GetAutoMainStat(playerClass, resolvedSpec);
-    float itemBudget = ComputeItemBudget(proto->ItemLevel) * GetSlotBudgetMod(proto->InventoryType)
+    float itemBudget = ComputeItemBudget(GetBudgetItemLevel(proto, player)) * GetSlotBudgetMod(proto->InventoryType)
                      * GetQualityFraction(quality);
     bool is2H = Is2HWeapon(item);
 
@@ -3356,7 +4034,9 @@ ReforgeRollResult ItemAffixMgr::RollReforgeOptions(Player* player, Item* item, u
 
         auto const* def = GetAffixDef(id);
         int32 val = (def && def->affixType == AFFIX_TYPE_STAT)
-            ? RollBudgetStatValue(def->statOp, itemBudget, _budgetMinRoll)
+            ? (quality == ITEM_QUALITY_HEIRLOOM
+                ? ComputeHeirloomStatValue(def->statOp, itemBudget, _heirloomStatValuePct)
+                : RollBudgetStatValue(def->statOp, itemBudget, _budgetMinRoll))
             : 0;
         if (is2H && def)
         {
@@ -3439,21 +4119,45 @@ ReforgePickResult ItemAffixMgr::CommitReforgePick(Player* player, Item* item, ui
 }
 
 // ---------------------------------------------------------------------------
+// Bad-luck streak storage (copied in/out under _stateLock; never hold a
+// reference into the map across a roll, another map thread may rehash it)
+// ---------------------------------------------------------------------------
+
+uint32 ItemAffixMgr::LoadOptionStreak(uint64 itemGuid) const
+{
+    std::lock_guard lock(_stateLock);
+    auto it = _optionStreak.find(itemGuid);
+    return it != _optionStreak.end() ? it->second : 0;
+}
+
+void ItemAffixMgr::StoreOptionStreak(uint64 itemGuid, uint32 value)
+{
+    std::lock_guard lock(_stateLock);
+    if (value)
+        _optionStreak[itemGuid] = value;
+    else
+        _optionStreak.erase(itemGuid);
+}
+
+// ---------------------------------------------------------------------------
 // Pending-reroll flag helpers
 // ---------------------------------------------------------------------------
 
 void ItemAffixMgr::SetPendingReroll(uint64 playerGuid)
 {
+    std::lock_guard lock(_stateLock);
     _pendingReroll.insert(playerGuid);
 }
 
 bool ItemAffixMgr::IsPendingReroll(uint64 playerGuid) const
 {
+    std::lock_guard lock(_stateLock);
     return _pendingReroll.count(playerGuid) != 0;
 }
 
 void ItemAffixMgr::ClearPendingReroll(uint64 playerGuid)
 {
+    std::lock_guard lock(_stateLock);
     _pendingReroll.erase(playerGuid);
 }
 
@@ -3464,6 +4168,7 @@ void ItemAffixMgr::ClearPendingReroll(uint64 playerGuid)
 
 void ItemAffixMgr::SetQuestRewardInProgress(uint64 playerGuid, bool inProgress)
 {
+    std::lock_guard lock(_stateLock);
     if (inProgress)
         _questRewardInProgress.insert(playerGuid);
     else
@@ -3472,6 +4177,7 @@ void ItemAffixMgr::SetQuestRewardInProgress(uint64 playerGuid, bool inProgress)
 
 bool ItemAffixMgr::IsQuestRewardInProgress(uint64 playerGuid) const
 {
+    std::lock_guard lock(_stateLock);
     return _questRewardInProgress.count(playerGuid) != 0;
 }
 
@@ -3521,15 +4227,15 @@ void ItemAffixMgr::AppendAffixPayload(std::string& msg, uint64 rawGuid,
             int32  rv      = f[1].Get<int32>();
             auto it = _talentDefs.find(affixId);
             if (it != _talentDefs.end())
-                msg += Acore::StringFormat("|ta:+{} to {}", rv, it->second.name);
+                msg += "|ta:" + BuildTalentDisplayString(it->second, rv);
         } while (talentResult->NextRow());
     }
 
-    ImprintInstance const* impInst = sImprintMgr->GetInstance(rawGuid);
+    std::optional<ImprintInstance> const impInst = sImprintMgr->GetInstance(rawGuid);
     if (impInst)
     {
         ImprintDef const* impDef = sImprintMgr->GetDef(impInst->imprintId);
-        std::string impName = impDef ? impDef->name : "Unknown Imprint";
+        std::string impName = impDef ? Acore::StringFormat("#I,{}", impDef->id) : "Unknown Imprint";
         msg += Acore::StringFormat("|imprint:{}:{}", impName, impInst->extractionsLeft);
     }
 }
@@ -3558,6 +4264,19 @@ void ItemAffixMgr::HandleAddonMessage(Player* player, std::string const& payload
     if (cmd == "CONFIG")
     {
         SendConfig(player);
+        return;
+    }
+
+    if (cmd == "SETTINGS")
+    {
+        SendSettings(player);
+        return;
+    }
+
+    if (cmd == "SET")
+    {
+        if (parts.size() >= 3)
+            HandleSettingChange(player, std::string(parts[1]), std::string(parts[2]));
         return;
     }
 
@@ -3626,9 +4345,11 @@ void ItemAffixMgr::HandleAddonMessage(Player* player, std::string const& payload
         LOG_DEBUG("module", "mod-item-affixes: PEEKUNIT from {} target={} luaSlot={} found={}",
             player->GetName(), targetName, luaSlot, target != nullptr);
 
-        if (!target || !target->IsInWorld())
+        // Only players you could actually inspect (same map, within range) --
+        // otherwise any client could read anyone's gear by name (ported from coa).
+        if (!target || !target->IsInWorld() || !target->IsWithinDistInMap(player, PEEK_UNIT_MAX_DISTANCE))
         {
-            // Not online — empty reply so the client stops retrying.
+            // Not online / out of range — empty reply so the client stops retrying.
             SendAddonMsg(player, Acore::StringFormat("INSPECTDATA|{}|{}|0", targetName, luaSlot));
             return;
         }
@@ -3700,26 +4421,34 @@ void ItemAffixMgr::HandleAddonMessage(Player* player, std::string const& payload
             player->GetName(), ownerName, itemId, buyout, auctionTypeStr, auctionIndex, groupOffset);
 
         // Find the auction via item_instance.  When buyout > 0, filter by buyoutprice.
+        // The owner name comes from the client: only a valid character name
+        // reaches the query, and it is escaped (SQL injection fix ported from
+        // the coa branch).
         QueryResult auctionResult;
-        if (buyout > 0)
+        std::string safeName = ownerName;
+        if (normalizePlayerName(safeName))
         {
-            auctionResult = CharacterDatabase.Query(
-                "SELECT ah.itemguid FROM auctionhouse ah "
-                "INNER JOIN item_instance ii ON ii.guid = ah.itemguid "
-                "INNER JOIN characters c ON c.guid = ah.itemowner "
-                "WHERE c.name = '{}' AND ii.itemEntry = {} AND ah.buyoutprice = {} "
-                "ORDER BY ah.id ASC LIMIT 1 OFFSET {}",
-                ownerName, itemId, buyout, groupOffset);
-        }
-        else
-        {
-            auctionResult = CharacterDatabase.Query(
-                "SELECT ah.itemguid FROM auctionhouse ah "
-                "INNER JOIN item_instance ii ON ii.guid = ah.itemguid "
-                "INNER JOIN characters c ON c.guid = ah.itemowner "
-                "WHERE c.name = '{}' AND ii.itemEntry = {} "
-                "ORDER BY ah.id ASC LIMIT 1 OFFSET {}",
-                ownerName, itemId, groupOffset);
+            CharacterDatabase.EscapeString(safeName);
+            if (buyout > 0)
+            {
+                auctionResult = CharacterDatabase.Query(
+                    "SELECT ah.itemguid FROM auctionhouse ah "
+                    "INNER JOIN item_instance ii ON ii.guid = ah.itemguid "
+                    "INNER JOIN characters c ON c.guid = ah.itemowner "
+                    "WHERE c.name = '{}' AND ii.itemEntry = {} AND ah.buyoutprice = {} "
+                    "ORDER BY ah.id ASC LIMIT 1 OFFSET {}",
+                    safeName, itemId, buyout, groupOffset);
+            }
+            else
+            {
+                auctionResult = CharacterDatabase.Query(
+                    "SELECT ah.itemguid FROM auctionhouse ah "
+                    "INNER JOIN item_instance ii ON ii.guid = ah.itemguid "
+                    "INNER JOIN characters c ON c.guid = ah.itemowner "
+                    "WHERE c.name = '{}' AND ii.itemEntry = {} "
+                    "ORDER BY ah.id ASC LIMIT 1 OFFSET {}",
+                    safeName, itemId, groupOffset);
+            }
         }
 
         if (!auctionResult)
@@ -3764,7 +4493,7 @@ void ItemAffixMgr::HandleAddonMessage(Player* player, std::string const& payload
         LOG_DEBUG("module", "mod-item-affixes: PEEKUNITALL from {} target={} found={}",
             player->GetName(), targetName, target != nullptr);
 
-        if (!target || !target->IsInWorld())
+        if (!target || !target->IsInWorld() || !target->IsWithinDistInMap(player, PEEK_UNIT_MAX_DISTANCE))
             return;
 
         for (uint8 cppSlot = EQUIPMENT_SLOT_START; cppSlot < EQUIPMENT_SLOT_END; ++cppSlot)
@@ -3907,7 +4636,7 @@ void ItemAffixMgr::HandleAddonMessage(Player* player, std::string const& payload
         {
             ClearPendingReroll(pguid);
             RerollItem(player, item);
-            SendAddonMsg(player, "ERR|0|0|Affixes rerolled.");
+            SendAddonMsg(player, "ERR|0|0|#E,REROLLED");
             return;
         }
 
@@ -3930,7 +4659,7 @@ void ItemAffixMgr::HandleAddonMessage(Player* player, std::string const& payload
         auto slots = LoadAffixSlots(item->GetGUID().GetRawValue());
         if (slots.empty())
         {
-            SendAddonMsg(player, "ERR|0|0|Item has no affix slots.");
+            SendAddonMsg(player, "ERR|0|0|#E,NO_AFFIX_SLOTS");
             return;
         }
         // Find first UNROLLED slot; fall back to first PENDING (logout recovery)
@@ -3946,7 +4675,7 @@ void ItemAffixMgr::HandleAddonMessage(Player* player, std::string const& payload
                 HandleRollRequest(player, item, i);
                 return;
             }
-        SendAddonMsg(player, "ERR|0|0|All affix slots already applied.");
+        SendAddonMsg(player, "ERR|0|0|#E,ALL_SLOTS_APPLIED");
     }
     else if (cmd == "PICK" && parts.size() >= 4)
     {
@@ -3992,7 +4721,7 @@ void ItemAffixMgr::HandleAddonMessage(Player* player, std::string const& payload
         // so check that condition here and send an empty DATA|bag|slot|0 if needed.
         uint64 rawGuid = item->GetGUID().GetRawValue();
         auto   slots   = LoadAffixSlots(rawGuid);
-        bool hasImprint = sImprintMgr->GetInstance(rawGuid) != nullptr;
+        bool hasImprint = sImprintMgr->GetInstance(rawGuid).has_value();
         bool hasTalent  = CharacterDatabase.Query(
             "SELECT 1 FROM item_talent_affix WHERE item_guid = {} LIMIT 1", rawGuid) != nullptr;
         if (slots.empty() && !hasImprint && !hasTalent)
@@ -4048,12 +4777,12 @@ void ItemAffixMgr::HandleAddonMessage(Player* player, std::string const& payload
         ReforgeRollResult result = RollReforgeOptions(player, item, *affixSlotOpt, &opts);
         if (result != ReforgeRollResult::OK)
         {
-            char const* reason = "Unable to reforge this item right now.";
+            char const* reason = "#E,REFORGE_UNAVAILABLE";
             switch (result)
             {
-                case ReforgeRollResult::ERR_NOT_APPLIED:        reason = "That line hasn't been rolled yet."; break;
-                case ReforgeRollResult::ERR_WRONG_SLOT:         reason = "This item is already locked to a different line."; break;
-                case ReforgeRollResult::ERR_INSUFFICIENT_GOLD:  reason = "You don't have enough gold."; break;
+                case ReforgeRollResult::ERR_NOT_APPLIED:        reason = "#E,LINE_NOT_ROLLED"; break;
+                case ReforgeRollResult::ERR_WRONG_SLOT:         reason = "#E,REFORGE_LOCKED_OTHER_LINE"; break;
+                case ReforgeRollResult::ERR_INSUFFICIENT_GOLD:  reason = "#E,REFORGE_NO_GOLD"; break;
                 default: break;
             }
             SendAddonMsg(player, Acore::StringFormat("ERR|{}|{}|{}", uint32(luaBag), uint32(luaSlot), reason));
@@ -4085,12 +4814,12 @@ void ItemAffixMgr::HandleAddonMessage(Player* player, std::string const& payload
         ReforgePickResult result = CommitReforgePick(player, item, *affixSlotOpt, *optIdxOpt);
         if (result != ReforgePickResult::OK)
         {
-            char const* reason = "Unable to apply that choice.";
+            char const* reason = "#E,REFORGE_PICK_FAILED";
             switch (result)
             {
-                case ReforgePickResult::ERR_NO_PENDING:    reason = "Nothing to pick -- roll first."; break;
-                case ReforgePickResult::ERR_WRONG_SLOT:    reason = "This item is locked to a different line."; break;
-                case ReforgePickResult::ERR_INVALID_INDEX: reason = "That option is no longer valid."; break;
+                case ReforgePickResult::ERR_NO_PENDING:    reason = "#E,REFORGE_NOTHING_TO_PICK"; break;
+                case ReforgePickResult::ERR_WRONG_SLOT:    reason = "#E,REFORGE_PICK_OTHER_LINE"; break;
+                case ReforgePickResult::ERR_INVALID_INDEX: reason = "#E,REFORGE_OPTION_INVALID"; break;
                 default: break;
             }
             SendAddonMsg(player, Acore::StringFormat("ERR|{}|{}|{}", uint32(luaBag), uint32(luaSlot), reason));
@@ -4108,19 +4837,20 @@ void ItemAffixMgr::HandleAddonMessage(Player* player, std::string const& payload
             || slots[*affixSlotOpt].affixId == 0)
         {
             SendAddonMsg(player, Acore::StringFormat("ERR|{}|{}|{}",
-                uint32(luaBag), uint32(luaSlot), "That line hasn't been rolled yet."));
+                uint32(luaBag), uint32(luaSlot), "#E,LINE_NOT_ROLLED"));
             return;
         }
         auto const* currentDef = GetAffixDef(slots[*affixSlotOpt].affixId);
         if (!currentDef)
             return;
-        bool wantPrefix = (currentDef->affixType != AFFIX_TYPE_STAT);
+        ItemTemplate const* proto = item->GetTemplate();
+        bool heirloomStatsOnly = proto && proto->Quality == ITEM_QUALITY_HEIRLOOM && _heirloomStatsOnly;
+        bool wantPrefix = !heirloomStatsOnly && (currentDef->affixType != AFFIX_TYPE_STAT);
 
         std::vector<uint32> ids = GetEligibleAffixesForPreview(player, item, wantPrefix);
 
-        ItemTemplate const* proto = item->GetTemplate();
         float itemBudget = proto
-            ? ComputeItemBudget(proto->ItemLevel) * GetSlotBudgetMod(proto->InventoryType) * GetQualityFraction(proto->Quality)
+            ? ComputeItemBudget(GetBudgetItemLevel(proto, player)) * GetSlotBudgetMod(proto->InventoryType) * GetQualityFraction(proto->Quality)
             : 0.0f;
         bool is2H = Is2HWeapon(item);
 
@@ -4133,7 +4863,10 @@ void ItemAffixMgr::HandleAddonMessage(Player* player, std::string const& payload
                 continue;
             if (def->affixType == AFFIX_TYPE_STAT)
             {
-                StatValueRange range = GetBudgetStatValueRange(def->statOp, itemBudget, _budgetMinRoll);
+                StatValueRange range = (proto && proto->Quality == ITEM_QUALITY_HEIRLOOM)
+                    ? StatValueRange{ ComputeHeirloomStatValue(def->statOp, itemBudget, _heirloomStatValuePct),
+                                      ComputeHeirloomStatValue(def->statOp, itemBudget, _heirloomStatValuePct) }
+                    : GetBudgetStatValueRange(def->statOp, itemBudget, _budgetMinRoll);
                 if (is2H)
                 {
                     range.minVal = (range.minVal * 3 + 1) / 2;

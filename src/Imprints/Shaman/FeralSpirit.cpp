@@ -201,7 +201,7 @@ public:
         ScaleWolfStats(caster, alpha, ALPHA_DAMAGE_MULTIPLIER);
 
         // Store the GUID so OnUnequip can dismiss the wolf if it is still alive.
-        auto* data = caster->CustomData.GetDefault<ItemAffixPlayerData>("ItemAffixPlayerData");
+        auto* data = caster->CustomData.GetDefault<ItemAffixPlayerData>("ItemAffixData");
         data->feralAlphaWolfGuid = alpha->GetGUID();
 
         return true;
@@ -233,12 +233,17 @@ public:
 
     void OnUnequip(Player* player, uint64 /*itemGuid*/) override
     {
-        auto* data = player->CustomData.GetDefault<ItemAffixPlayerData>("ItemAffixPlayerData");
+        auto* data = player->CustomData.GetDefault<ItemAffixPlayerData>("ItemAffixData");
         if (data->feralAlphaWolfGuid.IsEmpty())
             return;
 
         if (Creature* wolf = ObjectAccessor::GetCreature(*player, data->feralAlphaWolfGuid))
-            wolf->ToTempSummon()->UnSummon();
+        {
+            if (TempSummon* summon = wolf->ToTempSummon())
+                summon->UnSummon();
+            else
+                wolf->DespawnOrUnsummon();
+        }
 
         data->feralAlphaWolfGuid.Clear();
     }

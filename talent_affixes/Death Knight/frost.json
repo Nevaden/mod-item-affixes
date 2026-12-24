@@ -32,6 +32,7 @@
     {
       "id": 640,
       "name": "Improved Icy Touch",
+      "talent_spell_id": 49175,
       "class": "DK",
       "spec_tree": 1,
       "max_rank": 3,
@@ -54,6 +55,7 @@
     {
       "id": 641,
       "name": "Icy Reach",
+      "talent_spell_id": 55061,
       "class": "DK",
       "spec_tree": 1,
       "max_rank": 2,
@@ -71,6 +73,7 @@
     {
       "id": 642,
       "name": "Black Ice",
+      "talent_spell_id": 49140,
       "class": "DK",
       "spec_tree": 1,
       "max_rank": 5,
@@ -122,6 +125,7 @@
     {
       "id": 643,
       "name": "Blood of the North",
+      "talent_spell_id": 54639,
       "class": "DK",
       "spec_tree": 1,
       "max_rank": 3,

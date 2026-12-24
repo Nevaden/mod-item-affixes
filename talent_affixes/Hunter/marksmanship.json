@@ -33,8 +33,9 @@
     {"_section": "── Tier 2 (5 pts) ───────────────────────────────────────"},
 
     {
-      "id": 460,
+      "id": 460, "_qa_2026_12_03": "family_flags and spellmod_op taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Improved Hunter's Mark",
+      "talent_spell_id": 19421,
       "class": "HUNTER",
       "spec_tree": 1,
       "max_rank": 5,
@@ -42,7 +43,7 @@
       "family_flags": [1024, 0, 0],
       "carrier_spell": 1130,
       "carrier_name": "Hunter's Mark",
-      "spellmod_op": "EFFECT1",
+      "spellmod_op": "EFFECT2",
       "spellmod_type": "PCT",
       "value_per_rank": 10,
       "notes": "flags=[1024,0,0]=0x00000400 (mask0 bit10). No shared Hunter marker bits. Hunter's Mark AP bonus +10%/rank (EFFECT1 PCT: 10).",
@@ -52,6 +53,7 @@
     {
       "id": 33,
       "name": "Lethal Shots",
+      "talent_spell_id": 19426,
       "class": "HUNTER",
       "spec_tree": 1,
       "max_rank": 5,
@@ -66,13 +68,14 @@
       "verified": true
     },
     {
-      "id": 31,
+      "id": 31, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Efficiency",
+      "talent_spell_id": 19416,
       "class": "HUNTER",
       "spec_tree": 1,
       "max_rank": 5,
       "spell_family": "HUNTER",
-      "family_flags": [4294967295, 4294967295, 4294967295],
+      "family_flags": [522752, 2290094209, 1],
       "carrier_spell": 13165,
       "carrier_name": "Aspect of the Hawk",
       "spellmod_op": "COST",
@@ -98,6 +101,7 @@
     {
       "id": 461,
       "name": "Improved Arcane Shot",
+      "talent_spell_id": 19454,
       "class": "HUNTER",
       "spec_tree": 1,
       "max_rank": 3,
@@ -119,6 +123,7 @@
     {
       "id": 462,
       "name": "Improved Serpent Sting",
+      "display_label": "IMPROVED_SERPENT_STING",
       "class": "HUNTER",
       "spec_tree": 1,
       "max_rank": 5,

@@ -5,6 +5,8 @@ local ADDON_NAME = "ItemAffixes"
 local PREFIX = "AFXM"
 local AFXM = {}
 _G["AFXM"] = AFXM
+local L = ItemAffixes_L  -- Locales/Core.lua
+local Render = ItemAffixes_Render  -- AffixText.lua: server tokens -> localized text
 
 AFX_DEBUG = false  -- *** set to true and /reload to enable verbose debug prints ***
 
@@ -96,6 +98,14 @@ local function GetItemUniqueId(link)
     return tonumber(link:match("|Hitem:%-?%d+:%-?%d+:%-?%d+:%-?%d+:%-?%d+:%-?%d+:%-?%d+:(%d+)"))
 end
 
+-- Compare tooltips (ShoppingTooltip1/2) reset the render guard in OnTooltipCleared,
+-- which fires on every client refill; resetting it again in post-hooks would append
+-- the lines twice. Other tooltips keep resetting in their post-hooks as before.
+-- (Ported from the coa branch, 2be5e81.)
+local function ResetAffixKey(tooltip)
+    if not tooltip._affixUsesClearHook then tooltip._affixLinesKey = nil end
+end
+
 -- Send a PEEK request for an item, subject to per-item rate limiting.
 local function RequestPeek(uniqueId)
     if not uniqueId or uniqueId == 0 then return end
@@ -126,7 +136,7 @@ local function AddPeekLines(tooltip, uniqueId)
     if not data then
         RequestPeek(uniqueId)
         if tooltip == GameTooltip then
-            tooltip:AddLine("|cff888888[Fetching affixes...]|r")
+            tooltip:AddLine("|cff888888" .. L.FETCHING .. "|r")
             tooltip:Show()
         end
         return
@@ -145,7 +155,7 @@ local function AddPeekLines(tooltip, uniqueId)
         for _, s in ipairs(data.slots) do
             if not addedSep then tooltip:AddLine(" "); addedSep = true end
             if s.state == "U" or s.state == "P" then
-                tooltip:AddLine("|cff888888[Affix slot not yet rolled]|r")
+                tooltip:AddLine("|cff888888" .. L.SLOT_NOT_ROLLED .. "|r")
             elseif s.state == "A" and s.text and s.text ~= "" then
                 if s.text:sub(1, 1) == "!" then
                     tooltip:AddLine("|cffFFD700" .. s.text:sub(2) .. "|r", 1, 0.84, 0)
@@ -158,17 +168,17 @@ local function AddPeekLines(tooltip, uniqueId)
     if data.talentTexts then
         for _, taText in ipairs(data.talentTexts) do
             if not addedSep then tooltip:AddLine(" "); addedSep = true end
-            tooltip:AddLine("|cffd4af37" .. taText .. "|r", 0.83, 0.69, 0.22)
+            tooltip:AddLine("|cffd4af37" .. Render(taText) .. "|r", 0.83, 0.69, 0.22)
         end
     end
     if data.imprintText then
         if not addedSep then tooltip:AddLine(" "); addedSep = true end
-        local impLine = "|cffA335EE[Imprint] " .. data.imprintText
+        local impLine = "|cffA335EE" .. L.IMPRINT_TAG .. " " .. data.imprintText
         if data.imprintCount ~= nil then
             if data.imprintCount > 0 then
-                impLine = impLine .. " (" .. data.imprintCount .. " remaining)"
+                impLine = impLine .. L:F("IMPRINT_REMAINING", data.imprintCount)
             else
-                impLine = impLine .. "|r |cffFF4444(0 remaining - no rune on disenchant)"
+                impLine = impLine .. "|r |cffFF4444" .. L.IMPRINT_NONE_REMAINING
             end
         end
         tooltip:AddLine(impLine .. "|r")
@@ -214,7 +224,7 @@ local function AddInspectLines(tooltip, unit, slot)
         -- somehow missed. Request a single slot as fallback.
         RequestPeekUnit(unit, slot)
         if tooltip == GameTooltip then
-            tooltip:AddLine("|cff888888[Fetching affixes...]|r")
+            tooltip:AddLine("|cff888888" .. L.FETCHING .. "|r")
             tooltip:Show()
         end
         return
@@ -231,7 +241,7 @@ local function AddInspectLines(tooltip, unit, slot)
         for _, s in ipairs(data.slots) do
             if not addedSep then tooltip:AddLine(" "); addedSep = true end
             if s.state == "U" or s.state == "P" then
-                tooltip:AddLine("|cff888888[Affix slot not yet rolled]|r")
+                tooltip:AddLine("|cff888888" .. L.SLOT_NOT_ROLLED .. "|r")
             elseif s.state == "A" and s.text and s.text ~= "" then
                 if s.text:sub(1, 1) == "!" then
                     tooltip:AddLine("|cffFFD700" .. s.text:sub(2) .. "|r", 1, 0.84, 0)
@@ -244,17 +254,17 @@ local function AddInspectLines(tooltip, unit, slot)
     if data.talentTexts then
         for _, taText in ipairs(data.talentTexts) do
             if not addedSep then tooltip:AddLine(" "); addedSep = true end
-            tooltip:AddLine("|cffd4af37" .. taText .. "|r", 0.83, 0.69, 0.22)
+            tooltip:AddLine("|cffd4af37" .. Render(taText) .. "|r", 0.83, 0.69, 0.22)
         end
     end
     if data.imprintText then
         if not addedSep then tooltip:AddLine(" "); addedSep = true end
-        local impLine = "|cffA335EE[Imprint] " .. data.imprintText
+        local impLine = "|cffA335EE" .. L.IMPRINT_TAG .. " " .. data.imprintText
         if data.imprintCount ~= nil then
             if data.imprintCount > 0 then
-                impLine = impLine .. " (" .. data.imprintCount .. " remaining)"
+                impLine = impLine .. L:F("IMPRINT_REMAINING", data.imprintCount)
             else
-                impLine = impLine .. "|r |cffFF4444(0 remaining - no rune on disenchant)"
+                impLine = impLine .. "|r |cffFF4444" .. L.IMPRINT_NONE_REMAINING
             end
         end
         tooltip:AddLine(impLine .. "|r")
@@ -323,7 +333,7 @@ local function AddAuctionLines(tooltip, owner, itemId, buyout, auctionType, inde
     RequestPeekAuction(owner, itemId, buyout, auctionType, index)
     if not data then
         if tooltip == GameTooltip then
-            tooltip:AddLine("|cff888888[Fetching affixes...]|r")
+            tooltip:AddLine("|cff888888" .. L.FETCHING .. "|r")
             tooltip:Show()
         end
         return
@@ -340,7 +350,7 @@ local function AddAuctionLines(tooltip, owner, itemId, buyout, auctionType, inde
         for _, s in ipairs(data.slots) do
             if not addedSep then tooltip:AddLine(" "); addedSep = true end
             if s.state == "U" or s.state == "P" then
-                tooltip:AddLine("|cff888888[Affix slot not yet rolled]|r")
+                tooltip:AddLine("|cff888888" .. L.SLOT_NOT_ROLLED .. "|r")
             elseif s.state == "A" and s.text and s.text ~= "" then
                 if s.text:sub(1, 1) == "!" then
                     tooltip:AddLine("|cffFFD700" .. s.text:sub(2) .. "|r", 1, 0.84, 0)
@@ -353,17 +363,17 @@ local function AddAuctionLines(tooltip, owner, itemId, buyout, auctionType, inde
     if data.talentTexts then
         for _, taText in ipairs(data.talentTexts) do
             if not addedSep then tooltip:AddLine(" "); addedSep = true end
-            tooltip:AddLine("|cffd4af37" .. taText .. "|r", 0.83, 0.69, 0.22)
+            tooltip:AddLine("|cffd4af37" .. Render(taText) .. "|r", 0.83, 0.69, 0.22)
         end
     end
     if data.imprintText then
         if not addedSep then tooltip:AddLine(" "); addedSep = true end
-        local impLine = "|cffA335EE[Imprint] " .. data.imprintText
+        local impLine = "|cffA335EE" .. L.IMPRINT_TAG .. " " .. data.imprintText
         if data.imprintCount ~= nil then
             if data.imprintCount > 0 then
-                impLine = impLine .. " (" .. data.imprintCount .. " remaining)"
+                impLine = impLine .. L:F("IMPRINT_REMAINING", data.imprintCount)
             else
-                impLine = impLine .. "|r |cffFF4444(0 remaining - no rune on disenchant)"
+                impLine = impLine .. "|r |cffFF4444" .. L.IMPRINT_NONE_REMAINING
             end
         end
         tooltip:AddLine(impLine .. "|r")
@@ -538,6 +548,58 @@ end
 -- Incoming message parser
 -- ============================================================================
 
+-- Parses one "|"-separated affix field shared by DATA, PEEKDATA, INSPECTDATA,
+-- AUCTIONDATA, TRADEGUID and MYTRADEGUID into a cache entry:
+--   s<idx>:<state>:<text>   affix slot      ta:<text>        talent affix
+--   gem:<text>              gem affix       imprint:<name>:<extractionsLeft>
+--   isGem / isRune / classSkillsBlocked     flags
+-- Display text is rendered here, once, so every consumer gets the player's language.
+-- Talent texts stay raw: RebuildTalentBonuses needs the talent's spell id from the token.
+local function ParseAffixField(entry, part)
+    local idx, state, text = part:match("^s(%d+):([UPEA%-]):(.*)")
+    if idx then
+        entry.slots[tonumber(idx) + 1] = { state = state, text = Render(text) }
+        return
+    end
+    local taText = part:match("^ta:(.+)$")
+    if taText then
+        entry.talentTexts[#entry.talentTexts + 1] = taText
+        return
+    end
+    local gemText = part:match("^gem:(.+)$")
+    if gemText then
+        entry.gemTexts = entry.gemTexts or {}
+        entry.gemTexts[#entry.gemTexts + 1] = Render(gemText)
+        return
+    end
+    if part == "isGem" then
+        entry.isGem = true
+    elseif part == "isRune" then
+        entry.isRune = true
+    elseif part == "classSkillsBlocked" then
+        entry.classSkillsBlocked = true
+    else
+        local impName, impCount = part:match("^imprint:(.+):(%d+)$")
+        if impName then
+            entry.imprintText  = Render(impName)
+            entry.imprintCount = tonumber(impCount) or 0
+        end
+    end
+end
+
+local function ParseAffixFields(entry, parts, first)
+    for i = first, #parts do ParseAffixField(entry, parts[i]) end
+end
+
+-- Warn once if the server speaks a newer token protocol than this addon renders.
+local _protocolWarned = false
+local function CheckServerProtocol(serverVersion)
+    if serverVersion and serverVersion > ItemAffixes_PROTOCOL and not _protocolWarned then
+        _protocolWarned = true
+        print("|cffFF4444[ItemAffixes]|r " .. L:F("ADDON_OUTDATED", serverVersion, ItemAffixes_PROTOCOL))
+    end
+end
+
 function AFXM:OnServerMsg(msg)
     if msg:sub(1, 5) == "AFXM\t" then msg = msg:sub(6) end
 
@@ -555,34 +617,7 @@ function AFXM:OnServerMsg(msg)
         cache[bag] = cache[bag] or {}
         cache[bag][slot] = { slotCount = slotCount, slots = {}, talentTexts = {}, gemTexts = {}, isGem = false }
         pendingDataReq[bag .. ":" .. slot] = nil  -- allow re-request if needed
-        for i = 5, #parts do
-            local idx, state, text = parts[i]:match("^s(%d+):([UPEA%-]):(.*)")
-            if idx then
-                cache[bag][slot].slots[tonumber(idx) + 1] = { state = state, text = text }
-            else
-                local taText = parts[i]:match("^ta:(.+)$")
-                if taText then
-                    cache[bag][slot].talentTexts[#cache[bag][slot].talentTexts + 1] = taText
-                else
-                    local gemText = parts[i]:match("^gem:(.+)$")
-                    if gemText then
-                        cache[bag][slot].gemTexts[#cache[bag][slot].gemTexts + 1] = gemText
-                    elseif parts[i] == "isGem" then
-                        cache[bag][slot].isGem = true
-                    elseif parts[i] == "isRune" then
-                        cache[bag][slot].isRune = true
-                    elseif parts[i] == "classSkillsBlocked" then
-                        cache[bag][slot].classSkillsBlocked = true
-                    else
-                        local impName, impCount = parts[i]:match("^imprint:(.+):(%d+)$")
-                        if impName then
-                            cache[bag][slot].imprintText  = impName
-                            cache[bag][slot].imprintCount = tonumber(impCount) or 0
-                        end
-                    end
-                end
-            end
-        end
+        ParseAffixFields(cache[bag][slot], parts, 5)
         if AFX_DEBUG then
             local stateStrs = {}
             for _, s in ipairs(cache[bag][slot].slots) do
@@ -608,7 +643,7 @@ function AFXM:OnServerMsg(msg)
             for _, ttName in ipairs({"ShoppingTooltip1", "ShoppingTooltip2"}) do
                 local tt = _G[ttName]
                 if tt and tt:IsShown() and tt._affixCompareEquipSlot == slot then
-                    tt._affixLinesKey = nil
+                    ResetAffixKey(tt)
                     AddAffixLines(tt, 255, slot)
                 end
             end
@@ -622,7 +657,7 @@ function AFXM:OnServerMsg(msg)
         local lockedMask = tonumber(parts[6])
         if not bag or not slot or (affixSlot == nil) then return end
         local options = {}
-        for i = 7, #parts do options[#options + 1] = parts[i] end
+        for i = 7, #parts do options[#options + 1] = Render(parts[i]) end
         local classSkillsBlocked = cache[bag] and cache[bag][slot] and cache[bag][slot].classSkillsBlocked
         AFXM:ShowRollFrame(bag, slot, affixSlot, options, rerolls or 0, lockedMask or 0, classSkillsBlocked)
 
@@ -630,7 +665,7 @@ function AFXM:OnServerMsg(msg)
         local bag       = tonumber(parts[2])
         local slot      = tonumber(parts[3])
         local affixSlot = tonumber(parts[4])
-        local text      = parts[5] or ""
+        local text      = Render(parts[5] or "")
         if bag and slot and affixSlot ~= nil then
             cache[bag] = cache[bag] or {}
             local entry = cache[bag][slot]
@@ -646,12 +681,17 @@ function AFXM:OnServerMsg(msg)
         end
         if GameTooltip:IsVisible() then GameTooltip:Hide(); GameTooltip:Show() end
 
+    elseif cmd == "SETTINGS" then
+        if AFXM.OnSettings then AFXM:OnSettings(parts) end
+
     elseif cmd == "CONFIG" then
         AFX_CFG_TYPE = tonumber(parts[2]) or 1
         AFX_CFG_SPEC = tonumber(parts[3]) or 1
         AFX_CFG_ROLE = tonumber(parts[4]) or 1
         AFX_CFG_MAIN = tonumber(parts[5]) or 1
         AFX_CFG_LOOTMODE = tonumber(parts[6]) or 0
+        -- parts[7]: server's token protocol version (absent = 1, plain English text)
+        CheckServerProtocol(tonumber(parts[7]))
         if AFXM.UpdateProgressionFrame then AFXM:UpdateProgressionFrame() end
         if AFX_DEBUG then
             print("|cff44DDFF[ItemAffixes]|r CONFIG type=" .. AFX_CFG_TYPE
@@ -709,7 +749,7 @@ function AFXM:OnServerMsg(msg)
                 end
             end
         elseif sub == "ERR" then
-            print("|cffFF4444[ItemAffixes]|r Progression: " .. (parts[3] or "Unknown error"))
+            print("|cffFF4444[ItemAffixes]|r " .. L:F("PROG_ERROR", parts[3] and Render(parts[3]) or L.UNKNOWN_ERROR))
             -- A failed action (e.g. respec with insufficient gold) may have nil'd the
             -- local draft in anticipation of a STATE reply that never came — resync.
             AFXM:SendToServer("PROG|QUERY")
@@ -720,23 +760,7 @@ function AFXM:OnServerMsg(msg)
         local slotCount = tonumber(parts[3])
         if not uniqueId or not slotCount then return end
         peekCache[uniqueId] = { slotCount = slotCount, slots = {}, talentTexts = {} }
-        for i = 4, #parts do
-            local idx, state, text = parts[i]:match("^s(%d+):([UPEA%-]):(.*)")
-            if idx then
-                peekCache[uniqueId].slots[tonumber(idx) + 1] = { state = state, text = text }
-            else
-                local taText = parts[i]:match("^ta:(.+)$")
-                if taText then
-                    peekCache[uniqueId].talentTexts[#peekCache[uniqueId].talentTexts + 1] = taText
-                else
-                    local impName, impCount = parts[i]:match("^imprint:(.+):(%d+)$")
-                    if impName then
-                        peekCache[uniqueId].imprintText  = impName
-                        peekCache[uniqueId].imprintCount = tonumber(impCount) or 0
-                    end
-                end
-            end
-        end
+        ParseAffixFields(peekCache[uniqueId], parts, 4)
         if AFX_DEBUG then
             print("|cff44DDFF[ItemAffixes]|r PEEKDATA uid=" .. uniqueId
                 .. " slots=" .. slotCount)
@@ -764,23 +788,7 @@ function AFXM:OnServerMsg(msg)
         if not playerName or not luaSlot or not slotCount then return end
         local key = "inspect:" .. playerName .. ":" .. luaSlot
         inspectCache[key] = { slotCount = slotCount, slots = {}, talentTexts = {} }
-        for i = 5, #parts do
-            local idx, state, text = parts[i]:match("^s(%d+):([UPEA%-]):(.*)")
-            if idx then
-                inspectCache[key].slots[tonumber(idx) + 1] = { state = state, text = text }
-            else
-                local taText = parts[i]:match("^ta:(.+)$")
-                if taText then
-                    inspectCache[key].talentTexts[#inspectCache[key].talentTexts + 1] = taText
-                else
-                    local impName, impCount = parts[i]:match("^imprint:(.+):(%d+)$")
-                    if impName then
-                        inspectCache[key].imprintText  = impName
-                        inspectCache[key].imprintCount = tonumber(impCount) or 0
-                    end
-                end
-            end
-        end
+        ParseAffixFields(inspectCache[key], parts, 5)
         if AFX_DEBUG then
             print("|cff44DDFF[ItemAffixes]|r INSPECTDATA " .. key .. " slots=" .. slotCount)
         end
@@ -804,23 +812,7 @@ function AFXM:OnServerMsg(msg)
         if not owner or not itemId or buyout == nil or not auctionType or not index or not slotCount then return end
         local key = "ah:" .. auctionType .. ":" .. index
         auctionCache[key] = { slotCount = slotCount, slots = {}, talentTexts = {} }
-        for i = 8, #parts do
-            local idx, state, text = parts[i]:match("^s(%d+):([UPEA%-]):(.*)")
-            if idx then
-                auctionCache[key].slots[tonumber(idx) + 1] = { state = state, text = text }
-            else
-                local taText = parts[i]:match("^ta:(.+)$")
-                if taText then
-                    auctionCache[key].talentTexts[#auctionCache[key].talentTexts + 1] = taText
-                else
-                    local impName, impCount = parts[i]:match("^imprint:(.+):(%d+)$")
-                    if impName then
-                        auctionCache[key].imprintText  = impName
-                        auctionCache[key].imprintCount = tonumber(impCount) or 0
-                    end
-                end
-            end
-        end
+        ParseAffixFields(auctionCache[key], parts, 8)
         if AFX_DEBUG then
             print("|cff44DDFF[ItemAffixes]|r AUCTIONDATA key=" .. key .. " slots=" .. slotCount)
         end
@@ -840,23 +832,7 @@ function AFXM:OnServerMsg(msg)
         pendingTradeReq[tradeSlot] = nil
         tradeGuidCache[tradeSlot]  = counter
         peekCache[counter] = { slotCount = slotCount or 0, slots = {}, talentTexts = {} }
-        for i = 5, #parts do
-            local idx, state, text = parts[i]:match("^s(%d+):([UPEA%-]):(.*)")
-            if idx then
-                peekCache[counter].slots[tonumber(idx) + 1] = { state = state, text = text }
-            else
-                local taText = parts[i]:match("^ta:(.+)$")
-                if taText then
-                    peekCache[counter].talentTexts[#peekCache[counter].talentTexts + 1] = taText
-                else
-                    local impName, impCount = parts[i]:match("^imprint:(.+):(%d+)$")
-                    if impName then
-                        peekCache[counter].imprintText  = impName
-                        peekCache[counter].imprintCount = tonumber(impCount) or 0
-                    end
-                end
-            end
-        end
+        ParseAffixFields(peekCache[counter], parts, 5)
         if AFX_DEBUG then
             print("|cff44DDFF[ItemAffixes]|r TRADEGUID slot=" .. tradeSlot .. " counter=" .. counter
                 .. " slotCount=" .. tostring(slotCount))
@@ -876,23 +852,7 @@ function AFXM:OnServerMsg(msg)
         pendingSelfReq[tradeSlot]      = nil
         selfTradeGuidCache[tradeSlot]  = counter
         peekCache[counter] = { slotCount = slotCount or 0, slots = {}, talentTexts = {} }
-        for i = 5, #parts do
-            local idx, state, text = parts[i]:match("^s(%d+):([UPEA%-]):(.*)")
-            if idx then
-                peekCache[counter].slots[tonumber(idx) + 1] = { state = state, text = text }
-            else
-                local taText = parts[i]:match("^ta:(.+)$")
-                if taText then
-                    peekCache[counter].talentTexts[#peekCache[counter].talentTexts + 1] = taText
-                else
-                    local impName, impCount = parts[i]:match("^imprint:(.+):(%d+)$")
-                    if impName then
-                        peekCache[counter].imprintText  = impName
-                        peekCache[counter].imprintCount = tonumber(impCount) or 0
-                    end
-                end
-            end
-        end
+        ParseAffixFields(peekCache[counter], parts, 5)
         if AFX_DEBUG then
             print("|cff44DDFF[ItemAffixes]|r MYTRADEGUID slot=" .. tradeSlot .. " counter=" .. counter)
         end
@@ -911,7 +871,7 @@ function AFXM:OnServerMsg(msg)
 
     elseif cmd == "IMPRINT_DESC" then
         local spellId = tonumber(parts[2])
-        local desc    = parts[3] or ""
+        local desc    = Render(parts[3] or "")
         if spellId then
             if desc ~= "" then
                 imprintDescOverrides[spellId] = desc
@@ -931,9 +891,13 @@ function AFXM:OnServerMsg(msg)
             end
         end
 
+    elseif cmd == "MSG" then
+        -- MSG|#E,<code>[,args]: a chat line (bot rolls, imprint results) in the player's language.
+        if parts[2] then AFXM:ShowNotice(parts[2]) end
+
     elseif cmd == "ERR" then
-        local reason = parts[4] or (parts[2] ~= "0" and parts[2]) or "unknown"
-        print("|cff44DDFF[ItemAffixes]|r " .. reason)
+        local reason = parts[4] or (parts[2] ~= "0" and parts[2]) or L.UNKNOWN_ERROR
+        print("|cff44DDFF[ItemAffixes]|r " .. Render(reason))
 
     elseif cmd == "SWAP" then
         local oldSpell = tonumber(parts[2])
@@ -964,7 +928,11 @@ function AFXM:OnServerMsg(msg)
         if bag and slot and numSlots and lockedSlot and cost then
             local lineParts = {}
             for i = 1, numSlots do
-                lineParts[i] = parts[6 + i]
+                -- s<idx>:<A|X>:<text> -- render the text, keep the prefix ReforgeUI parses
+                local p = parts[6 + i]
+                local head, text
+                if p then head, text = p:match("^(s%d+:[AX]:)(.*)$") end
+                lineParts[i] = head and (head .. Render(text)) or p
             end
             AFXM:HandleReforgeStatus(bag, slot, numSlots, lockedSlot, cost, lineParts)
         end
@@ -976,7 +944,7 @@ function AFXM:OnServerMsg(msg)
         if bag and slot and affixSlot then
             local optionTexts = {}
             for i = 5, #parts do
-                optionTexts[#optionTexts + 1] = parts[i]
+                optionTexts[#optionTexts + 1] = Render(parts[i])
             end
             AFXM:HandleReforgeOpts(bag, slot, affixSlot, optionTexts)
         end
@@ -999,11 +967,49 @@ function AFXM:OnServerMsg(msg)
         if bag and slot and affixSlot and chunkIdx and totalChunks then
             local texts = {}
             for i = 7, #parts do
-                texts[#texts + 1] = parts[i]
+                texts[#texts + 1] = Render(parts[i])
             end
             AFXM:HandleReforgePreviewData(bag, slot, affixSlot, chunkIdx, totalChunks, texts)
         end
     end
+end
+
+-- ============================================================================
+-- Notices (MSG): printed like the system messages they replace. One that names an
+-- item not yet in the client's cache waits up to 2 s for it, so it shows the name.
+-- ============================================================================
+local pendingNotices = {}
+local noticeFrame = CreateFrame("Frame")
+noticeFrame:Hide()
+
+local function PrintNotice(raw)
+    local info = ChatTypeInfo["SYSTEM"]
+    DEFAULT_CHAT_FRAME:AddMessage(Render(raw), info.r, info.g, info.b)
+end
+
+noticeFrame:SetScript("OnUpdate", function(self, elapsed)
+    local i = 1
+    while pendingNotices[i] do
+        local n = pendingNotices[i]
+        n.wait = n.wait - elapsed
+        if n.wait <= 0 or ItemAffixes_ItemsCached(n.raw) then
+            PrintNotice(n.raw)
+            table.remove(pendingNotices, i)
+        else
+            i = i + 1
+        end
+    end
+    if #pendingNotices == 0 then self:Hide() end
+end)
+
+function AFXM:ShowNotice(raw)
+    -- Keep arrival order: once one notice waits, later ones queue behind it.
+    if #pendingNotices == 0 and ItemAffixes_ItemsCached(raw) then
+        PrintNotice(raw)
+        return
+    end
+    pendingNotices[#pendingNotices + 1] = { raw = raw, wait = 2 }
+    noticeFrame:Show()
 end
 
 -- ============================================================================
@@ -1034,7 +1040,7 @@ AddAffixLines = function(tooltip, bag, slot)
         -- Show a placeholder only on the main tooltip; comparison tooltips get lines
         -- appended in-place when the DATA response arrives, so no indicator is needed.
         if tooltip == GameTooltip then
-            tooltip:AddLine("|cff888888[Fetching affixes...]|r")
+            tooltip:AddLine("|cff888888" .. L.FETCHING .. "|r")
             tooltip:Show()
         end
         return
@@ -1049,7 +1055,7 @@ AddAffixLines = function(tooltip, bag, slot)
     for _, s in ipairs(data.slots) do
         if s.state == "U" or s.state == "P" then
             if not addedSep then tooltip:AddLine(" "); addedSep = true end
-            tooltip:AddLine("|cffFFFF00[Alt+Click to Roll Affix]|r", 1, 1, 0)
+            tooltip:AddLine("|cffFFFF00" .. L.ALT_CLICK_ROLL .. "|r", 1, 1, 0)
             break
         elseif s.state == "A" and s.text and s.text ~= "" then
             if not addedSep then tooltip:AddLine(" "); addedSep = true end
@@ -1063,12 +1069,12 @@ AddAffixLines = function(tooltip, bag, slot)
     -- Imprint name (epic purple)
     if data.imprintText then
         if not addedSep then tooltip:AddLine(" "); addedSep = true end
-        local impLine = "|cffA335EE[Imprint] " .. data.imprintText
+        local impLine = "|cffA335EE" .. L.IMPRINT_TAG .. " " .. data.imprintText
         if data.imprintCount ~= nil then
             if data.imprintCount > 0 then
-                impLine = impLine .. " (" .. data.imprintCount .. " remaining)"
+                impLine = impLine .. L:F("IMPRINT_REMAINING", data.imprintCount)
             else
-                impLine = impLine .. "|r |cffFF4444(0 remaining - no rune on disenchant)"
+                impLine = impLine .. "|r |cffFF4444" .. L.IMPRINT_NONE_REMAINING
             end
         end
         tooltip:AddLine(impLine .. "|r")
@@ -1077,14 +1083,14 @@ AddAffixLines = function(tooltip, bag, slot)
     if data.talentTexts then
         for _, taText in ipairs(data.talentTexts) do
             if not addedSep then tooltip:AddLine(" "); addedSep = true end
-            tooltip:AddLine("|cffd4af37" .. taText .. "|r", 0.83, 0.69, 0.22)
+            tooltip:AddLine("|cffd4af37" .. Render(taText) .. "|r", 0.83, 0.69, 0.22)
         end
     end
     -- Gem affixes transferred from socketed gems (teal, with "(from gem)" suffix)
     if data.gemTexts then
         for _, gemText in ipairs(data.gemTexts) do
             if not addedSep then tooltip:AddLine(" "); addedSep = true end
-            tooltip:AddLine("|cff00CCCC" .. gemText .. " (from gem)|r", 0, 0.8, 0.8)
+            tooltip:AddLine("|cff00CCCC" .. L:F("FROM_GEM", gemText) .. "|r", 0, 0.8, 0.8)
         end
     end
     if addedSep then tooltip:Show() end
@@ -1100,7 +1106,7 @@ local function AppendImprintDesc(tooltip, spellId)
     local desc = imprintDescOverrides[spellId]
     if not desc or desc == "" then return end
     tooltip:AddLine(" ")
-    tooltip:AddLine("|cffd4af37[Imprint] " .. desc .. "|r", 1, 1, 1, true)
+    tooltip:AddLine("|cffd4af37" .. L.IMPRINT_TAG .. " " .. desc .. "|r", 1, 1, 1, true)
     tooltip:Show()
 end
 
@@ -1201,10 +1207,22 @@ AFXM.talentBonuses = {}  -- talentName -> total bonus ranks from all equipped it
 local _talentUpdatePending = false
 local _talentFramesHooked = {}  -- tracks which frames we've already hooked
 
-local function ParseTalentText(text)
-    local bonus, name = text:match("^%+(%d+) to (.+)$")
-    return tonumber(bonus), name
+-- (bonusRanks, localized talent name) from a raw talent-affix field; see AffixText.lua.
+local ParseTalentText = ItemAffixes_ParseTalent
+
+-- Turns a Blizzard format string such as TOOLTIP_TALENT_RANK ("Rank %d/%d",
+-- "等级 %d/%d", "Rang %d/%d"...) into a Lua pattern that matches the client's
+-- own rendered text in any locale. Every %d / %s becomes a capture.
+local function FormatToPattern(fmt)
+    local p = fmt:gsub("([%(%)%.%+%-%*%?%[%]%^%$])", "%%%1")
+    p = p:gsub("%%%d?%$?[ds]", "(.-)")
+    return "^" .. p .. "$"
 end
+
+-- The gold "+N affix bonus" line this addon appends to talent tooltips. Matched
+-- by its colour code, not its (translated) wording, so it is skipped when the
+-- number-scaling pass runs again over an already-decorated tooltip.
+local TALENT_BONUS_COLOR = "|cffd4af37"
 
 -- Returns true if talent buttons are currently visible.
 -- In this client the buttons are named PlayerTalentFrameTalent<N>.
@@ -1227,6 +1245,60 @@ function AFXM:ScheduleTalentUpdate()
 end
 
 -- Appends a bonus rank note to the talent tooltip for any talent that has an affix bonus.
+-- Shared by the default talent UI and DragonUI: edits the GameTooltip that SetTalent filled.
+function AFXM:DecorateTalentTooltip(currentRank, maxRank, bonus)
+    if not bonus or bonus <= 0 or not GameTooltip:IsShown() then return end
+    local effectiveRank = currentRank + bonus
+    -- When currentRank==0 the game previews rank-1 values in the description.
+    local displayedRank = (currentRank > 0) and currentRank or 1
+
+    -- 1. Rewrite "Rank X/Y" -> "Rank effectiveRank/Y", using the client's own
+    --    localized format so this works on every locale, not just English.
+    local rankLine = _G["GameTooltipTextLeft2"]
+    if rankLine then
+        local txt = rankLine:GetText() or ""
+        local rankFmt = TOOLTIP_TALENT_RANK or "Rank %d/%d"
+        local _, shownMax = txt:match(FormatToPattern(rankFmt))
+        if shownMax then
+            rankLine:SetText(string.format(rankFmt, effectiveRank, tonumber(shownMax) or maxRank))
+        end
+    end
+
+    -- 2. Scale numbers in description lines (linear assumption -- valid for all
+    --    current affixes; non-linear talents will use a lookup table once the
+    --    user's talent data file is delivered).
+    if effectiveRank ~= displayedRank then
+        local scale = effectiveRank / displayedRank
+        for i = 3, 10 do
+            local line = _G["GameTooltipTextLeft" .. i]
+            if not line then break end
+            local txt = line:GetText()
+            if not txt or txt == "" then break end
+            if txt:find(TALENT_BONUS_COLOR, 1, true) == 1 then break end
+            -- Match decimals first so "0.5" isn't split into "0" + "5".
+            local scaled = txt:gsub("%d+%.%d+", function(n)
+                local num = tonumber(n)
+                if not num then return n end
+                local result = num * scale
+                if result == math.floor(result) then
+                    return tostring(math.floor(result))
+                end
+                return string.format("%.1f", result)
+            end)
+            scaled = scaled:gsub("%d+", function(n)
+                local num = tonumber(n)
+                if not num then return n end
+                return tostring(math.floor(num * scale + 0.5))
+            end)
+            if scaled ~= txt then line:SetText(scaled) end
+        end
+    end
+
+    -- 3. Append gold bonus note and force tooltip resize.
+    GameTooltip:AddLine(TALENT_BONUS_COLOR .. L:F("TALENT_AFFIX_BONUS", bonus, effectiveRank, maxRank) .. "|r")
+    GameTooltip:Show()
+end
+
 -- GameTooltip:SetTalent is a C method we cannot intercept, so we append AFTER the
 -- button's own OnEnter completes (HookScript fires our fn after the original).
 -- _affixTipHooked guards against double-hooking when called multiple times.
@@ -1245,56 +1317,7 @@ local function HookTalentButtonTooltips()
                 local name, _, _, _, currentRank, maxRank = GetTalentInfo(ctab, capturedIdx)
                 if not name then return end
                 local bonus = AFXM.talentBonuses[name] or 0
-                if bonus <= 0 then return end
-                if not GameTooltip:IsShown() then return end
-
-                local effectiveRank = currentRank + bonus
-                -- When currentRank==0 the game previews rank-1 values in the description.
-                local displayedRank = (currentRank > 0) and currentRank or 1
-
-                -- 1. Rewrite "Rank X/Y" → "Rank effectiveRank/Y"
-                local rankLine = _G["GameTooltipTextLeft2"]
-                if rankLine then
-                    local txt = rankLine:GetText() or ""
-                    local newTxt = txt:gsub("Rank %d+", "Rank " .. effectiveRank, 1)
-                    if newTxt ~= txt then rankLine:SetText(newTxt) end
-                end
-
-                -- 2. Scale numbers in description lines (linear assumption — valid for all
-                --    current affixes; non-linear talents will use a lookup table once the
-                --    user's talent data file is delivered).
-                if effectiveRank ~= displayedRank then
-                    local scale = effectiveRank / displayedRank
-                    for i = 3, 10 do
-                        local line = _G["GameTooltipTextLeft" .. i]
-                        if not line then break end
-                        local txt = line:GetText()
-                        if not txt or txt == "" then break end
-                        if txt:find("affix bonus") then break end
-                        -- Match decimals first so "0.5" isn't split into "0" + "5".
-                        local scaled = txt:gsub("%d+%.%d+", function(n)
-                            local num = tonumber(n)
-                            if not num then return n end
-                            local result = num * scale
-                            if result == math.floor(result) then
-                                return tostring(math.floor(result))
-                            end
-                            return string.format("%.1f", result)
-                        end)
-                        scaled = scaled:gsub("%d+", function(n)
-                            local num = tonumber(n)
-                            if not num then return n end
-                            return tostring(math.floor(num * scale + 0.5))
-                        end)
-                        if scaled ~= txt then line:SetText(scaled) end
-                    end
-                end
-
-                -- 3. Append gold bonus note and force tooltip resize.
-                GameTooltip:AddLine("|cffd4af37+" .. bonus
-                    .. " affix bonus (effective "
-                    .. effectiveRank .. "/" .. maxRank .. ")|r")
-                GameTooltip:Show()
+                AFXM:DecorateTalentTooltip(currentRank, maxRank, bonus)
             end)
         end
     end
@@ -1346,6 +1369,22 @@ function AFXM:TryHookTalentFrames()
     end
 end
 
+-- DragonUI replaces the talent window with its own frames, so the PlayerTalentFrame hooks above
+-- never fire there. Our fork of DragonUI exposes TalentModule.RegisterRankBonus for this.
+local _dragonUIRegistered = false
+function AFXM:TryRegisterDragonUI()
+    if _dragonUIRegistered then return end
+    local tm = _G.DragonUI and _G.DragonUI.TalentModule
+    if not tm or type(tm.RegisterRankBonus) ~= "function" then return end
+    _dragonUIRegistered = true
+    tm.RegisterRankBonus(function(name)
+        return AFXM.talentBonuses[name] or 0
+    end, function(name, rank, maxRank, bonus)
+        AFXM:DecorateTalentTooltip(rank, maxRank, bonus)
+    end)
+    if AFX_DEBUG then print("|cff44DDFF[ItemAffixes]|r Registered DragonUI talent rank bonus") end
+end
+
 function AFXM:RebuildTalentBonuses()
     self.talentBonuses = {}
     if cache[255] then
@@ -1369,6 +1408,8 @@ function AFXM:RebuildTalentBonuses()
         end
     end
     self:UpdateTalentFrame()
+    local tm = _G.DragonUI and _G.DragonUI.TalentModule
+    if tm and tm.RefreshRankBonuses then pcall(tm.RefreshRankBonuses) end
     if AFXM:IsTalentDisplayActive() then
         self:ScheduleTalentUpdate()
     end
@@ -1643,7 +1684,7 @@ local function HookComparisonTooltip(tt)
     -- Path 1: SetInventoryItem("player", slot) — direct slot reference.
     pcall(function()
         hooksecurefunc(tt, "SetInventoryItem", function(self, unit, slot)
-            self._affixLinesKey = nil
+            ResetAffixKey(self)
             if unit == "player" then
                 AddAffixLines(self, 255, slot)
             elseif UnitIsPlayer(unit) then
@@ -1654,7 +1695,7 @@ local function HookComparisonTooltip(tt)
     -- Path 2: SetBagItem(bag, slot) — comparison against another bag item.
     pcall(function()
         hooksecurefunc(tt, "SetBagItem", function(self, bag, slot)
-            self._affixLinesKey = nil
+            ResetAffixKey(self)
             AddAffixLines(self, bag, slot)
         end)
     end)
@@ -1663,7 +1704,7 @@ local function HookComparisonTooltip(tt)
     -- uniqueId so we can use the already-cached bag=255 data.
     pcall(function()
         hooksecurefunc(tt, "SetHyperlink", function(self, link)
-            self._affixLinesKey = nil
+            ResetAffixKey(self)
             if not link then return end
             local slot = FindEquippedSlotByLink(link)
             if slot then
@@ -1686,6 +1727,35 @@ local function HookComparisonTooltip(tt)
             end
         end)
     end)
+    -- Path 4: the client refills ShoppingTooltip1/2 while the compare modifier
+    -- is held, not always through GameTooltip_ShowCompareItem, which wiped the
+    -- appended lines after a moment.  OnTooltipSetItem fires on every refill and
+    -- OnTooltipCleared resets the guard, so each refill gets the lines exactly
+    -- once.  (Ported from the coa branch, 2be5e81.)
+    if tt ~= ItemRefTooltip and tt.HookScript then
+        pcall(function()
+            tt:HookScript("OnTooltipCleared", function(self)
+                self._affixLinesKey = nil
+            end)
+            tt:HookScript("OnTooltipSetItem", function(self)
+                local _, link = self:GetItem()
+                if not link then return end
+                local slot = FindEquippedSlotByLink(link)
+                if not slot and (GetItemUniqueId(link) or 0) == 0 then
+                    -- No uniqueId in the link: match the equipped item by itemId.
+                    local itemId = link:match("item:(%d+)")
+                    for s = 1, 19 do
+                        local elink = GetInventoryItemLink("player", s)
+                        if elink and elink:match("item:(%d+)") == itemId then slot = s break end
+                    end
+                end
+                if not slot then return end
+                self._affixCompareEquipSlot = slot
+                AddAffixLines(self, 255, slot)
+            end)
+            tt._affixUsesClearHook = true
+        end)
+    end
     if AFX_DEBUG then
         local name = (tt.GetName and tt:GetName()) or "(unnamed)"
         print("|cff44DDFF[ItemAffixes]|r Hooked comparison tooltip: " .. name)
@@ -1787,7 +1857,7 @@ local function AddCompareTooltipAffixes()
             local resolvedSlot = ResolveEquippedSlot(invSlot)
             if resolvedSlot then
                 tt._affixCompareEquipSlot = resolvedSlot
-                tt._affixLinesKey = nil
+                ResetAffixKey(tt)
                 AddAffixLines(tt, 255, resolvedSlot)
             end
         end
@@ -1926,7 +1996,7 @@ local function CancelImprintApplyMode()
     _applyRuneSlot = nil
     HideApplyIndicator()
     HideApplyOverlay()
-    UIErrorsFrame:AddMessage("|cffA335EE[Imprint]|r Apply mode cancelled.")
+    UIErrorsFrame:AddMessage("|cffA335EE" .. L.IMPRINT_TAG .. "|r " .. L.IMPRINT_APPLY_CANCELLED)
 end
 
 local function FindHoveredBagSlot()
@@ -2043,8 +2113,8 @@ local function EnterImprintApplyMode(bag, slot, imprintName)
     _applyRuneSlot = slot
     ShowApplyIndicator(bag, slot)
     ShowApplyOverlay()
-    UIErrorsFrame:AddMessage("|cffA335EE[Imprint: " .. (imprintName or "?") .. "]|r "
-        .. "Left-click a target item to apply.  Right-click to cancel.")
+    UIErrorsFrame:AddMessage("|cffA335EE" .. L:F("IMPRINT_TAG_NAMED", imprintName or "?") .. "|r "
+        .. L.IMPRINT_APPLY_PROMPT)
 end
 
 -- Only enter apply mode here (right-click rune when NOT in apply mode).
@@ -2106,7 +2176,7 @@ local function Init()
         end
         if not desc or desc == "" then return end
         self:AddLine(" ")
-        self:AddLine("|cffd4af37[Imprint] " .. desc .. "|r", 1, 1, 1, true)
+        self:AddLine("|cffd4af37" .. L.IMPRINT_TAG .. " " .. desc .. "|r", 1, 1, 1, true)
         _inImprintAppend = true
         self:Show()
         _inImprintAppend = false
@@ -2326,6 +2396,7 @@ local function Init()
     -- Talent UI may be lazy-loaded; TryHookTalentFrames is also called on every
     -- ADDON_LOADED event so hooks are set up whenever the frames become available.
     AFXM:TryHookTalentFrames()
+    AFXM:TryRegisterDragonUI()
 
     -- Hook character sheet crit display to show SpellMod crit bonus.
     -- CharacterFrame may also be lazy-loaded; TryHookCritDisplay is called on every
@@ -2366,6 +2437,7 @@ frame:SetScript("OnEvent", function(self, event, ...)
         TryHookCritDisplay()
         TryHookInspectFrame()
         TryHookShoppingTooltips()
+        AFXM:TryRegisterDragonUI()
 
     elseif event == "CHAT_MSG_ADDON" then
         local pfx, msg = ...
@@ -2379,6 +2451,7 @@ frame:SetScript("OnEvent", function(self, event, ...)
         pendingAuctionReq  = {}
         auctionGroupOffset = {}
         AFXM:SendToServer("CONFIG")
+        AFXM:SendToServer("SETTINGS")
         AFXM:SendToServer("ALLDATA")
         worldEntered = true
         if #pendingSwaps > 0 then
@@ -2511,21 +2584,21 @@ BINDING_HEADER_ITEMAFFIXES    = "Item Affixes"
 BINDING_NAME_ITEMAFFIXES_ROLL = "Roll Item Affix (hover item + use key)"
 
 -- ============================================================================
--- /roll — hover a bag item then type /roll
+-- /affixroll — hover a bag item then type /affixroll (not /roll: that is WoW's built-in random roll)
 -- ============================================================================
 
-SLASH_ROLLAFFIX1 = "/roll"
+SLASH_ROLLAFFIX1 = "/affixroll"
 SlashCmdList["ROLLAFFIX"] = function()
     local focus = GetMouseFocus()
     if not focus then
-        print("|cff44DDFF[ItemAffixes]|r Hover over a bag item first, then type /roll.")
+        print("|cff44DDFF[ItemAffixes]|r " .. L.ROLL_HOVER_FIRST)
         return
     end
     local name = focus:GetName() or ""
     if name:find("^ContainerFrame%d+Item") then
         TryRollBagItem(focus:GetParent():GetID(), focus:GetID())
     else
-        print("|cff44DDFF[ItemAffixes]|r Not hovering a bag item (hovering: " .. name .. ")")
+        print("|cff44DDFF[ItemAffixes]|r " .. L:F("ROLL_NOT_BAG_ITEM", name))
     end
 end
 
@@ -2557,7 +2630,11 @@ end
 
 SLASH_ITEMAFFIXES1 = "/affixes"
 SlashCmdList["ITEMAFFIXES"] = function(msg)
-    if msg == "debug" then
+    if msg == "options" or msg == "config" then
+        if AFXM.OpenOptions then AFXM:OpenOptions() end
+        return
+
+    elseif msg == "debug" then
         AFX_DEBUG = not AFX_DEBUG
         print("|cff44DDFF[ItemAffixes]|r Debug " .. (AFX_DEBUG and "ON" or "OFF"))
         return

@@ -3,18 +3,23 @@
 -- AFX_DEBUG is declared in ItemAffixes.lua (the shared global).
 -- Set AFX_DEBUG = true in ItemAffixes.lua to enable verbose logging for both files.
 
-local CLASS_SPEC_NAMES = {
-    WARRIOR     = {"Arms",          "Fury",         "Protection"},
-    PALADIN     = {"Holy",          "Protection",   "Retribution"},
-    HUNTER      = {"Beast Mastery", "Marksmanship", "Survival"},
-    ROGUE       = {"Assassination", "Combat",       "Subtlety"},
-    PRIEST      = {"Discipline",    "Holy",         "Shadow"},
-    DEATHKNIGHT = {"Blood",         "Frost",        "Unholy"},
-    SHAMAN      = {"Elemental",     "Enhancement",  "Restoration"},
-    MAGE        = {"Arcane",        "Fire",         "Frost"},
-    WARLOCK     = {"Affliction",    "Demonology",   "Destruction"},
-    DRUID       = {"Balance",       "Feral Combat", "Restoration"},
-}
+local L = ItemAffixes_L
+
+-- Talent tree names for the player's class, straight from the client so they are
+-- already in the player's language ("Arms"/"武器"/"Waffen"...).
+local function GetSpecNames()
+    local names = {}
+    for i = 1, 3 do
+        names[i] = (GetTalentTabInfo and GetTalentTabInfo(i)) or L:F("TREE_N", i)
+    end
+    return names
+end
+
+-- Primary stat button label: Blizzard's own localized SPELL_STATn_NAME global
+-- (1=Strength 2=Agility 3=Stamina 4=Intellect 5=Spirit), ours as a fallback.
+local function PrimaryStatName(blizzIndex, key)
+    return _G["SPELL_STAT" .. blizzIndex .. "_NAME"] or L[key]
+end
 
 -- Creates a mutually-exclusive toggle button inside a parent frame.
 -- group: shared table; clicking any button refreshes all others.
@@ -156,10 +161,10 @@ function AFXM:ShowRollFrame(bag, slot, affixSlot, options, rerolls, lockedMask, 
         ts._height = 44
         local tLbl = ts:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         tLbl:SetPoint("TOPLEFT", ts, "TOPLEFT", 0, 0)
-        tLbl:SetText("Roll type:")
+        tLbl:SetText(L.ROLL_TYPE_LABEL)
         tLbl:SetTextColor(0.9, 0.9, 0.6)
         local tg = {}
-        local typeInfo = {{"Any", 0, 60}, {"Stats", 1, 60}, {"Class Skills", 2, 100}}
+        local typeInfo = {{L.ANY, 0, 60}, {L.STATS, 1, 60}, {L.CLASS_SKILLS, 2, 100}}
         local prevB
         for i, info in ipairs(typeInfo) do
             local b = BuildToggleBtn(ts, info[1], info[3], tg, info[2], "AFX_PREF_TYPE")
@@ -184,19 +189,19 @@ function AFXM:ShowRollFrame(bag, slot, affixSlot, options, rerolls, lockedMask, 
         ss._height = 78
         local sLbl = ss:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         sLbl:SetPoint("TOPLEFT", ss, "TOPLEFT", 0, 0)
-        sLbl:SetText("Spec:")
+        sLbl:SetText(L.SPEC_LABEL)
         sLbl:SetTextColor(0.9, 0.9, 0.6)
         local sDesc1 = ss:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         sDesc1:SetPoint("TOPLEFT", sLbl, "BOTTOMLEFT", 0, -2)
-        sDesc1:SetText("Selects which spec's passive talent bonus can roll on this item.")
+        sDesc1:SetText(L.SPEC_DESC1)
         sDesc1:SetTextColor(0.65, 0.65, 0.65)
         local sDesc2 = ss:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         sDesc2:SetPoint("TOPLEFT", sDesc1, "BOTTOMLEFT", 0, -1)
-        sDesc2:SetText("Also doubles the chance of rolling class affixes for that spec tree.")
+        sDesc2:SetText(L.SPEC_DESC2)
         sDesc2:SetTextColor(0.65, 0.65, 0.65)
         local sg = {}
         local specBtns = {}
-        specBtns[1] = BuildToggleBtn(ss, "Any", 52, sg, 255, "AFX_PREF_SPEC")
+        specBtns[1] = BuildToggleBtn(ss, L.ANY, 52, sg, 255, "AFX_PREF_SPEC")
         specBtns[1]:SetPoint("TOPLEFT", sDesc2, "BOTTOMLEFT", 0, -4)
         for i = 2, 4 do
             specBtns[i] = BuildToggleBtn(ss, "?", 86, sg, i - 2, "AFX_PREF_SPEC")
@@ -212,10 +217,11 @@ function AFXM:ShowRollFrame(bag, slot, affixSlot, options, rerolls, lockedMask, 
         rs._height = 44
         local rLbl = rs:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         rLbl:SetPoint("TOPLEFT", rs, "TOPLEFT", 0, 0)
-        rLbl:SetText("Stat family:")
+        rLbl:SetText(L.STAT_FAMILY_LABEL)
         rLbl:SetTextColor(0.9, 0.9, 0.6)
         local rg = {}
-        local roleInfo = {{"Any",0,48},{"Tank",4,52},{"Physical",2,68},{"Caster",1,58},{"Healer",8,58},{"Ranged",16,62}}
+        local roleInfo = {{L.ANY,0,48},{L.ROLE_TANK,4,52},{L.ROLE_PHYSICAL,2,68},{L.ROLE_CASTER,1,58},
+                          {L.ROLE_HEALER,8,58},{L.ROLE_RANGED,16,62}}
         prevB = nil
         for i, info in ipairs(roleInfo) do
             local b = BuildToggleBtn(rs, info[1], info[3], rg, info[2], "AFX_PREF_ROLE")
@@ -232,10 +238,11 @@ function AFXM:ShowRollFrame(bag, slot, affixSlot, options, rerolls, lockedMask, 
         ms._height = 44
         local mLbl = ms:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         mLbl:SetPoint("TOPLEFT", ms, "TOPLEFT", 0, 0)
-        mLbl:SetText("Main stat:")
+        mLbl:SetText(L.MAIN_STAT_LABEL)
         mLbl:SetTextColor(0.9, 0.9, 0.6)
         local mg = {}
-        local mainInfo = {{"Any",0,48},{"Strength",1,74},{"Agility",2,68},{"Intellect",3,78},{"Spirit",4,62}}
+        local mainInfo = {{L.ANY,0,48},{PrimaryStatName(1, "STAT_STRENGTH"),1,74},{PrimaryStatName(2, "STAT_AGILITY"),2,68},
+                          {PrimaryStatName(4, "STAT_INTELLECT"),3,78},{PrimaryStatName(5, "STAT_SPIRIT"),4,62}}
         prevB = nil
         for i, info in ipairs(mainInfo) do
             local b = BuildToggleBtn(ms, info[1], info[3], mg, info[2], "AFX_PREF_MAIN")
@@ -293,7 +300,7 @@ function AFXM:ShowRollFrame(bag, slot, affixSlot, options, rerolls, lockedMask, 
         f._rerollBtn:Hide()
     end  -- end one-time build
 
-    f._title:SetText("Choose an Affix")
+    f._title:SetText(L.CHOOSE_AN_AFFIX)
     f._numOpts = #options
     f._rerolls = rerolls
 
@@ -342,7 +349,7 @@ function AFXM:ShowRollFrame(bag, slot, affixSlot, options, rerolls, lockedMask, 
             local isCrit    = prefix == "!"
             local dispText  = (isImprint or isCrit) and options[i]:sub(2) or options[i]
             if isImprint then
-                row.optBtn:SetText("|cffA335EE[Imprint] " .. dispText .. "|r")
+                row.optBtn:SetText("|cffA335EE" .. L.IMPRINT_TAG .. " " .. dispText .. "|r")
                 row.optBtn._glowing = false
                 row.optBtn._glow:SetAlpha(0)
             elseif isCrit then
@@ -370,8 +377,7 @@ function AFXM:ShowRollFrame(bag, slot, affixSlot, options, rerolls, lockedMask, 
     end
 
     -- Update spec button labels for this character's class
-    local _, classFile = UnitClass("player")
-    local specs = CLASS_SPEC_NAMES[classFile] or {"Tree 1", "Tree 2", "Tree 3"}
+    local specs = GetSpecNames()
     local sb = f._specSection._specBtns
     for i = 1, 3 do
         sb[i + 1]._label = specs[i]
@@ -390,7 +396,7 @@ function AFXM:ShowRollFrame(bag, slot, affixSlot, options, rerolls, lockedMask, 
 
     -- Configure reroll button
     if rerolls > 0 then
-        f._rerollBtn:SetText("Reroll (" .. rerolls .. ")")
+        f._rerollBtn:SetText(L:F("REROLL_N", rerolls))
         if anyUnlocked then
             f._rerollBtn:Enable()
             f._rerollBtn:SetAlpha(1.0)
@@ -472,7 +478,7 @@ function AFXM:ShowRollMenu(bag, slot, rollsLeft, isGem, classSkillsBlocked)
         f._title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
         f._title:SetPoint("TOP", f, "TOP", 0, -14)
         f._title:SetTextColor(1, 0.82, 0)
-        f._title:SetText("Choose Your Affix")
+        f._title:SetText(L.CHOOSE_YOUR_AFFIX)
 
         f._subtitle = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         f._subtitle:SetPoint("TOP", f._title, "BOTTOM", 0, -4)
@@ -488,10 +494,10 @@ function AFXM:ShowRollMenu(bag, slot, rollsLeft, isGem, classSkillsBlocked)
         f._typeSection = ts
         local tLbl = ts:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         tLbl:SetPoint("TOPLEFT", ts, "TOPLEFT", 0, 0)
-        tLbl:SetText("What to roll?")
+        tLbl:SetText(L.WHAT_TO_ROLL)
         tLbl:SetTextColor(0.9, 0.9, 0.6)
         local tg = {}
-        local typeInfo = {{"Any", 0, 65}, {"Stats", 1, 65}, {"Class Skills", 2, 115}}
+        local typeInfo = {{L.ANY, 0, 65}, {L.STATS, 1, 65}, {L.CLASS_SKILLS, 2, 115}}
         local prevB
         for i, info in ipairs(typeInfo) do
             local b = BuildToggleBtn(ts, info[1], info[3], tg, info[2], "AFX_PREF_TYPE")
@@ -520,19 +526,19 @@ function AFXM:ShowRollMenu(bag, slot, rollsLeft, isGem, classSkillsBlocked)
         f._specSection = ss
         local sLbl = ss:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         sLbl:SetPoint("TOPLEFT", ss, "TOPLEFT", 0, 0)
-        sLbl:SetText("Talent Tree:")
+        sLbl:SetText(L.TALENT_TREE_LABEL)
         sLbl:SetTextColor(0.9, 0.9, 0.6)
         local sDesc1 = ss:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         sDesc1:SetPoint("TOPLEFT", sLbl, "BOTTOMLEFT", 0, -2)
-        sDesc1:SetText("Selects which spec's passive talent bonus can roll on this item.")
+        sDesc1:SetText(L.SPEC_DESC1)
         sDesc1:SetTextColor(0.65, 0.65, 0.65)
         local sDesc2 = ss:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         sDesc2:SetPoint("TOPLEFT", sDesc1, "BOTTOMLEFT", 0, -1)
-        sDesc2:SetText("Also doubles the chance of rolling class affixes for that spec tree.")
+        sDesc2:SetText(L.SPEC_DESC2)
         sDesc2:SetTextColor(0.65, 0.65, 0.65)
         local sg = {}
         local specBtns = {}
-        specBtns[1] = BuildToggleBtn(ss, "Any", 60, sg, 255, "AFX_PREF_SPEC")
+        specBtns[1] = BuildToggleBtn(ss, L.ANY, 60, sg, 255, "AFX_PREF_SPEC")
         specBtns[1]:SetPoint("TOPLEFT", sDesc2, "BOTTOMLEFT", 0, -4)
         for i = 2, 4 do
             specBtns[i] = BuildToggleBtn(ss, "Spec"..i, 95, sg, i-2, "AFX_PREF_SPEC")
@@ -548,10 +554,11 @@ function AFXM:ShowRollMenu(bag, slot, rollsLeft, isGem, classSkillsBlocked)
         f._roleSection = rs
         local rLbl = rs:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         rLbl:SetPoint("TOPLEFT", rs, "TOPLEFT", 0, 0)
-        rLbl:SetText("Stat family?")
+        rLbl:SetText(L.STAT_FAMILY_Q)
         rLbl:SetTextColor(0.9, 0.9, 0.6)
         local rg = {}
-        local roleInfo = {{"Any",0,55},{"Tank",4,60},{"Physical",2,80},{"Caster",1,65},{"Healer",8,65},{"Ranged",16,75}}
+        local roleInfo = {{L.ANY,0,55},{L.ROLE_TANK,4,60},{L.ROLE_PHYSICAL,2,80},{L.ROLE_CASTER,1,65},
+                          {L.ROLE_HEALER,8,65},{L.ROLE_RANGED,16,75}}
         prevB = nil
         for i, info in ipairs(roleInfo) do
             local b = BuildToggleBtn(rs, info[1], info[3], rg, info[2], "AFX_PREF_ROLE")
@@ -568,10 +575,11 @@ function AFXM:ShowRollMenu(bag, slot, rollsLeft, isGem, classSkillsBlocked)
         f._mainSection = ms
         local mLbl = ms:CreateFontString(nil, "OVERLAY", "GameFontNormal")
         mLbl:SetPoint("TOPLEFT", ms, "TOPLEFT", 0, 0)
-        mLbl:SetText("Main stat?")
+        mLbl:SetText(L.MAIN_STAT_Q)
         mLbl:SetTextColor(0.9, 0.9, 0.6)
         local mg = {}
-        local mainInfo = {{"Any",0,55},{"Strength",1,85},{"Agility",2,80},{"Intellect",3,90},{"Spirit",4,70}}
+        local mainInfo = {{L.ANY,0,55},{PrimaryStatName(1, "STAT_STRENGTH"),1,85},{PrimaryStatName(2, "STAT_AGILITY"),2,80},
+                          {PrimaryStatName(4, "STAT_INTELLECT"),3,90},{PrimaryStatName(5, "STAT_SPIRIT"),4,70}}
         prevB = nil
         for i, info in ipairs(mainInfo) do
             local b = BuildToggleBtn(ms, info[1], info[3], mg, info[2], "AFX_PREF_MAIN")
@@ -615,7 +623,7 @@ function AFXM:ShowRollMenu(bag, slot, rollsLeft, isGem, classSkillsBlocked)
         -- Roll Affix button (always shown at bottom)
         f._rollBtn = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
         f._rollBtn:SetSize(140, 34)
-        f._rollBtn:SetText("Roll Affix")
+        f._rollBtn:SetText(L.ROLL_AFFIX)
         f._rollBtn:SetPoint("BOTTOM", f, "BOTTOM", 0, 16)
 
         f:SetScript("OnHide", function()
@@ -635,11 +643,10 @@ function AFXM:ShowRollMenu(bag, slot, rollsLeft, isGem, classSkillsBlocked)
     f._slot  = slot
     f._isGem = isGem or false
 
-    f._subtitle:SetText("Rolls remaining: " .. rollsLeft)
+    f._subtitle:SetText(L:F("ROLLS_REMAINING", rollsLeft))
 
     -- Populate spec button labels for this character's class
-    local _, classFile = UnitClass("player")
-    local specs = CLASS_SPEC_NAMES[classFile] or {"Tree 1", "Tree 2", "Tree 3"}
+    local specs = GetSpecNames()
     local sb = f._specSection._specBtns
     for i = 1, 3 do
         sb[i+1]._label = specs[i]

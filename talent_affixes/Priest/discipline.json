@@ -51,16 +51,17 @@
     {"_todo": "Unbreakable Will (5r, tier 1) — Reduces duration of Stun/Fear/Silence/Polymorph/Banish by 6%/rank. Mechanic resistance, not implementable as SpellMod."},
 
     {
-      "id": 140,
+      "id": 140, "_qa_2026_12_03": "family_flags and spellmod_op taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Twin Disciplines",
+      "talent_spell_id": 47586,
       "class": "PRIEST",
       "spec_tree": 0,
       "max_rank": 5,
       "spell_family": "PRIEST",
-      "family_flags": [4294967295, 4294967295, 4294967295],
+      "family_flags": [2581594112, 622610, 0],
       "carrier_spell": 17,
       "carrier_name": "Power Word: Shield",
-      "spellmod_op": "ALL_EFFECTS",
+      "spellmod_op": "DAMAGE",
       "spellmod_type": "PCT",
       "value_per_rank": 1,
       "notes": "Instant spell damage+healing +1%/rank. All-ones matches every Priest spell.",
@@ -70,13 +71,14 @@
     {"_section": "── Tier 2 (5 pts) ───────────────────────────────────────"},
 
     {
-      "id": 141,
+      "id": 141, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Silent Resolve",
+      "talent_spell_id": 14523,
       "class": "PRIEST",
       "spec_tree": 0,
       "max_rank": 3,
       "spell_family": "PRIEST",
-      "family_flags": [4294967295, 4294967295, 4294967295],
+      "family_flags": [16, 0, 0],
       "carrier_spell": 17,
       "carrier_name": "Power Word: Shield",
       "spellmod_op": "THREAT",
@@ -89,6 +91,7 @@
     {
       "id": 142,
       "name": "Improved Inner Fire",
+      "talent_spell_id": 14747,
       "class": "PRIEST",
       "spec_tree": 0,
       "max_rank": 3,
@@ -106,6 +109,7 @@
     {
       "id": 143,
       "name": "Improved Mana Burn",
+      "talent_spell_id": 14750,
       "class": "PRIEST",
       "spec_tree": 0,
       "max_rank": 2,
@@ -128,6 +132,7 @@
     {
       "id": 144,
       "name": "Improved Power Word: Fortitude",
+      "talent_spell_id": 14749,
       "class": "PRIEST",
       "spec_tree": 0,
       "max_rank": 2,
@@ -147,13 +152,14 @@
     {"_todo": "Martyrdom (2r, tier 4) — Proc-based: after being hit, gain reduced threat and crit chance bonus. Requires hit-taken trigger, not implementable as SpellMod."},
 
     {
-      "id": 145,
+      "id": 145, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Absolution",
+      "talent_spell_id": 33167,
       "class": "PRIEST",
       "spec_tree": 0,
       "max_rank": 3,
       "spell_family": "PRIEST",
-      "family_flags": [0, 1, 0],
+      "family_flags": [0, 129, 0],
       "carrier_spell": 988,
       "carrier_name": "Dispel Magic",
       "spellmod_op": "COST",
@@ -169,13 +175,14 @@
     {"_section": "── Tier 5 (20 pts) ──────────────────────────────────────"},
 
     {
-      "id": 146,
+      "id": 146, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Mental Agility",
+      "talent_spell_id": 14520,
       "class": "PRIEST",
       "spec_tree": 0,
       "max_rank": 5,
       "spell_family": "PRIEST",
-      "family_flags": [4294967295, 4294967295, 4294967295],
+      "family_flags": [2470560111, 371, 8192],
       "carrier_spell": 17,
       "carrier_name": "Power Word: Shield",
       "spellmod_op": "COST",
@@ -186,8 +193,9 @@
     },
 
     {
-      "id": 50,
+      "id": 50, "_qa_2026_12_03": "family_flags and spellmod_op taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Improved Power Word: Shield",
+      "talent_spell_id": 14748,
       "class": "PRIEST",
       "spec_tree": 0,
       "max_rank": 3,
@@ -195,7 +203,7 @@
       "family_flags": [1, 0, 0],
       "carrier_spell": 17,
       "carrier_name": "Power Word: Shield",
-      "spellmod_op": "DAMAGE",
+      "spellmod_op": "ALL_EFFECTS",
       "spellmod_type": "PCT",
       "value_per_rank": 5,
       "notes": "Power Word: Shield absorb +5% per rank — flags confirmed: 0x1=1 (mask0 bit0). Exclude mask2=1024 (shared Priest marker).",
@@ -211,6 +219,7 @@
     {
       "id": 147,
       "name": "Focused Power",
+      "talent_spell_id": 33186,
       "class": "PRIEST",
       "spec_tree": 0,
       "max_rank": 2,
@@ -234,6 +243,7 @@
     {
       "id": 148,
       "name": "Renewed Hope",
+      "talent_spell_id": 57470,
       "class": "PRIEST",
       "spec_tree": 0,
       "max_rank": 2,
@@ -251,6 +261,7 @@
     {
       "id": 53,
       "name": "Improved Flash Heal",
+      "talent_spell_id": 63504,
       "class": "PRIEST",
       "spec_tree": 0,
       "max_rank": 3,
@@ -270,13 +281,14 @@
     {"_todo": "Rapture (5r, tier 8) — Mana return when PW:Shield is fully absorbed or dispelled. Complex proc mechanic, not implementable as SpellMod."},
 
     {
-      "id": 149,
+      "id": 149, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Aspiration",
+      "talent_spell_id": 47507,
       "class": "PRIEST",
       "spec_tree": 0,
       "max_rank": 2,
       "spell_family": "PRIEST",
-      "family_flags": [2147483648, 805310464, 0],
+      "family_flags": [0, 1887436800, 0],
       "carrier_spell": 33206,
       "carrier_name": "Pain Suppression",
       "spellmod_op": "COOLDOWN",

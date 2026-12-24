@@ -57,6 +57,31 @@ Switch modes with `ItemAffixes.LootMode` (`1` = D3, `0` = Manual) — see
 </details>
 
 <details>
+<summary><b>Player options and Playerbots — each player chooses</b></summary>
+
+`LootMode` is the server default. Each player can override it for their own character in the
+addon's options panel (**Interface → AddOns → Item Affixes**, or `/affixes options`):
+
+- **Rolling affixes on my gear** — Server default, **Manual** (pick from options) or **Auto**
+  (roll on pickup, suited to class and spec: main stat, role and talent tree). Applies to items
+  received from then on. Servers can turn the choice off with `ItemAffixes.AllowPlayerRollMode = 0`.
+- **My bots roll affixes on their gear** (only shown when [mod-playerbots](https://github.com/liyunfan1223/mod-playerbots)
+  is installed) — bots have no roll UI, so their gear only ever auto-rolls, suited to the bot's own
+  class and spec. Off: their new gear keeps its slots UNROLLED. Turning it on rolls the unrolled
+  gear of the bots in your group at once; a bot also rolls when it equips unrolled gear or joins
+  your group, and you get a chat line saying what it rolled.
+
+Bots nobody commands follow `ItemAffixes.Playerbots.UnownedBotsRoll`, and
+`ItemAffixes.Playerbots.Enable = 0` leaves bots out of the affix system entirely (no slots, no
+rolls, no hook work — for servers with many random bots). GMs can roll a bot's unrolled gear by
+hand with `.affix botroll bot <name>`, `.affix botroll group` or `.affix botroll raid`.
+
+Bot rolling (`.affix botroll`, alt-bot auto-roll) is based on work by **Rykaerdoe**; leaving bots
+out (`ExcludePlayerbots`) on work by **Kainodyn**.
+
+</details>
+
+<details>
 <summary><b>Manual Mode — Alt+Click to roll, choose, and reroll</b></summary>
 
 1. **Acquisition** — when an item enters a player's bags, the module assigns 1–3 unrolled affix
@@ -398,6 +423,10 @@ Each script does one focused thing. Run them in order:
 
 If the WoW client is on a separate machine, copy both new MPQ files from your Data folder to that machine after step 3.
 
+**Non-English clients.** The patch carries the server's DBCs, extracted from an English client, so in a German, French, ... client every spell and enchant in it would show a blank name. With Python 3 installed, step 3 fills in the other languages afterwards (`tools/locale_patches/localize_patches.py`, also run on its own): each language your client `Data` folder has a folder for gets its own text, read with [Ladik's MPQ Editor](http://www.zezula.net/en/mpq/download.html) (set `MPQEDITOR` in `config.bat`), plus our custom spells translated where `imprints/custom_spell_locales/<lang>.json` has them; every other language gets English. It also fills in other modules' plain DBC patches in the same client.
+
+> No client files ship with this mod. Every MPQ is built on your machine from your own client and server files; never commit or share the generated MPQs or `tools/locale_patches/.stock_cache/` — they contain Blizzard data.
+
 </details>
 
 <details open>
@@ -418,6 +447,15 @@ Copy `addon\ItemAffixesToast\` alongside `ItemAffixes\` the same way, or skip it
 works identically either way. The sound is set by `AFX_TOAST_SOUND_ID` near the top of
 `ItemAffixesToast.lua` — change the ID there for a different sound. Toggle it independently in
 the in-game AddOns list.
+
+**Using DragonUI?** [DragonUI](https://github.com/NeticSoul/DragonUI) replaces the default talent
+window, so talent affix bonus ranks (shown in gold on the talent tree, with the bonus in the
+tooltip) need a small hook in DragonUI itself. That hook (`TalentModule.RegisterRankBonus`) is in
+Kainodyn's fork, branch
+[`azerothcore-wotlk`](https://github.com/Kainodyn/DragonUI/tree/azerothcore-wotlk) (commit
+`a2eef68`), and not yet in the original DragonUI. ItemAffixes picks it up automatically when it is
+there; with any other DragonUI, or none, everything else works the same and only that talent-tree
+display is missing.
 
 </details>
 
@@ -709,12 +747,29 @@ After editing, run `scripts\update\affixes.bat` (or `.sh`) to regenerate and app
 Edit the appropriate `class_affixes/[class].json`. Key fields: `spell_family`, `family_flags[3]`,
 `carrier_spell`, `spellmod_op`, `spellmod_type`, `spellmod_value`.
 
-Use `SPELLS_REFERENCE.csv` to look up spell IDs and family flags.
+Look up spell IDs and family flags (`SpellClassSet`, `SpellClassMask_1/2/3`) in your server's `Spell.dbc` with any DBC viewer; all ranks of a spell are in the world DB's `spell_ranks` table.
+
+Players see the affix through the addon, in their own language, built from display data rather
+than from `name` (`name` stays for GM output). Each effect needs a `display` key naming its phrase
+(`DAMAGE_PCT`, `CRIT_PCT`, `CAST_MS`, `COOLDOWN_S`, ... the `FX_*` keys in
+`addon/ItemAffixes/Locales/enUS.lua`; `"-"` hides an effect already covered by another phrase).
+The heading is the carrier spell's name; when it should read differently, set `display_spell` (a
+spell with the right name) or `display_label` (a `LABEL_*` key in the locale files). Check with:
+
+```
+python tools/check_display_keys.py <server>/data/dbc/Spell.dbc
+```
+
+It renders every affix in English from that data and fails if it differs from `name`.
 
 ### Talent affixes
 
 Edit the appropriate `talent_affixes/<Class>/<spec>.json` (spec-specific, `spec_tree=0/1/2`).
 Only add talents with `max_rank >= 2` (single-rank talents are excluded by design).
+Set `talent_spell_id` to the real talent's rank-1 spell (the addon shows its localized name), plus
+`qualifier_spell_id` when the affix covers one spell of that talent ("Blood Spatter (Garrote)").
+If the talent does not exist in 3.3.5 under that name, use `display_label` instead.
+`tools/check_display_keys.py` checks these too.
 
 ### Imprints
 
@@ -731,6 +786,36 @@ After any JSON edits: **run `scripts\update\affixes.bat`** (or `.sh`) from the m
 </details>
 
 ---
+
+## Translating
+
+The addon speaks the player's client language. The server never sends English text: it sends
+short codes (affix, stat, talent, imprint and message tokens) that the addon renders from its
+locale files, and spell, item and zone names come straight from the player's own client, so
+they are already in the right language.
+
+| Language | Addon text | Custom spells |
+|---|---|---|
+| English (`enUS`) | reference | reference |
+| German (`deDE`) | machine draft | machine draft |
+| Simplified Chinese (`zhCN`) | machine draft | — |
+| Traditional Chinese (`zhTW`) | machine draft | — |
+
+**Native speakers are very welcome** — open a pull request that corrects a draft or adds a
+language. Anything not translated falls back to English, so a partial translation is fine.
+
+**Addon text** — `addon/ItemAffixes/Locales/<code>.lua`
+1. Copy `enUS.lua` to your client's code (`deDE`, `frFR`, `esES`, `esMX`, `ruRU`, `koKR`,
+   `zhCN`, `zhTW`) and change the `ItemAffixes_RegisterLocale("enUS", ...)` line to that code.
+2. Translate the values; never the keys. Keep every `%s`/`%d` placeholder in the same order,
+   keep `|c...|r` colour codes intact, and write a literal percent sign as `%%`.
+3. Add the file to `ItemAffixes.toc` after the other `Locales\` lines.
+
+**Custom spells** (imprint and Arcane Shot variants, Player Progression auras) —
+`imprints/custom_spell_locales/<code>.json`, keyed by spell id with optional `name`, `rank`,
+`description` and `aura_description` (see `deDE.json`; the English text is in
+`imprints/custom_spells.json`). Server admins get them into the client the next time they run
+the client patch step (see Installation → Non-English clients).
 
 ## Directory Structure
 

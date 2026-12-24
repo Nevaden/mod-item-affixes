@@ -1,0 +1,158 @@
+{
+  "_comment": "German (deDE) text for our custom spells, read by tools/locale_patches/localize_patches.py. Keys = spell id; fields name / rank / description / aura_description, each optional (missing = English). Draft translation, corrections welcome.",
+  "600002": {
+    "name": "Himmlische Resonanz",
+    "description": "Belegt das Ziel mit Himmlischer Resonanz. 8 Sek. lang strahlt jede Sekunde Heilige Nova von seiner Position aus.",
+    "aura_description": "Strahlt jede Sekunde Heilige Nova aus."
+  },
+  "600003": {
+    "name": "Verschwindendes Meucheln",
+    "description": "Springt per Schattenschritt zu Eurem Ziel und meuchelt es sofort. Löst die Abklingzeit von Schattenschritt nicht aus."
+  },
+  "699002": {
+    "name": "Arkaner Schuss: Biss",
+    "description": "Ein spontaner Schuss, der Arkanschaden verursacht und das Ziel mit Schlangenbiss belegt."
+  },
+  "699001": {
+    "name": "Arkaner Schuss: Mehrfach",
+    "description": "Ein spontaner Schuss, der Arkanschaden verursacht und zusätzlich einen weiteren Gegner in der Nähe mit vollem Schaden trifft."
+  },
+  "699004": {
+    "name": "Arkaner Schuss: Mehrfach",
+    "description": "Ein spontaner Schuss, der Arkanschaden verursacht und zusätzlich 2 weitere Gegner in der Nähe mit vollem Schaden trifft."
+  },
+  "699006": {
+    "name": "Arkaner Schuss: Mehrfach",
+    "description": "Ein spontaner Schuss, der Arkanschaden verursacht und zusätzlich 3 weitere Gegner in der Nähe mit vollem Schaden trifft."
+  },
+  "699008": {
+    "name": "Arkaner Schuss: Mehrfach",
+    "description": "Ein spontaner Schuss, der Arkanschaden verursacht und zusätzlich 4 weitere Gegner in der Nähe mit vollem Schaden trifft."
+  },
+  "699010": {
+    "name": "Arkaner Schuss: Mehrfach",
+    "description": "Ein spontaner Schuss, der Arkanschaden verursacht und zusätzlich 5 weitere Gegner in der Nähe mit vollem Schaden trifft."
+  },
+  "699012": {
+    "name": "Arkaner Schuss: Mehrfach",
+    "description": "Ein spontaner Schuss, der Arkanschaden verursacht und zusätzlich 6 weitere Gegner in der Nähe mit vollem Schaden trifft."
+  },
+  "699014": {
+    "name": "Arkaner Schuss: Mehrfach",
+    "description": "Ein spontaner Schuss, der Arkanschaden verursacht und zusätzlich 7 weitere Gegner in der Nähe mit vollem Schaden trifft."
+  },
+  "699016": {
+    "name": "Arkaner Schuss: Mehrfach",
+    "description": "Ein spontaner Schuss, der Arkanschaden verursacht und zusätzlich 8 weitere Gegner in der Nähe mit vollem Schaden trifft."
+  },
+  "699018": {
+    "name": "Arkaner Schuss: Mehrfach",
+    "description": "Ein spontaner Schuss, der Arkanschaden verursacht und zusätzlich 9 weitere Gegner in der Nähe mit vollem Schaden trifft."
+  },
+  "699003": {
+    "name": "Arkaner Schuss: Mehrfachbiss",
+    "description": "Ein spontaner Schuss, der Arkanschaden verursacht, zusätzlich einen weiteren Gegner in der Nähe mit vollem Schaden trifft und alle getroffenen Ziele mit Schlangenbiss belegt."
+  },
+  "699005": {
+    "name": "Arkaner Schuss: Mehrfachbiss",
+    "description": "Ein spontaner Schuss, der Arkanschaden verursacht, zusätzlich 2 weitere Gegner in der Nähe mit vollem Schaden trifft und alle getroffenen Ziele mit Schlangenbiss belegt."
+  },
+  "699007": {
+    "name": "Arkaner Schuss: Mehrfachbiss",
+    "description": "Ein spontaner Schuss, der Arkanschaden verursacht, zusätzlich 3 weitere Gegner in der Nähe mit vollem Schaden trifft und alle getroffenen Ziele mit Schlangenbiss belegt."
+  },
+  "699009": {
+    "name": "Arkaner Schuss: Mehrfachbiss",
+    "description": "Ein spontaner Schuss, der Arkanschaden verursacht, zusätzlich 4 weitere Gegner in der Nähe mit vollem Schaden trifft und alle getroffenen Ziele mit Schlangenbiss belegt."
+  },
+  "699011": {
+    "name": "Arkaner Schuss: Mehrfachbiss",
+    "description": "Ein spontaner Schuss, der Arkanschaden verursacht, zusätzlich 5 weitere Gegner in der Nähe mit vollem Schaden trifft und alle getroffenen Ziele mit Schlangenbiss belegt."
+  },
+  "699013": {
+    "name": "Arkaner Schuss: Mehrfachbiss",
+    "description": "Ein spontaner Schuss, der Arkanschaden verursacht, zusätzlich 6 weitere Gegner in der Nähe mit vollem Schaden trifft und alle getroffenen Ziele mit Schlangenbiss belegt."
+  },
+  "699015": {
+    "name": "Arkaner Schuss: Mehrfachbiss",
+    "description": "Ein spontaner Schuss, der Arkanschaden verursacht, zusätzlich 7 weitere Gegner in der Nähe mit vollem Schaden trifft und alle getroffenen Ziele mit Schlangenbiss belegt."
+  },
+  "699017": {
+    "name": "Arkaner Schuss: Mehrfachbiss",
+    "description": "Ein spontaner Schuss, der Arkanschaden verursacht, zusätzlich 8 weitere Gegner in der Nähe mit vollem Schaden trifft und alle getroffenen Ziele mit Schlangenbiss belegt."
+  },
+  "699019": {
+    "name": "Arkaner Schuss: Mehrfachbiss",
+    "description": "Ein spontaner Schuss, der Arkanschaden verursacht, zusätzlich 9 weitere Gegner in der Nähe mit vollem Schaden trifft und alle getroffenen Ziele mit Schlangenbiss belegt."
+  },
+  "699100": {
+    "name": "Fortschritt: Bewegungstempo",
+    "description": "Passiver Bonus auf das Bewegungstempo durch den Spielerfortschritt-Knoten Bewegungstempo.",
+    "aura_description": "Erhöht das Bewegungstempo."
+  },
+  "699101": {
+    "name": "Fortschritt: Ausdauer %",
+    "description": "Passiver prozentualer Ausdauerbonus durch den Spielerfortschritt-Knoten Ausdauer.",
+    "aura_description": "Erhöht die Ausdauer um einen Prozentsatz."
+  },
+  "699102": {
+    "name": "Fortschritt: Stärke %",
+    "description": "Passiver prozentualer Stärkebonus durch den Spielerfortschritt-Knoten Stärke.",
+    "aura_description": "Erhöht die Stärke um einen Prozentsatz."
+  },
+  "699103": {
+    "name": "Fortschritt: Beweglichkeit %",
+    "description": "Passiver prozentualer Beweglichkeitsbonus durch den Spielerfortschritt-Knoten Beweglichkeit.",
+    "aura_description": "Erhöht die Beweglichkeit um einen Prozentsatz."
+  },
+  "699104": {
+    "name": "Fortschritt: Intelligenz %",
+    "description": "Passiver prozentualer Intelligenzbonus durch den Spielerfortschritt-Knoten Intelligenz.",
+    "aura_description": "Erhöht die Intelligenz um einen Prozentsatz."
+  },
+  "699105": {
+    "name": "Fortschritt: Willenskraft %",
+    "description": "Passiver prozentualer Willenskraftbonus durch den Spielerfortschritt-Knoten Willenskraft.",
+    "aura_description": "Erhöht die Willenskraft um einen Prozentsatz."
+  },
+  "699106": {
+    "name": "Fortschritt: Angriffskraft %",
+    "description": "Passiver prozentualer Angriffskraftbonus durch den Spielerfortschritt-Knoten Angriffskraft.",
+    "aura_description": "Erhöht die Angriffskraft um einen Prozentsatz."
+  },
+  "699113": {
+    "name": "Fortschritt: Distanzangriffskraft %",
+    "description": "Passiver prozentualer Distanzangriffskraftbonus durch den Spielerfortschritt-Knoten Angriffskraft.",
+    "aura_description": "Erhöht die Distanzangriffskraft um einen Prozentsatz."
+  },
+  "699107": {
+    "name": "Fortschritt: Rüstung %",
+    "description": "Passiver prozentualer Rüstungsbonus durch den Spielerfortschritt-Knoten Rüstung.",
+    "aura_description": "Erhöht die Rüstung um einen Prozentsatz."
+  },
+  "699108": {
+    "name": "Fortschritt: Nahkampf-Krit %",
+    "description": "Passiver Bonus auf die kritische Trefferchance im Nah- und Fernkampf durch den Spielerfortschritt-Knoten kritische Trefferwertung.",
+    "aura_description": "Erhöht die kritische Trefferchance im Nah- und Fernkampf."
+  },
+  "699109": {
+    "name": "Fortschritt: Zauber-Krit %",
+    "description": "Passiver Bonus auf die kritische Zaubertrefferchance durch den Spielerfortschritt-Knoten kritische Trefferwertung.",
+    "aura_description": "Erhöht die kritische Zaubertrefferchance."
+  },
+  "699110": {
+    "name": "Fortschritt: Nahkampftempo %",
+    "description": "Passiver Bonus auf das Nahkampfangriffstempo durch den Spielerfortschritt-Knoten Tempowertung.",
+    "aura_description": "Erhöht das Nahkampfangriffstempo."
+  },
+  "699111": {
+    "name": "Fortschritt: Distanztempo %",
+    "description": "Passiver Bonus auf das Distanzangriffstempo durch den Spielerfortschritt-Knoten Tempowertung.",
+    "aura_description": "Erhöht das Distanzangriffstempo."
+  },
+  "699112": {
+    "name": "Fortschritt: Zaubertempo %",
+    "description": "Passiver Bonus auf das Zaubertempo durch den Spielerfortschritt-Knoten Tempowertung.",
+    "aura_description": "Erhöht das Zaubertempo."
+  }
+}
