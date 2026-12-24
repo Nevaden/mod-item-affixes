@@ -444,6 +444,15 @@ works identically either way. The sound is set by `AFX_TOAST_SOUND_ID` near the 
 `ItemAffixesToast.lua` — change the ID there for a different sound. Toggle it independently in
 the in-game AddOns list.
 
+**Using DragonUI?** [DragonUI](https://github.com/NeticSoul/DragonUI) replaces the default talent
+window, so talent affix bonus ranks (shown in gold on the talent tree, with the bonus in the
+tooltip) need a small hook in DragonUI itself. That hook (`TalentModule.RegisterRankBonus`) is in
+Kainodyn's fork, branch
+[`azerothcore-wotlk`](https://github.com/Kainodyn/DragonUI/tree/azerothcore-wotlk) (commit
+`a2eef68`), and not yet in the original DragonUI. ItemAffixes picks it up automatically when it is
+there; with any other DragonUI, or none, everything else works the same and only that talent-tree
+display is missing.
+
 </details>
 
 <details open>
