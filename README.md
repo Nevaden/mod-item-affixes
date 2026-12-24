@@ -747,7 +747,7 @@ After editing, run `scripts\update\affixes.bat` (or `.sh`) to regenerate and app
 Edit the appropriate `class_affixes/[class].json`. Key fields: `spell_family`, `family_flags[3]`,
 `carrier_spell`, `spellmod_op`, `spellmod_type`, `spellmod_value`.
 
-Use `SPELLS_REFERENCE.csv` to look up spell IDs and family flags.
+Look up spell IDs and family flags (`SpellClassSet`, `SpellClassMask_1/2/3`) in your server's `Spell.dbc` with any DBC viewer; all ranks of a spell are in the world DB's `spell_ranks` table.
 
 Players see the affix through the addon, in their own language, built from display data rather
 than from `name` (`name` stays for GM output). Each effect needs a `display` key naming its phrase

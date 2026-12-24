@@ -43,3 +43,6 @@ __pycache__/
 *.mpq
 *.MPQ
 *.dbc
+
+# Local affix-authoring reference (spell names/IDs/flags extracted from the game) -- kept locally, not shipped
+SPELLS_REFERENCE.csv
