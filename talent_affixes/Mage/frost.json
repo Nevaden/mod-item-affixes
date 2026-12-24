@@ -34,6 +34,7 @@
     {
       "id": 1,
       "name": "Improved Frostbolt",
+      "talent_spell_id": 11070,
       "class": "MAGE",
       "spec_tree": 2,
       "max_rank": 5,
@@ -51,6 +52,7 @@
     {
       "id": 542,
       "name": "Improved Frost Nova",
+      "display_label": "IMPROVED_FROST_NOVA",
       "class": "MAGE",
       "spec_tree": 2,
       "max_rank": 2,
@@ -74,6 +76,7 @@
     {
       "id": 543, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Arctic Reach",
+      "talent_spell_id": 16757,
       "class": "MAGE",
       "spec_tree": 2,
       "max_rank": 2,
@@ -93,6 +96,7 @@
     {
       "id": 540,
       "name": "Piercing Ice",
+      "talent_spell_id": 11151,
       "class": "MAGE",
       "spec_tree": 2,
       "max_rank": 3,
@@ -120,6 +124,7 @@
     {
       "id": 541,
       "name": "Empowered Frostbolt",
+      "talent_spell_id": 31682,
       "class": "MAGE",
       "spec_tree": 2,
       "max_rank": 5,
@@ -141,6 +146,7 @@
     {
       "id": 544,
       "name": "Chilled to the Bone",
+      "talent_spell_id": 44566,
       "class": "MAGE",
       "spec_tree": 2,
       "max_rank": 5,

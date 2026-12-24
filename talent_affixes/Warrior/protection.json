@@ -27,6 +27,7 @@
     {
       "id": 421,
       "name": "Improved Bloodrage",
+      "talent_spell_id": 12301,
       "class": "WARRIOR",
       "spec_tree": 2,
       "max_rank": 2,
@@ -46,6 +47,7 @@
     {
       "id": 420, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Focused Rage",
+      "talent_spell_id": 29787,
       "class": "WARRIOR",
       "spec_tree": 2,
       "max_rank": 3,
@@ -68,6 +70,7 @@
     {
       "id": 422,
       "name": "Improved Sunder Armor",
+      "display_label": "IMPROVED_SUNDER_ARMOR",
       "class": "WARRIOR",
       "spec_tree": 2,
       "max_rank": 3,
@@ -93,6 +96,7 @@
     {
       "id": 423,
       "name": "Shield Mastery",
+      "talent_spell_id": 29598,
       "class": "WARRIOR",
       "spec_tree": 2,
       "max_rank": 2,
@@ -115,6 +119,7 @@
     {
       "id": 424,
       "name": "Improved Spell Reflection",
+      "talent_spell_id": 59088,
       "class": "WARRIOR",
       "spec_tree": 2,
       "max_rank": 2,

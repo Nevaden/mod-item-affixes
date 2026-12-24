@@ -26,7 +26,8 @@
                                        "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
-                                       "value":  15
+                                       "value":  15,
+                                       "display":  "DAMAGE_PCT"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4197,
@@ -56,7 +57,8 @@
                                        "op_name":  "CRITICAL_CHANCE",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  5
+                                       "value":  5,
+                                       "display":  "CRIT_PCT"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4198,
@@ -86,7 +88,8 @@
                                        "op_name":  "CASTING_TIME",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  -500
+                                       "value":  -500,
+                                       "display":  "CAST_MS"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4199,
@@ -116,14 +119,16 @@
                                        "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
-                                       "value":  20
+                                       "value":  20,
+                                       "display":  "DAMAGE_PCT"
                                    },
                         "effect2":  {
                                         "op":  10,
                                         "op_name":  "CASTING_TIME",
                                         "modifier":  107,
                                         "modifier_name":  "FLAT",
-                                        "value":  -500
+                                        "value":  -500,
+                                        "display":  "CAST_MS"
                                     },
                         "tooltip":  {
                                         "enchant_id":  4200,
@@ -153,7 +158,8 @@
                                        "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
-                                       "value":  15
+                                       "value":  15,
+                                       "display":  "DAMAGE_PCT"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4201,
@@ -183,7 +189,8 @@
                                        "op_name":  "CRITICAL_CHANCE",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  5
+                                       "value":  5,
+                                       "display":  "CRIT_PCT"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4202,
@@ -213,7 +220,8 @@
                                        "op_name":  "CASTING_TIME",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  -500
+                                       "value":  -500,
+                                       "display":  "CAST_MS"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4203,
@@ -243,14 +251,16 @@
                                        "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
-                                       "value":  20
+                                       "value":  20,
+                                       "display":  "DAMAGE_PCT"
                                    },
                         "effect2":  {
                                         "op":  11,
                                         "op_name":  "COOLDOWN",
                                         "modifier":  107,
                                         "modifier_name":  "FLAT",
-                                        "value":  -2000
+                                        "value":  -2000,
+                                        "display":  "COOLDOWN_S"
                                     },
                         "tooltip":  {
                                         "enchant_id":  4204,
@@ -280,7 +290,8 @@
                                        "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
-                                       "value":  15
+                                       "value":  15,
+                                       "display":  "DAMAGE_PCT"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4205,
@@ -310,7 +321,8 @@
                                        "op_name":  "CRITICAL_CHANCE",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  5
+                                       "value":  5,
+                                       "display":  "CRIT_PCT"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4206,
@@ -340,7 +352,8 @@
                                        "op_name":  "CASTING_TIME",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  -500
+                                       "value":  -500,
+                                       "display":  "CAST_MS"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4207,
@@ -370,14 +383,16 @@
                                        "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
-                                       "value":  20
+                                       "value":  20,
+                                       "display":  "DAMAGE_PCT"
                                    },
                         "effect2":  {
                                         "op":  11,
                                         "op_name":  "COOLDOWN",
                                         "modifier":  107,
                                         "modifier_name":  "FLAT",
-                                        "value":  -3000
+                                        "value":  -3000,
+                                        "display":  "COOLDOWN_S"
                                     },
                         "tooltip":  {
                                         "enchant_id":  4208,
@@ -407,7 +422,8 @@
                                        "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
-                                       "value":  15
+                                       "value":  15,
+                                       "display":  "DAMAGE_PCT"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4209,
@@ -437,7 +453,8 @@
                                        "op_name":  "CRITICAL_CHANCE",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  5
+                                       "value":  5,
+                                       "display":  "CRIT_PCT"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4210,
@@ -467,7 +484,8 @@
                                        "op_name":  "COOLDOWN",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  -2000
+                                       "value":  -2000,
+                                       "display":  "COOLDOWN_S"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4211,
@@ -497,14 +515,16 @@
                                        "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
-                                       "value":  20
+                                       "value":  20,
+                                       "display":  "DAMAGE_PCT"
                                    },
                         "effect2":  {
                                         "op":  11,
                                         "op_name":  "COOLDOWN",
                                         "modifier":  107,
                                         "modifier_name":  "FLAT",
-                                        "value":  -2000
+                                        "value":  -2000,
+                                        "display":  "COOLDOWN_S"
                                     },
                         "tooltip":  {
                                         "enchant_id":  4212,
@@ -534,7 +554,8 @@
                                        "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
-                                       "value":  15
+                                       "value":  15,
+                                       "display":  "DAMAGE_PCT"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4213,
@@ -564,7 +585,8 @@
                                        "op_name":  "DURATION",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  3000
+                                       "value":  3000,
+                                       "display":  "DURATION_S"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4214,
@@ -594,14 +616,16 @@
                                        "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
-                                       "value":  20
+                                       "value":  20,
+                                       "display":  "DAMAGE_PCT"
                                    },
                         "effect2":  {
                                         "op":  1,
                                         "op_name":  "DURATION",
                                         "modifier":  107,
                                         "modifier_name":  "FLAT",
-                                        "value":  3000
+                                        "value":  3000,
+                                        "display":  "DURATION_S"
                                     },
                         "tooltip":  {
                                         "enchant_id":  4215,
@@ -631,7 +655,8 @@
                                        "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
-                                       "value":  15
+                                       "value":  15,
+                                       "display":  "HEALING_PCT"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4216,
@@ -661,7 +686,8 @@
                                        "op_name":  "CRITICAL_CHANCE",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  5
+                                       "value":  5,
+                                       "display":  "CRIT_PCT"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4217,
@@ -691,7 +717,8 @@
                                        "op_name":  "CASTING_TIME",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  -500
+                                       "value":  -500,
+                                       "display":  "CAST_MS"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4218,
@@ -721,14 +748,16 @@
                                        "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
-                                       "value":  20
+                                       "value":  20,
+                                       "display":  "HEAL_PCT"
                                    },
                         "effect2":  {
                                         "op":  10,
                                         "op_name":  "CASTING_TIME",
                                         "modifier":  107,
                                         "modifier_name":  "FLAT",
-                                        "value":  -500
+                                        "value":  -500,
+                                        "display":  "CAST_MS"
                                     },
                         "tooltip":  {
                                         "enchant_id":  4219,
@@ -758,7 +787,8 @@
                                        "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
-                                       "value":  15
+                                       "value":  15,
+                                       "display":  "HEALING_PCT"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4220,
@@ -788,7 +818,8 @@
                                        "op_name":  "CRITICAL_CHANCE",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  5
+                                       "value":  5,
+                                       "display":  "CRIT_PCT"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4221,
@@ -818,7 +849,8 @@
                                        "op_name":  "CASTING_TIME",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  -750
+                                       "value":  -750,
+                                       "display":  "CAST_MS"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4222,
@@ -848,14 +880,16 @@
                                        "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
-                                       "value":  20
+                                       "value":  20,
+                                       "display":  "HEAL_PCT"
                                    },
                         "effect2":  {
                                         "op":  10,
                                         "op_name":  "CASTING_TIME",
                                         "modifier":  107,
                                         "modifier_name":  "FLAT",
-                                        "value":  -750
+                                        "value":  -750,
+                                        "display":  "CAST_MS"
                                     },
                         "tooltip":  {
                                         "enchant_id":  4223,
@@ -885,7 +919,8 @@
                                        "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
-                                       "value":  15
+                                       "value":  15,
+                                       "display":  "HEALING_PCT"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4224,
@@ -915,7 +950,8 @@
                                        "op_name":  "COOLDOWN",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  -2000
+                                       "value":  -2000,
+                                       "display":  "COOLDOWN_S"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4225,
@@ -945,14 +981,16 @@
                                        "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
-                                       "value":  20
+                                       "value":  20,
+                                       "display":  "HEAL_PCT"
                                    },
                         "effect2":  {
                                         "op":  11,
                                         "op_name":  "COOLDOWN",
                                         "modifier":  107,
                                         "modifier_name":  "FLAT",
-                                        "value":  -2000
+                                        "value":  -2000,
+                                        "display":  "COOLDOWN_S"
                                     },
                         "tooltip":  {
                                         "enchant_id":  4226,
@@ -982,7 +1020,8 @@
                                        "op_name":  "DURATION",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
-                                       "value":  25
+                                       "value":  25,
+                                       "display":  "DURATION_PCT"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4227,
@@ -1012,7 +1051,8 @@
                                        "op_name":  "CASTING_TIME",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  -500
+                                       "value":  -500,
+                                       "display":  "CAST_MS"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4228,
@@ -1042,14 +1082,16 @@
                                        "op_name":  "DURATION",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
-                                       "value":  25
+                                       "value":  25,
+                                       "display":  "DURATION_PCT"
                                    },
                         "effect2":  {
                                         "op":  11,
                                         "op_name":  "COOLDOWN",
                                         "modifier":  107,
                                         "modifier_name":  "FLAT",
-                                        "value":  -10000
+                                        "value":  -10000,
+                                        "display":  "COOLDOWN_S"
                                     },
                         "tooltip":  {
                                         "enchant_id":  4229,
@@ -1079,7 +1121,8 @@
                                        "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
-                                       "value":  15
+                                       "value":  15,
+                                       "display":  "DAMAGE_PCT"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4230,
@@ -1109,7 +1152,8 @@
                                        "op_name":  "CRITICAL_CHANCE",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  5
+                                       "value":  5,
+                                       "display":  "CRIT_PCT"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4231,
@@ -1139,7 +1183,8 @@
                                        "op_name":  "COOLDOWN",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  -2000
+                                       "value":  -2000,
+                                       "display":  "COOLDOWN_S"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4232,
@@ -1169,14 +1214,16 @@
                                        "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
-                                       "value":  20
+                                       "value":  20,
+                                       "display":  "DAMAGE_PCT"
                                    },
                         "effect2":  {
                                         "op":  11,
                                         "op_name":  "COOLDOWN",
                                         "modifier":  107,
                                         "modifier_name":  "FLAT",
-                                        "value":  -2000
+                                        "value":  -2000,
+                                        "display":  "COOLDOWN_S"
                                     },
                         "tooltip":  {
                                         "enchant_id":  4233,
@@ -1206,7 +1253,8 @@
                                        "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
-                                       "value":  15
+                                       "value":  15,
+                                       "display":  "DAMAGE_PCT"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4234,
@@ -1236,7 +1284,8 @@
                                        "op_name":  "CRITICAL_CHANCE",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  5
+                                       "value":  5,
+                                       "display":  "CRIT_PCT"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4235,
@@ -1266,7 +1315,8 @@
                                        "op_name":  "COOLDOWN",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  -2000
+                                       "value":  -2000,
+                                       "display":  "COOLDOWN_S"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4236,
@@ -1296,14 +1346,16 @@
                                        "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
-                                       "value":  20
+                                       "value":  20,
+                                       "display":  "DAMAGE_PCT"
                                    },
                         "effect2":  {
                                         "op":  11,
                                         "op_name":  "COOLDOWN",
                                         "modifier":  107,
                                         "modifier_name":  "FLAT",
-                                        "value":  -2000
+                                        "value":  -2000,
+                                        "display":  "COOLDOWN_S"
                                     },
                         "tooltip":  {
                                         "enchant_id":  4237,
@@ -1333,7 +1385,8 @@
                                        "op_name":  "COOLDOWN",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  -60000
+                                       "value":  -60000,
+                                       "display":  "COOLDOWN_S"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4238,
@@ -1363,7 +1416,8 @@
                                        "op_name":  "DURATION",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  8000
+                                       "value":  8000,
+                                       "display":  "DURATION_S"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4239,
@@ -1393,14 +1447,16 @@
                                        "op_name":  "COOLDOWN",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  -60000
+                                       "value":  -60000,
+                                       "display":  "COOLDOWN_S"
                                    },
                         "effect2":  {
                                         "op":  1,
                                         "op_name":  "DURATION",
                                         "modifier":  107,
                                         "modifier_name":  "FLAT",
-                                        "value":  8000
+                                        "value":  8000,
+                                        "display":  "DURATION_S"
                                     },
                         "tooltip":  {
                                         "enchant_id":  4240,
@@ -1430,7 +1486,8 @@
                                        "op_name":  "COOLDOWN",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  -30000
+                                       "value":  -30000,
+                                       "display":  "COOLDOWN_S"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4241,
@@ -1460,7 +1517,8 @@
                                        "op_name":  "DURATION",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  10000
+                                       "value":  10000,
+                                       "display":  "DURATION_S"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4242,
@@ -1490,14 +1548,16 @@
                                        "op_name":  "COOLDOWN",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  -30000
+                                       "value":  -30000,
+                                       "display":  "COOLDOWN_S"
                                    },
                         "effect2":  {
                                         "op":  1,
                                         "op_name":  "DURATION",
                                         "modifier":  107,
                                         "modifier_name":  "FLAT",
-                                        "value":  10000
+                                        "value":  10000,
+                                        "display":  "DURATION_S"
                                     },
                         "tooltip":  {
                                         "enchant_id":  4243,
@@ -1527,7 +1587,8 @@
                                        "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
-                                       "value":  15
+                                       "value":  15,
+                                       "display":  "DAMAGE_PCT"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4290,
@@ -1557,7 +1618,8 @@
                                        "op_name":  "CRITICAL_CHANCE",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  5
+                                       "value":  5,
+                                       "display":  "CRIT_PCT"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4291,
@@ -1587,7 +1649,8 @@
                                        "op_name":  "COOLDOWN",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  -2000
+                                       "value":  -2000,
+                                       "display":  "COOLDOWN_S"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4292,
@@ -1617,14 +1680,16 @@
                                        "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
-                                       "value":  20
+                                       "value":  20,
+                                       "display":  "DAMAGE_PCT"
                                    },
                         "effect2":  {
                                         "op":  11,
                                         "op_name":  "COOLDOWN",
                                         "modifier":  107,
                                         "modifier_name":  "FLAT",
-                                        "value":  -2000
+                                        "value":  -2000,
+                                        "display":  "COOLDOWN_S"
                                     },
                         "tooltip":  {
                                         "enchant_id":  4293,
@@ -1654,7 +1719,8 @@
                                        "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
-                                       "value":  15
+                                       "value":  15,
+                                       "display":  "HEALING_PCT"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4294,
@@ -1684,7 +1750,8 @@
                                        "op_name":  "CRITICAL_CHANCE",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  5
+                                       "value":  5,
+                                       "display":  "CRIT_PCT"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4295,
@@ -1714,7 +1781,8 @@
                                        "op_name":  "CASTING_TIME",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  -500
+                                       "value":  -500,
+                                       "display":  "CAST_MS"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4296,
@@ -1744,14 +1812,16 @@
                                        "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
-                                       "value":  20
+                                       "value":  20,
+                                       "display":  "HEAL_PCT"
                                    },
                         "effect2":  {
                                         "op":  10,
                                         "op_name":  "CASTING_TIME",
                                         "modifier":  107,
                                         "modifier_name":  "FLAT",
-                                        "value":  -500
+                                        "value":  -500,
+                                        "display":  "CAST_MS"
                                     },
                         "tooltip":  {
                                         "enchant_id":  4297,
@@ -1781,7 +1851,8 @@
                                        "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
-                                       "value":  15
+                                       "value":  15,
+                                       "display":  "DAMAGE_PCT"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4298,
@@ -1811,7 +1882,8 @@
                                        "op_name":  "CRITICAL_CHANCE",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  5
+                                       "value":  5,
+                                       "display":  "CRIT_PCT"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4299,
@@ -1841,7 +1913,8 @@
                                        "op_name":  "COOLDOWN",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  -15000
+                                       "value":  -15000,
+                                       "display":  "COOLDOWN_S"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4300,
@@ -1871,14 +1944,16 @@
                                        "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
-                                       "value":  20
+                                       "value":  20,
+                                       "display":  "DAMAGE_PCT"
                                    },
                         "effect2":  {
                                         "op":  11,
                                         "op_name":  "COOLDOWN",
                                         "modifier":  107,
                                         "modifier_name":  "FLAT",
-                                        "value":  -15000
+                                        "value":  -15000,
+                                        "display":  "COOLDOWN_S"
                                     },
                         "tooltip":  {
                                         "enchant_id":  4301,
@@ -1908,7 +1983,8 @@
                                        "op_name":  "CASTING_TIME",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  -10000
+                                       "value":  -10000,
+                                       "display":  "INSTANT_CAST"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4302,
@@ -1938,7 +2014,8 @@
                                        "op_name":  "CASTING_TIME",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  -10000
+                                       "value":  -10000,
+                                       "display":  "INSTANT_CAST"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4303,
@@ -1968,7 +2045,8 @@
                                        "op_name":  "CASTING_TIME",
                                        "modifier":  107,
                                        "modifier_name":  "FLAT",
-                                       "value":  -10000
+                                       "value":  -10000,
+                                       "display":  "INSTANT_CAST"
                                    },
                         "tooltip":  {
                                         "enchant_id":  4304,
@@ -1998,14 +2076,16 @@
                                        "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
-                                       "value":  20
+                                       "value":  20,
+                                       "display":  "HEAL_PCT"
                                    },
                         "effect2":  {
                                         "op":  10,
                                         "op_name":  "CASTING_TIME",
                                         "modifier":  107,
                                         "modifier_name":  "FLAT",
-                                        "value":  -10000
+                                        "value":  -10000,
+                                        "display":  "INSTANT_CAST"
                                     },
                         "tooltip":  {
                                         "enchant_id":  4305,
@@ -2035,14 +2115,16 @@
                                        "op_name":  "DAMAGE",
                                        "modifier":  108,
                                        "modifier_name":  "PCT",
-                                       "value":  20
+                                       "value":  20,
+                                       "display":  "HEAL_PCT"
                                    },
                         "effect2":  {
                                         "op":  10,
                                         "op_name":  "CASTING_TIME",
                                         "modifier":  107,
                                         "modifier_name":  "FLAT",
-                                        "value":  -10000
+                                        "value":  -10000,
+                                        "display":  "INSTANT_CAST"
                                     },
                         "tooltip":  {
                                         "enchant_id":  4306,

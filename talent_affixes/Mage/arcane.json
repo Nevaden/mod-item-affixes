@@ -30,6 +30,7 @@
     {
       "id": 500,
       "name": "Arcane Subtlety",
+      "talent_spell_id": 11210,
       "class": "MAGE",
       "spec_tree": 0,
       "max_rank": 2,
@@ -47,6 +48,7 @@
     {
       "id": 503,
       "name": "Magic Attunement",
+      "talent_spell_id": 11247,
       "class": "MAGE",
       "spec_tree": 0,
       "max_rank": 2,
@@ -66,6 +68,7 @@
     {
       "id": 501,
       "name": "Arcane Instability",
+      "talent_spell_id": 15058,
       "class": "MAGE",
       "spec_tree": 0,
       "max_rank": 3,
@@ -96,6 +99,7 @@
     {
       "id": 502, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Arcane Flows",
+      "talent_spell_id": 44378,
       "class": "MAGE",
       "spec_tree": 0,
       "max_rank": 3,

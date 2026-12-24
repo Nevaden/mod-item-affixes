@@ -32,6 +32,7 @@
     {
       "id": 200, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Seals of the Pure",
+      "talent_spell_id": 20224,
       "class": "PALADIN",
       "spec_tree": 0,
       "max_rank": 5,
@@ -51,6 +52,7 @@
     {
       "id": 22, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Healing Light",
+      "talent_spell_id": 20237,
       "class": "PALADIN",
       "spec_tree": 0,
       "max_rank": 3,
@@ -74,6 +76,7 @@
     {
       "id": 21,
       "name": "Improved Lay on Hands",
+      "talent_spell_id": 20234,
       "class": "PALADIN",
       "spec_tree": 0,
       "max_rank": 2,
@@ -95,6 +98,7 @@
     {
       "id": 201,
       "name": "Improved Blessing of Wisdom",
+      "talent_spell_id": 20244,
       "class": "PALADIN",
       "spec_tree": 0,
       "max_rank": 2,
@@ -118,6 +122,7 @@
     {
       "id": 202, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Sanctified Light",
+      "talent_spell_id": 20359,
       "class": "PALADIN",
       "spec_tree": 0,
       "max_rank": 3,
@@ -139,6 +144,7 @@
     {
       "id": 203,
       "name": "Holy Power",
+      "talent_spell_id": 5923,
       "class": "PALADIN",
       "spec_tree": 0,
       "max_rank": 5,

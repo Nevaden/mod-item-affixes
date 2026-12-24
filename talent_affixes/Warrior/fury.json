@@ -25,6 +25,7 @@
     {
       "id": 400, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Booming Voice",
+      "talent_spell_id": 12321,
       "class": "WARRIOR",
       "spec_tree": 1,
       "max_rank": 2,
@@ -49,6 +50,7 @@
     {
       "id": 401,
       "name": "Improved Battle Shout",
+      "display_label": "IMPROVED_BATTLE_SHOUT",
       "class": "WARRIOR",
       "spec_tree": 1,
       "max_rank": 5,
@@ -70,6 +72,7 @@
     {
       "id": 402,
       "name": "Commanding Presence",
+      "talent_spell_id": 12318,
       "class": "WARRIOR",
       "spec_tree": 1,
       "max_rank": 5,
@@ -87,6 +90,7 @@
     {
       "id": 403,
       "name": "Improved Demoralizing Shout",
+      "talent_spell_id": 12324,
       "class": "WARRIOR",
       "spec_tree": 1,
       "max_rank": 5,
@@ -122,6 +126,7 @@
     {
       "id": 404,
       "name": "Improved Whirlwind",
+      "talent_spell_id": 29721,
       "class": "WARRIOR",
       "spec_tree": 1,
       "max_rank": 2,

@@ -34,6 +34,7 @@
     {
       "id": 61,
       "name": "Improved Blood Strike",
+      "display_label": "IMPROVED_BLOOD_STRIKE",
       "class": "DK",
       "spec_tree": 0,
       "max_rank": 3,
@@ -51,6 +52,7 @@
     {
       "id": 621, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Subversion",
+      "talent_spell_id": 48997,
       "class": "DK",
       "spec_tree": 0,
       "max_rank": 3,
@@ -98,6 +100,7 @@
     {
       "id": 622,
       "name": "Improved Rune Tap",
+      "talent_spell_id": 48985,
       "class": "DK",
       "spec_tree": 0,
       "max_rank": 2,

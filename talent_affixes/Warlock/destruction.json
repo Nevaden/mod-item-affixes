@@ -27,6 +27,7 @@
     {
       "id": 80,
       "name": "Improved Shadow Bolt",
+      "talent_spell_id": 17793,
       "class": "WARLOCK",
       "spec_tree": 2,
       "max_rank": 5,
@@ -54,6 +55,7 @@
     {
       "id": 300, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Bane",
+      "talent_spell_id": 17788,
       "class": "WARLOCK",
       "spec_tree": 2,
       "max_rank": 5,
@@ -71,6 +73,7 @@
     {
       "id": 82, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Cataclysm",
+      "talent_spell_id": 17778,
       "class": "WARLOCK",
       "spec_tree": 2,
       "max_rank": 5,
@@ -92,6 +95,7 @@
     {
       "id": 301,
       "name": "Improved Searing Pain",
+      "talent_spell_id": 17927,
       "class": "WARLOCK",
       "spec_tree": 2,
       "max_rank": 3,
@@ -114,6 +118,7 @@
     {
       "id": 302, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Emberstorm",
+      "talent_spell_id": 17954,
       "class": "WARLOCK",
       "spec_tree": 2,
       "max_rank": 5,
@@ -135,6 +140,7 @@
     {
       "id": 303,
       "name": "Fire and Brimstone",
+      "talent_spell_id": 47266,
       "class": "WARLOCK",
       "spec_tree": 2,
       "max_rank": 5,

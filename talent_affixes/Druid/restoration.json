@@ -27,6 +27,7 @@
     {
       "id": 360,
       "name": "Improved Mark of the Wild",
+      "talent_spell_id": 17050,
       "class": "DRUID",
       "spec_tree": 2,
       "max_rank": 2,
@@ -48,6 +49,7 @@
     {
       "id": 361,
       "name": "Naturalist",
+      "talent_spell_id": 17069,
       "class": "DRUID",
       "spec_tree": 2,
       "max_rank": 5,
@@ -65,6 +67,7 @@
     {
       "id": 362, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Subtlety",
+      "talent_spell_id": 17118,
       "class": "DRUID",
       "spec_tree": 2,
       "max_rank": 5,
@@ -86,6 +89,7 @@
     {
       "id": 363,
       "name": "Improved Regrowth",
+      "display_label": "IMPROVED_REGROWTH",
       "class": "DRUID",
       "spec_tree": 2,
       "max_rank": 5,
@@ -109,6 +113,7 @@
     {
       "id": 92,
       "name": "Improved Rejuvenation",
+      "talent_spell_id": 17111,
       "class": "DRUID",
       "spec_tree": 2,
       "max_rank": 3,
@@ -125,6 +130,7 @@
     {
       "id": 93,
       "name": "Empowered Rejuvenation",
+      "talent_spell_id": 33886,
       "class": "DRUID",
       "spec_tree": 2,
       "max_rank": 5,

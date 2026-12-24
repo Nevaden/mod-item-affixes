@@ -40,6 +40,7 @@
     {
       "id": 581, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Improved Shields",
+      "talent_spell_id": 16261,
       "class": "SHAMAN",
       "spec_tree": 1,
       "max_rank": 3,
@@ -59,6 +60,7 @@
     {
       "id": 582,
       "name": "Elemental Weapons",
+      "talent_spell_id": 16266,
       "class": "SHAMAN",
       "spec_tree": 1,
       "max_rank": 3,
@@ -84,6 +86,7 @@
     {
       "id": 580,
       "name": "Improved Stormstrike",
+      "talent_spell_id": 51521,
       "class": "SHAMAN",
       "spec_tree": 1,
       "max_rank": 2,

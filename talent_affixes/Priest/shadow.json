@@ -35,6 +35,7 @@
     {
       "id": 180,
       "name": "Improved Shadow Word: Pain",
+      "talent_spell_id": 15275,
       "class": "PRIEST",
       "spec_tree": 2,
       "max_rank": 2,
@@ -52,6 +53,7 @@
     {
       "id": 181, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Shadow Focus",
+      "talent_spell_id": 15260,
       "class": "PRIEST",
       "spec_tree": 2,
       "max_rank": 3,
@@ -71,6 +73,7 @@
     {
       "id": 51,
       "name": "Improved Mind Blast",
+      "talent_spell_id": 15273,
       "class": "PRIEST",
       "spec_tree": 2,
       "max_rank": 5,
@@ -88,6 +91,7 @@
     {
       "id": 182, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Shadow Affinity",
+      "talent_spell_id": 15318,
       "class": "PRIEST",
       "spec_tree": 2,
       "max_rank": 3,
@@ -105,6 +109,7 @@
     {
       "id": 183, "_qa_2026_12_03": "family_flags and spellmod_op taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Improved Vampiric Embrace",
+      "talent_spell_id": 27839,
       "class": "PRIEST",
       "spec_tree": 2,
       "max_rank": 2,
@@ -122,6 +127,7 @@
     {
       "id": 184,
       "name": "Improved Fade",
+      "display_label": "IMPROVED_FADE",
       "class": "PRIEST",
       "spec_tree": 2,
       "max_rank": 3,
@@ -141,6 +147,7 @@
     {
       "id": 185, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Focused Mind",
+      "talent_spell_id": 33213,
       "class": "PRIEST",
       "spec_tree": 2,
       "max_rank": 3,
@@ -162,6 +169,7 @@
     {
       "id": 186, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Shadow Power",
+      "talent_spell_id": 33221,
       "class": "PRIEST",
       "spec_tree": 2,
       "max_rank": 3,
@@ -185,6 +193,7 @@
     {
       "id": 187, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Darkness",
+      "talent_spell_id": 15259,
       "class": "PRIEST",
       "spec_tree": 2,
       "max_rank": 5,
@@ -210,6 +219,7 @@
     {
       "id": 188, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Veiled Shadows",
+      "talent_spell_id": 15274,
       "class": "PRIEST",
       "spec_tree": 2,
       "max_rank": 2,

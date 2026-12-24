@@ -87,6 +87,9 @@ $null = $sb.AppendLine("    ``spellmod_op``    TINYINT         NOT NULL DEFAULT 
 $null = $sb.AppendLine("    ``spellmod_type``  TINYINT UNSIGNED NOT NULL DEFAULT 107,  -- 107=FLAT  108=PCT")
 $null = $sb.AppendLine("    ``value_per_rank`` INT             NOT NULL DEFAULT 0,     -- magnitude per rolled rank")
 $null = $sb.AppendLine("    ``item_category``  TINYINT UNSIGNED NOT NULL DEFAULT 0,     -- AffixItemCategory: 0=any 8=DAGGER")
+$null = $sb.AppendLine("    ``talent_spell_id``    INT UNSIGNED NOT NULL DEFAULT 0,  -- i18n: rank-1 spell of the real talent (localized name)")
+$null = $sb.AppendLine("    ``qualifier_spell_id`` INT UNSIGNED NOT NULL DEFAULT 0,  -- i18n: 'Talent (Spell)' when the affix covers one spell")
+$null = $sb.AppendLine("    ``display_label``      VARCHAR(48)  NOT NULL DEFAULT '', -- i18n: addon LABEL_ key when there is no such talent")
 $null = $sb.AppendLine("    PRIMARY KEY (``id``)")
 $null = $sb.AppendLine(") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;")
 $null = $sb.AppendLine("")
@@ -103,6 +106,19 @@ $null = $sb.AppendLine("    'ALTER TABLE ``talent_affix_def`` ADD COLUMN ``item_
 $null = $sb.AppendLine("    'SELECT 1');")
 $null = $sb.AppendLine("PREPARE _s FROM @add_ic; EXECUTE _s; DEALLOCATE PREPARE _s;")
 $null = $sb.AppendLine("")
+# i18n (issue #1) columns; see tools/check_display_keys.py
+foreach ($col in @(
+    @{ n = "talent_spell_id";    t = "INT UNSIGNED NOT NULL DEFAULT 0" },
+    @{ n = "qualifier_spell_id"; t = "INT UNSIGNED NOT NULL DEFAULT 0" },
+    @{ n = "display_label";      t = "VARCHAR(48) NOT NULL DEFAULT ''''" }
+)) {
+    $null = $sb.AppendLine("SET @add_$($col.n) = IF((SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS")
+    $null = $sb.AppendLine("    WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='talent_affix_def' AND COLUMN_NAME='$($col.n)')=0,")
+    $null = $sb.AppendLine("    'ALTER TABLE ``talent_affix_def`` ADD COLUMN ``$($col.n)`` $($col.t)',")
+    $null = $sb.AppendLine("    'SELECT 1');")
+    $null = $sb.AppendLine("PREPARE _s FROM @add_$($col.n); EXECUTE _s; DEALLOCATE PREPARE _s;")
+    $null = $sb.AppendLine("")
+}
 $null = $sb.AppendLine("-- ====================================================================")
 $null = $sb.AppendLine("-- SpellModOp: DAMAGE=0 CRIT_CHANCE=7 CASTING_TIME=10 COOLDOWN=11")
 $null = $sb.AppendLine("--             COST=14  RESIST_MISS_CHANCE=16  DOT_DURATION=22")
@@ -146,13 +162,17 @@ foreach ($t in $talents) {
     $nameSql  = $t.name -replace "'", "''"
     $itemCat  = if ($t.PSObject.Properties['item_category']) { [int]$t.item_category } else { 0 }
     $note     = if ($t.notes) { " -- $($t.notes)" } else { "" }
-    $rows += "($($t.id), '$nameSql', $classMask, $($t.spec_tree), $($t.max_rank),  $family, $f0, $f1, $f2,  $($t.carrier_spell), $op, $modType, $($t.value_per_rank), $itemCat)$note"
+    $talSpell = if ($t.PSObject.Properties['talent_spell_id'])    { [int]$t.talent_spell_id }    else { 0 }
+    $qualSpell = if ($t.PSObject.Properties['qualifier_spell_id']) { [int]$t.qualifier_spell_id } else { 0 }
+    $dispLabel = if ($t.PSObject.Properties['display_label'])      { [string]$t.display_label }    else { "" }
+    $rows += "($($t.id), '$nameSql', $classMask, $($t.spec_tree), $($t.max_rank),  $family, $f0, $f1, $f2,  $($t.carrier_spell), $op, $modType, $($t.value_per_rank), $itemCat,  $talSpell, $qualSpell, '$dispLabel')$note"
 }
 
 $null = $sb.AppendLine("INSERT INTO ``talent_affix_def``")
 $null = $sb.AppendLine("    (``id``, ``name``, ``class_mask``, ``spec_tree``, ``max_rank``,")
 $null = $sb.AppendLine("     ``spell_family``, ``family_flags0``, ``family_flags1``, ``family_flags2``,")
-$null = $sb.AppendLine("     ``carrier_spell``, ``spellmod_op``, ``spellmod_type``, ``value_per_rank``, ``item_category``)")
+$null = $sb.AppendLine("     ``carrier_spell``, ``spellmod_op``, ``spellmod_type``, ``value_per_rank``, ``item_category``,")
+$null = $sb.AppendLine("     ``talent_spell_id``, ``qualifier_spell_id``, ``display_label``)")
 $null = $sb.AppendLine("VALUES")
 
 for ($i = 0; $i -lt $rows.Count; $i++) {
@@ -187,7 +207,10 @@ $null = $sb.AppendLine("    ``carrier_spell`` = VALUES(``carrier_spell``),")
 $null = $sb.AppendLine("    ``spellmod_op``   = VALUES(``spellmod_op``),")
 $null = $sb.AppendLine("    ``spellmod_type`` = VALUES(``spellmod_type``),")
 $null = $sb.AppendLine("    ``value_per_rank`` = VALUES(``value_per_rank``),")
-$null = $sb.AppendLine("    ``item_category``  = VALUES(``item_category``);")
+$null = $sb.AppendLine("    ``item_category``  = VALUES(``item_category``),")
+$null = $sb.AppendLine("    ``talent_spell_id``    = VALUES(``talent_spell_id``),")
+$null = $sb.AppendLine("    ``qualifier_spell_id`` = VALUES(``qualifier_spell_id``),")
+$null = $sb.AppendLine("    ``display_label``      = VALUES(``display_label``);")
 
 $content = $sb.ToString()
 $content | Out-File -FilePath $OutPath -Encoding utf8 -NoNewline

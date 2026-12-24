@@ -31,6 +31,7 @@
     {
       "id": 260,
       "name": "Suppression",
+      "talent_spell_id": 18174,
       "class": "WARLOCK",
       "spec_tree": 0,
       "max_rank": 5,
@@ -48,6 +49,7 @@
     {
       "id": 81,
       "name": "Improved Corruption",
+      "talent_spell_id": 17810,
       "class": "WARLOCK",
       "spec_tree": 0,
       "max_rank": 5,
@@ -67,6 +69,7 @@
     {
       "id": 261,
       "name": "Improved Curse of Weakness",
+      "talent_spell_id": 18179,
       "class": "WARLOCK",
       "spec_tree": 0,
       "max_rank": 2,
@@ -85,6 +88,7 @@
     {
       "id": 83,
       "name": "Improved Life Tap",
+      "talent_spell_id": 18182,
       "class": "WARLOCK",
       "spec_tree": 0,
       "max_rank": 2,
@@ -105,6 +109,7 @@
     {
       "id": 262,
       "name": "Improved Fear",
+      "talent_spell_id": 53754,
       "class": "WARLOCK",
       "spec_tree": 0,
       "max_rank": 2,
@@ -130,6 +135,7 @@
     {
       "id": 263,
       "name": "Empowered Corruption",
+      "talent_spell_id": 32381,
       "class": "WARLOCK",
       "spec_tree": 0,
       "max_rank": 3,
@@ -155,6 +161,7 @@
     {
       "id": 264, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Shadow Mastery",
+      "talent_spell_id": 18271,
       "class": "WARLOCK",
       "spec_tree": 0,
       "max_rank": 5,
@@ -172,6 +179,7 @@
     {
       "id": 265, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Contagion",
+      "talent_spell_id": 30060,
       "class": "WARLOCK",
       "spec_tree": 0,
       "max_rank": 5,
@@ -193,6 +201,7 @@
     {
       "id": 266,
       "name": "Improved Howl of Terror",
+      "talent_spell_id": 30054,
       "class": "WARLOCK",
       "spec_tree": 0,
       "max_rank": 2,

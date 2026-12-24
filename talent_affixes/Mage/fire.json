@@ -32,6 +32,7 @@
     {
       "id": 521,
       "name": "Improved Fire Blast",
+      "talent_spell_id": 11078,
       "class": "MAGE",
       "spec_tree": 1,
       "max_rank": 2,
@@ -51,6 +52,7 @@
     {
       "id": 522, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Incineration",
+      "talent_spell_id": 18459,
       "class": "MAGE",
       "spec_tree": 1,
       "max_rank": 2,
@@ -70,6 +72,7 @@
     {
       "id": 2, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Improved Fireball",
+      "talent_spell_id": 11069,
       "class": "MAGE",
       "spec_tree": 1,
       "max_rank": 5,
@@ -90,6 +93,7 @@
     {
       "id": 524,
       "name": "Critical Mass",
+      "talent_spell_id": 11115,
       "class": "MAGE",
       "spec_tree": 1,
       "max_rank": 3,
@@ -109,6 +113,7 @@
     {
       "id": 520,
       "name": "Playing with Fire",
+      "talent_spell_id": 31638,
       "class": "MAGE",
       "spec_tree": 1,
       "max_rank": 3,
@@ -130,6 +135,7 @@
     {
       "id": 523,
       "name": "Empowered Fire",
+      "talent_spell_id": 31656,
       "class": "MAGE",
       "spec_tree": 1,
       "max_rank": 3,

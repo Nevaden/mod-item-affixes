@@ -30,6 +30,7 @@
     {
       "id": 52,
       "name": "Improved Renew",
+      "talent_spell_id": 14908,
       "class": "PRIEST",
       "spec_tree": 1,
       "max_rank": 3,
@@ -49,6 +50,7 @@
     {
       "id": 160,
       "name": "Holy Specialization",
+      "talent_spell_id": 14889,
       "class": "PRIEST",
       "spec_tree": 1,
       "max_rank": 5,
@@ -70,6 +72,7 @@
     {
       "id": 161, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Divine Fury",
+      "talent_spell_id": 18530,
       "class": "PRIEST",
       "spec_tree": 1,
       "max_rank": 5,
@@ -99,6 +102,7 @@
     {
       "id": 162, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Improved Healing",
+      "talent_spell_id": 14912,
       "class": "PRIEST",
       "spec_tree": 1,
       "max_rank": 3,
@@ -116,6 +120,7 @@
     {
       "id": 163,
       "name": "Healing Prayers",
+      "talent_spell_id": 14911,
       "class": "PRIEST",
       "spec_tree": 1,
       "max_rank": 2,
@@ -141,6 +146,7 @@
     {
       "id": 164, "_qa_2026_12_03": "family_flags and spellmod_op taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Spiritual Healing",
+      "talent_spell_id": 14898,
       "class": "PRIEST",
       "spec_tree": 1,
       "max_rank": 5,
@@ -162,6 +168,7 @@
     {
       "id": 165,
       "name": "Empowered Healing",
+      "talent_spell_id": 33158,
       "class": "PRIEST",
       "spec_tree": 1,
       "max_rank": 5,
@@ -189,6 +196,7 @@
     {
       "id": 166,
       "name": "Divine Providence",
+      "talent_spell_id": 47562,
       "class": "PRIEST",
       "spec_tree": 1,
       "max_rank": 5,

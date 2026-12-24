@@ -31,6 +31,7 @@
     {
       "id": 73, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Tidal Focus",
+      "talent_spell_id": 16179,
       "class": "SHAMAN",
       "spec_tree": 2,
       "max_rank": 5,
@@ -47,6 +48,7 @@
     {
       "id": 72,
       "name": "Improved Healing Wave",
+      "talent_spell_id": 16182,
       "class": "SHAMAN",
       "spec_tree": 2,
       "max_rank": 5,
@@ -64,6 +66,7 @@
     {
       "id": 600, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Tidal Mastery",
+      "talent_spell_id": 16194,
       "class": "SHAMAN",
       "spec_tree": 2,
       "max_rank": 5,
@@ -83,6 +86,7 @@
     {
       "id": 602, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Healing Grace",
+      "talent_spell_id": 29187,
       "class": "SHAMAN",
       "spec_tree": 2,
       "max_rank": 3,
@@ -109,6 +113,7 @@
     {
       "id": 601,
       "name": "Purification",
+      "talent_spell_id": 16178,
       "class": "SHAMAN",
       "spec_tree": 2,
       "max_rank": 5,
@@ -132,6 +137,7 @@
     {
       "id": 604,
       "name": "Improved Reincarnation",
+      "talent_spell_id": 16184,
       "class": "SHAMAN",
       "spec_tree": 2,
       "max_rank": 2,
@@ -154,6 +160,7 @@
     {
       "id": 603,
       "name": "Improved Chain Heal",
+      "talent_spell_id": 30872,
       "class": "SHAMAN",
       "spec_tree": 2,
       "max_rank": 2,

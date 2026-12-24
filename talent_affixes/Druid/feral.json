@@ -30,6 +30,7 @@
     {
       "id": 340,
       "name": "Feral Aggression",
+      "talent_spell_id": 16858,
       "class": "DRUID",
       "spec_tree": 1,
       "max_rank": 5,
@@ -56,6 +57,7 @@
     {
       "id": 341, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Savage Fury",
+      "talent_spell_id": 16998,
       "class": "DRUID",
       "spec_tree": 1,
       "max_rank": 2,
@@ -75,6 +77,7 @@
     {
       "id": 342,
       "name": "Sharpened Claws",
+      "talent_spell_id": 16942,
       "class": "DRUID",
       "spec_tree": 1,
       "max_rank": 3,
@@ -92,6 +95,7 @@
     {
       "id": 343,
       "name": "Brutal Impact",
+      "talent_spell_id": 16940,
       "class": "DRUID",
       "spec_tree": 1,
       "max_rank": 2,
@@ -117,6 +121,7 @@
     {
       "id": 345, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Shredding Attacks",
+      "talent_spell_id": 16966,
       "class": "DRUID",
       "spec_tree": 1,
       "max_rank": 2,
@@ -148,6 +153,7 @@
     {
       "id": 94, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Improved Mangle",
+      "talent_spell_id": 48532,
       "class": "DRUID",
       "spec_tree": 1,
       "max_rank": 3,

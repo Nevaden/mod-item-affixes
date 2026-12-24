@@ -32,6 +32,7 @@
     },
     {
       "id": 40, "name": "Improved Eviscerate",
+      "talent_spell_id": 14162,
       "class": "ROGUE", "spec_tree": 0, "max_rank": 3,
       "spell_family": "ROGUE", "family_flags": [131072, 0, 0],
       "carrier_spell": 2098, "carrier_name": "Eviscerate",
@@ -65,6 +66,7 @@
     },
     {
       "id": 42, "name": "Malice",
+      "talent_spell_id": 14138,
       "class": "ROGUE", "spec_tree": 0, "max_rank": 5,
       "spell_family": "ROGUE", "family_flags": [4294967295, 4294967295, 4294967295],
       "carrier_spell": 1752, "carrier_name": "Sinister Strike",
@@ -98,6 +100,8 @@
     },
     {
       "id": 45, "name": "Blood Spatter (Garrote)",
+      "talent_spell_id": 51632,
+      "qualifier_spell_id": 703,
       "class": "ROGUE", "spec_tree": 0, "max_rank": 2,
       "spell_family": "ROGUE", "family_flags": [256, 0, 0],
       "carrier_spell": 703, "carrier_name": "Garrote",
@@ -107,6 +111,8 @@
     },
     {
       "id": 46, "name": "Blood Spatter (Rupture)",
+      "talent_spell_id": 51632,
+      "qualifier_spell_id": 1943,
       "class": "ROGUE", "spec_tree": 0, "max_rank": 2,
       "spell_family": "ROGUE", "family_flags": [1048576, 0, 0],
       "carrier_spell": 1943, "carrier_name": "Rupture",
@@ -130,6 +136,7 @@
     },
     {
       "id": 43, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)", "name": "Puncturing Wounds",
+      "talent_spell_id": 13733,
       "class": "ROGUE", "spec_tree": 0, "max_rank": 3,
       "spell_family": "ROGUE", "family_flags": [4, 6, 0],
       "carrier_spell": 53, "carrier_name": "Backstab",
@@ -163,6 +170,7 @@
     },
     {
       "id": 47, "name": "Improved Expose Armor",
+      "talent_spell_id": 14168,
       "class": "ROGUE", "spec_tree": 0, "max_rank": 2,
       "spell_family": "ROGUE", "family_flags": [524288, 0, 0],
       "carrier_spell": 8647, "carrier_name": "Expose Armor",
@@ -186,6 +194,7 @@
     },
     {
       "id": 48, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)", "name": "Lethality",
+      "talent_spell_id": 14128,
       "class": "ROGUE", "spec_tree": 0, "max_rank": 5,
       "spell_family": "ROGUE", "family_flags": [637534222, 262, 0],
       "carrier_spell": 1752, "carrier_name": "Sinister Strike",
@@ -209,6 +218,7 @@
     },
     {
       "id": 49, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)", "name": "Vile Poisons",
+      "talent_spell_id": 16513,
       "class": "ROGUE", "spec_tree": 0, "max_rank": 5,
       "spell_family": "ROGUE", "family_flags": [268443648, 24, 0],
       "carrier_spell": 1752, "carrier_name": "Sinister Strike",
@@ -285,6 +295,7 @@
     },
     {
       "id": 95, "name": "Murder",
+      "talent_spell_id": 14158,
       "class": "ROGUE", "spec_tree": 0, "max_rank": 2,
       "spell_family": "ROGUE", "family_flags": [4294967295, 4294967295, 4294967295],
       "carrier_spell": 1752, "carrier_name": "Sinister Strike",
@@ -339,6 +350,7 @@
     },
     {
       "id": 96, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)", "name": "Find Weakness",
+      "talent_spell_id": 31234,
       "class": "ROGUE", "spec_tree": 0, "max_rank": 3,
       "spell_family": "ROGUE", "family_flags": [637665822, 262415, 0],
       "carrier_spell": 1752, "carrier_name": "Sinister Strike",

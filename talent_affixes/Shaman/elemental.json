@@ -33,6 +33,7 @@
     {
       "id": 560,
       "name": "Elemental Precision",
+      "talent_spell_id": 30672,
       "class": "SHAMAN",
       "spec_tree": 0,
       "max_rank": 3,
@@ -50,6 +51,7 @@
     {
       "id": 561, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Convection",
+      "talent_spell_id": 16039,
       "class": "SHAMAN",
       "spec_tree": 0,
       "max_rank": 5,
@@ -71,6 +73,7 @@
     {
       "id": 562, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Call of Thunder",
+      "talent_spell_id": 16041,
       "class": "SHAMAN",
       "spec_tree": 0,
       "max_rank": 5,
@@ -92,6 +95,7 @@
     {
       "id": 563, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Reverberation",
+      "talent_spell_id": 16040,
       "class": "SHAMAN",
       "spec_tree": 0,
       "max_rank": 5,
@@ -118,6 +122,7 @@
     {
       "id": 71, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Concussion",
+      "talent_spell_id": 16035,
       "class": "SHAMAN",
       "spec_tree": 0,
       "max_rank": 5,
@@ -135,6 +140,7 @@
     {
       "id": 564, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Lightning Mastery",
+      "talent_spell_id": 16578,
       "class": "SHAMAN",
       "spec_tree": 0,
       "max_rank": 5,
@@ -157,6 +163,7 @@
     {
       "id": 565,
       "name": "Booming Echoes",
+      "talent_spell_id": 63370,
       "class": "SHAMAN",
       "spec_tree": 0,
       "max_rank": 2,

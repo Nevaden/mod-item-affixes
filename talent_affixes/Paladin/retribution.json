@@ -26,6 +26,7 @@
     {
       "id": 20, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Improved Judgements",
+      "talent_spell_id": 25956,
       "class": "PALADIN",
       "spec_tree": 2,
       "max_rank": 2,
@@ -48,6 +49,7 @@
     {
       "id": 240,
       "name": "Improved Blessing of Might",
+      "talent_spell_id": 20042,
       "class": "PALADIN",
       "spec_tree": 2,
       "max_rank": 2,
@@ -65,6 +67,7 @@
     {
       "id": 23,
       "name": "Conviction",
+      "talent_spell_id": 20117,
       "class": "PALADIN",
       "spec_tree": 2,
       "max_rank": 5,
@@ -90,6 +93,7 @@
     {
       "id": 241,
       "name": "Sanctified Seals",
+      "display_label": "SANCTIFIED_SEALS",
       "class": "PALADIN",
       "spec_tree": 2,
       "max_rank": 5,
@@ -107,6 +111,7 @@
     {
       "id": 242,
       "name": "Crusade",
+      "talent_spell_id": 31866,
       "class": "PALADIN",
       "spec_tree": 2,
       "max_rank": 3,
@@ -128,6 +133,7 @@
     {
       "id": 243,
       "name": "Fanaticism",
+      "talent_spell_id": 31879,
       "class": "PALADIN",
       "spec_tree": 2,
       "max_rank": 3,
@@ -152,6 +158,7 @@
     {
       "id": 244,
       "name": "Vengeance",
+      "talent_spell_id": 20049,
       "class": "PALADIN",
       "spec_tree": 2,
       "max_rank": 5,

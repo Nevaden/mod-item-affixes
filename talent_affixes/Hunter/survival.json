@@ -32,6 +32,7 @@
     {
       "id": 480,
       "name": "Resourcefulness",
+      "talent_spell_id": 34491,
       "class": "HUNTER",
       "spec_tree": 2,
       "max_rank": 3,
@@ -53,6 +54,7 @@
     {
       "id": 481, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Trap Mastery",
+      "talent_spell_id": 19376,
       "class": "HUNTER",
       "spec_tree": 2,
       "max_rank": 3,

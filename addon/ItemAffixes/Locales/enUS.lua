@@ -190,6 +190,19 @@ ItemAffixes_RegisterLocale("enUS", {
     LABEL_DEMON_FEL_ARMOR   = "Demon/Fel Armor",
     LABEL_WATER_ELEMENTAL   = "Water Elemental",
     LABEL_SWIPE             = "Swipe",
+    LABEL_BLADESTORM_WHIRLWIND = "Bladestorm & Whirlwind",
+    -- Talent affixes that are not a talent in this client (old or grouped names)
+    LABEL_IMPROVED_BLOOD_STRIKE = "Improved Blood Strike",
+    LABEL_IMPROVED_DEATH_COIL = "Improved Death Coil",
+    LABEL_EMPOWERED_MOONFIRE = "Empowered Moonfire",
+    LABEL_IMPROVED_REGROWTH = "Improved Regrowth",
+    LABEL_IMPROVED_SERPENT_STING = "Improved Serpent Sting",
+    LABEL_IMPROVED_FROST_NOVA = "Improved Frost Nova",
+    LABEL_SANCTIFIED_SEALS  = "Sanctified Seals",
+    LABEL_IMPROVED_FADE     = "Improved Fade",
+    LABEL_IMPROVED_ENSLAVE_DEMON = "Improved Enslave Demon",
+    LABEL_IMPROVED_BATTLE_SHOUT = "Improved Battle Shout",
+    LABEL_IMPROVED_SUNDER_ARMOR = "Improved Sunder Armor",
 
     -- Imprint names (custom spells, so the client cannot name them for us)
     IMPRINT_NAME_1          = "Righteous Sanctuary",

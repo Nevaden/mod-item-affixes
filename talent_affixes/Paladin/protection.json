@@ -24,6 +24,7 @@
     {
       "id": 220,
       "name": "Divinity",
+      "talent_spell_id": 63646,
       "class": "PALADIN",
       "spec_tree": 1,
       "max_rank": 5,
@@ -45,6 +46,7 @@
     {
       "id": 221, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Improved Devotion Aura",
+      "talent_spell_id": 20138,
       "class": "PALADIN",
       "spec_tree": 1,
       "max_rank": 5,
@@ -62,6 +64,7 @@
     {
       "id": 222,
       "name": "Guardian's Favor",
+      "talent_spell_id": 20174,
       "class": "PALADIN",
       "spec_tree": 1,
       "max_rank": 2,
@@ -79,6 +82,7 @@
     {
       "id": 223,
       "name": "Guardian's Favor",
+      "talent_spell_id": 20174,
       "class": "PALADIN",
       "spec_tree": 1,
       "max_rank": 2,
@@ -102,6 +106,7 @@
     {
       "id": 224,
       "name": "Improved Hammer of Justice",
+      "talent_spell_id": 20487,
       "class": "PALADIN",
       "spec_tree": 1,
       "max_rank": 2,
@@ -129,6 +134,7 @@
     {
       "id": 225,
       "name": "Sacred Duty",
+      "talent_spell_id": 31848,
       "class": "PALADIN",
       "spec_tree": 1,
       "max_rank": 2,

@@ -28,6 +28,7 @@
     {
       "id": 90,
       "name": "Starlight Wrath",
+      "talent_spell_id": 16814,
       "class": "DRUID",
       "spec_tree": 0,
       "max_rank": 5,
@@ -45,6 +46,7 @@
     {
       "id": 320, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Moonglow",
+      "talent_spell_id": 16845,
       "class": "DRUID",
       "spec_tree": 0,
       "max_rank": 3,
@@ -64,6 +66,7 @@
     {
       "id": 321, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Nature's Majesty",
+      "talent_spell_id": 35363,
       "class": "DRUID",
       "spec_tree": 0,
       "max_rank": 2,
@@ -83,6 +86,7 @@
     {
       "id": 322,
       "name": "Improved Moonfire",
+      "talent_spell_id": 16821,
       "class": "DRUID",
       "spec_tree": 0,
       "max_rank": 2,
@@ -118,6 +122,7 @@
     {
       "id": 323,
       "name": "Empowered Moonfire",
+      "display_label": "EMPOWERED_MOONFIRE",
       "class": "DRUID",
       "spec_tree": 0,
       "max_rank": 5,
@@ -139,6 +144,7 @@
     {
       "id": 91,
       "name": "Moonfury",
+      "talent_spell_id": 16896,
       "class": "DRUID",
       "spec_tree": 0,
       "max_rank": 5,
@@ -163,6 +169,7 @@
     {
       "id": 324, "_qa_2026_12_03": "family_flags taken from the real talent (Talent.dbc/Spell.dbc)",
       "name": "Genesis",
+      "talent_spell_id": 57810,
       "class": "DRUID",
       "spec_tree": 0,
       "max_rank": 5,

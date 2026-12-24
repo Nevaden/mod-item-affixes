@@ -745,10 +745,27 @@ Edit the appropriate `class_affixes/[class].json`. Key fields: `spell_family`, `
 
 Use `SPELLS_REFERENCE.csv` to look up spell IDs and family flags.
 
+Players see the affix through the addon, in their own language, built from display data rather
+than from `name` (`name` stays for GM output). Each effect needs a `display` key naming its phrase
+(`DAMAGE_PCT`, `CRIT_PCT`, `CAST_MS`, `COOLDOWN_S`, ... the `FX_*` keys in
+`addon/ItemAffixes/Locales/enUS.lua`; `"-"` hides an effect already covered by another phrase).
+The heading is the carrier spell's name; when it should read differently, set `display_spell` (a
+spell with the right name) or `display_label` (a `LABEL_*` key in the locale files). Check with:
+
+```
+python tools/check_display_keys.py <server>/data/dbc/Spell.dbc
+```
+
+It renders every affix in English from that data and fails if it differs from `name`.
+
 ### Talent affixes
 
 Edit the appropriate `talent_affixes/<Class>/<spec>.json` (spec-specific, `spec_tree=0/1/2`).
 Only add talents with `max_rank >= 2` (single-rank talents are excluded by design).
+Set `talent_spell_id` to the real talent's rank-1 spell (the addon shows its localized name), plus
+`qualifier_spell_id` when the affix covers one spell of that talent ("Blood Spatter (Garrote)").
+If the talent does not exist in 3.3.5 under that name, use `display_label` instead.
+`tools/check_display_keys.py` checks these too.
 
 ### Imprints
 
