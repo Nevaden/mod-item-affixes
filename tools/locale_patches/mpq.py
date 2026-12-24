@@ -95,6 +95,27 @@ def is_plain(path):
     return True
 
 
+def read_all(path, candidates):
+    """Every file of a plain archive as {name: bytes}. MPQs store hashes, not names, so names
+    come from the archive's (listfile) plus `candidates`. Raises ValueError when a file
+    cannot be named -- rewriting the archive would lose it."""
+    names = set(candidates) | {'(listfile)', '(attributes)'}
+    listfile = read(path, ['(listfile)']).get('(listfile)')
+    if listfile:
+        names |= {n.strip() for n in listfile.decode('utf-8', 'replace').splitlines() if n.strip()}
+    files = read(path, sorted(names))
+    with open(path, 'rb') as fh:
+        head = fh.read(32)
+        bts = struct.unpack_from('<I', head, 28)[0]
+        bto = struct.unpack_from('<I', head, 20)[0]
+        fh.seek(bto)
+        bt = decrypt(fh.read(bts * 16), hash_str('(block table)', 3))
+    used = sum(1 for (_, _, _, flags) in struct.iter_unpack('<IIII', bt) if flags)
+    if used != len(files):
+        raise ValueError('%s: %d of its %d files have unknown names' % (path, used - len(files), used))
+    return files
+
+
 def write(path, files):
     """files: {internal name: bytes}. Raw (uncompressed) storage, like our PS builders."""
     hts = 16

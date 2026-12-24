@@ -1,5 +1,5 @@
 {
-  "_comment": "German (deDE) text for our custom spells, read by tools/locale_patches/build_locale_patches.py. Keys = spell id; fields name / rank / description / aura_description, each optional (missing = English). Draft translation, corrections welcome.",
+  "_comment": "German (deDE) text for our custom spells, read by tools/locale_patches/localize_patches.py. Keys = spell id; fields name / rank / description / aura_description, each optional (missing = English). Draft translation, corrections welcome.",
   "600002": {
     "name": "Himmlische Resonanz",
     "description": "Belegt das Ziel mit Himmlischer Resonanz. 8 Sek. lang strahlt jede Sekunde Heilige Nova von seiner Position aus.",
