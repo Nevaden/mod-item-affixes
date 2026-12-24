@@ -194,9 +194,9 @@ public:
             if (uint8 rolled = sItemAffixMgr->RollUnrolledSlots(player, it))
                 if (Player* owner = ItemAffixMgr::GetBotOwner(player))
                     if (owner->IsInWorld() && owner->GetMap() == player->GetMap())
-                        ChatHandler(owner->GetSession()).PSendSysMessage(
-                            "|cffFFFF00[ItemAffixes]|r {} rolled {} affix{} on {}.",
-                            player->GetName(), rolled, rolled == 1 ? "" : "es", it->GetTemplate()->Name1);
+                        sItemAffixMgr->SendNotice(owner, Acore::StringFormat(
+                            "#E,{},{},{},N{}", rolled == 1 ? "BOT_ROLLED_AFFIX" : "BOT_ROLLED_AFFIXES",
+                            player->GetName(), rolled, it->GetEntry()));
         // Catches a heirloom that sat in a bag/mailbox across level-ups since it was
         // last equipped — without this it would show its stale, lower-level value
         // until the next level-up event.

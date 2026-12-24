@@ -241,22 +241,6 @@ static float GetSlotBudgetMod(uint32 inventoryType)
     }
 }
 
-// Shared by BuildAffixDisplayString and BuildStatRangeDisplayString so the
-// two display paths (single value vs. preview range) can never drift apart.
-static const char* const kStatNames[] = {
-    "Stamina", "Strength", "Agility", "Intellect", "Spirit",       // 0-4
-    "Attack Power", "Ranged Attack Power", "Spell Power", "Mp5",   // 5-8
-    "Armor", "Crit Rating", "Haste Rating", "Hit Rating",          // 9-12
-    "Dodge Rating", "Defense Rating", "Parry Rating",              // 13-15
-    "Expertise Rating", "Armor Pen Rating",                        // 16-17
-    "Move Speed", "Life Leech", "Hp5", "Damage Reduction",        // 18-21
-};
-
-static char const* GetStatName(uint8 statOp)
-{
-    return (statOp < sizeof(kStatNames) / sizeof(kStatNames[0])) ? kStatNames[statOp] : "Unknown";
-}
-
 // WotLK stat exchange rates: AP is cheap (0.5), SP is slightly cheap (0.86),
 // everything else costs 1.0 per point.
 static float GetStatCost(uint8 statOp)
@@ -357,37 +341,12 @@ static StatValueRange GetBudgetStatValueRange(uint8 statOp, float budget, float 
     return {minVal, maxVal};
 }
 
-// Mirrors BuildAffixDisplayString's STAT branch, but with a value range
-// instead of one rolled number. Collapses to a single value when the range
-// happens to be a single point, so a fixed-range stat (e.g. Move Speed)
-// doesn't render as a redundant "12-12".
+// Mirrors BuildAffixDisplayString's STAT branch, but with a value range instead of
+// one rolled number: #R,<statOp>,<min>,<max>. The addon words it per locale and shows
+// a single value when min == max, so a fixed-range stat never reads "12-12".
 static std::string BuildStatRangeDisplayString(AffixDefinition const* def, int32 minVal, int32 maxVal)
 {
-    auto fmt = [minVal, maxVal](char const* single, char const* range) -> std::string
-    {
-        return minVal == maxVal ? Acore::StringFormat(single, minVal)
-                                 : Acore::StringFormat(range, minVal, maxVal);
-    };
-
-    if (static_cast<GenericStatOp>(def->statOp) == GSTAT_MOVE_SPEED)
-        return fmt("+{}% Move Speed", "+{}-{}% Move Speed");
-    if (static_cast<GenericStatOp>(def->statOp) == GSTAT_DAMAGE_REDUCTION_PCT)
-        return fmt("-{}% Damage Taken", "-{}-{}% Damage Taken");
-    if (static_cast<GenericStatOp>(def->statOp) == GSTAT_PET_COOLDOWN_PCT)
-        return fmt("-{}% Pet Cooldowns", "-{}-{}% Pet Cooldowns");
-    if (static_cast<GenericStatOp>(def->statOp) == GSTAT_PET_HEALTH_PCT)
-        return fmt("+{}% Pet Health", "+{}-{}% Pet Health");
-    if (static_cast<GenericStatOp>(def->statOp) == GSTAT_PET_DAMAGE_PCT)
-        return fmt("+{}% Pet Damage", "+{}-{}% Pet Damage");
-    if (static_cast<GenericStatOp>(def->statOp) == GSTAT_PET_DMGRED_PCT)
-        return fmt("-{}% Pet Dmg Taken", "-{}-{}% Pet Dmg Taken");
-    if (static_cast<GenericStatOp>(def->statOp) == GSTAT_PET_ATTACKSPEED_PCT)
-        return fmt("+{}% Pet Atk Speed", "+{}-{}% Pet Atk Speed");
-
-    char const* statName = GetStatName(def->statOp);
-    if (minVal == maxVal)
-        return Acore::StringFormat("+{} {}", minVal, statName);
-    return Acore::StringFormat("+{}-{} {}", minVal, maxVal, statName);
+    return Acore::StringFormat("#R,{},{},{}", uint32(def->statOp), minVal, maxVal);
 }
 
 float ItemAffixMgr::GetQualityFraction(uint32 quality) const
@@ -601,7 +560,7 @@ void ItemAffixMgr::LoadAffixTemplates()
         "spellmod_op3, spellmod_type3, spellmod_value3, "
         "spellmod_op4, spellmod_type4, spellmod_value4, "
         "affix_type, stat_op, stat_tiers, level_min, level_max, item_category, spec_tree, role_mask, class_mask, "
-        "loot_bucket "
+        "loot_bucket, display_spell, display_label, display_keys "
         "FROM affix_template WHERE weight > 0");
 
     if (!result)
@@ -636,6 +595,26 @@ void ItemAffixMgr::LoadAffixTemplates()
         def.classMask    = f[29].Get<uint32>();
         def.lootBucket   = static_cast<AffixLootBucket>(f[30].Get<uint8>());
         // f[23]=stat_tiers, f[24]=level_min, f[25]=level_max are legacy columns, no longer used.
+        def.displaySpell = f[31].Get<uint32>();
+        def.displayLabel = f[32].Get<std::string>();
+        std::string const keys = f[33].Get<std::string>();
+        for (std::string_view key : Acore::Tokenize(keys, ',', false))
+            def.displayKeys.emplace_back(key);
+        // One phrase key per active effect, or the addon would pair keys with the wrong
+        // values. A mismatch falls back to the English name (see BuildAffixDisplayString).
+        if (def.affixType == AFFIX_TYPE_SPELLMOD && !def.displayKeys.empty())
+        {
+            size_t active = 0;
+            for (AffixEffect const& e : def.effects)
+                if (e.op != 255)
+                    ++active;
+            if (active != def.displayKeys.size())
+            {
+                LOG_ERROR("module", "mod-item-affixes: affix {} has {} display key(s) for {} effect(s), "
+                    "showing its English name instead.", def.id, def.displayKeys.size(), active);
+                def.displayKeys.clear();
+            }
+        }
 
         if (def.affixType == AFFIX_TYPE_SPELLMOD)
         {
@@ -807,7 +786,7 @@ void ItemAffixMgr::LoadTalentAffixDefs()
     QueryResult result = WorldDatabase.Query(
         "SELECT id, name, class_mask, spec_tree, max_rank, spell_family, "
         "family_flags0, family_flags1, family_flags2, carrier_spell, spellmod_op, spellmod_type, value_per_rank, "
-        "COALESCE(item_category, 0) "
+        "COALESCE(item_category, 0), talent_spell_id, qualifier_spell_id, display_label "
         "FROM talent_affix_def");
 
     if (!result)
@@ -835,6 +814,9 @@ void ItemAffixMgr::LoadTalentAffixDefs()
         def.spellmodType    = f[11].Get<uint8>();
         def.valuePerRank    = f[12].Get<int32>();
         def.itemCategory    = f[13].Get<uint8>();
+        def.talentSpellId    = f[14].Get<uint32>();
+        def.qualifierSpellId = f[15].Get<uint32>();
+        def.displayLabel     = f[16].Get<std::string>();
 
         if (!sSpellMgr->GetSpellInfo(def.carrierSpell))
         {
@@ -1738,7 +1720,7 @@ uint8 ItemAffixMgr::AutoRollD3Slots(Player* player, Item* item, std::vector<uint
             {
                 sImprintMgr->ApplyImprintFromRoll(player, item, impDef->id);
                 SendAddonMsg(player, Acore::StringFormat("D3ROLL|{}|{}|~{}",
-                    uint32(luaBag), uint32(luaSlot), impDef->name));
+                    uint32(luaBag), uint32(luaSlot), Acore::StringFormat("#I,{}", impDef->id)));
             }
         }
 
@@ -1963,8 +1945,7 @@ void ItemAffixMgr::HandleSettingChange(Player* player, std::string const& key, s
     {
         uint32 items = RollBotsOwnedBy(player);
         if (items)
-            ChatHandler(player->GetSession()).PSendSysMessage(
-                "|cffFFFF00[ItemAffixes]|r Your bots rolled affixes on {} item(s).", items);
+            SendNotice(player, Acore::StringFormat("#E,BOTS_ROLLED,{}", items));
     }
 }
 
@@ -2092,8 +2073,7 @@ void ItemAffixMgr::RollQueuedBot(Player* player)
         return;
     if (Player* owner = GetBotOwner(player))
         if (owner->IsInWorld() && owner->GetMap() == player->GetMap())
-            ChatHandler(owner->GetSession()).PSendSysMessage(
-                "|cffFFFF00[ItemAffixes]|r {} rolled affixes on {} item(s).", player->GetName(), items);
+            SendNotice(owner, Acore::StringFormat("#E,BOT_ROLLED_ITEMS,{},{}", player->GetName(), items));
 }
 
 uint32 ItemAffixMgr::RollBotsOwnedBy(Player* owner)
@@ -2955,12 +2935,18 @@ void ItemAffixMgr::SendConfig(Player* player)
     bool showType = _enableClassSkillAffixes && _enableClassSkillAffixSelection;
     bool showSpec = showType || (_enableTalentAffixes && _enableTalentAffixSelection);
 
-    SendAddonMsg(player, Acore::StringFormat("CONFIG|{}|{}|{}|{}|{}",
+    SendAddonMsg(player, Acore::StringFormat("CONFIG|{}|{}|{}|{}|{}|{}",
         showType     ? 1 : 0,
         showSpec     ? 1 : 0,
         showRole     ? 1 : 0,
         showMainStat ? 1 : 0,
-        uint32(GetEffectiveLootMode(player))));
+        uint32(GetEffectiveLootMode(player)),
+        AFFIX_TEXT_PROTOCOL));
+}
+
+void ItemAffixMgr::SendNotice(Player* player, std::string const& token)
+{
+    SendAddonMsg(player, "MSG|" + token);
 }
 
 // ---------------------------------------------------------------------------
@@ -2990,37 +2976,72 @@ static std::string ScaleNameNumerics(std::string const& name, float factor)
     return result;
 }
 
+// Affix text goes to the addon as a language-neutral token (AFFIX_TEXT_PROTOCOL 2) that
+// addon/ItemAffixes/AffixText.lua renders in the player's language:
+//   stat affix      #S,<statOp>,<value>
+//   spell affix     #M,<spellId|@LABEL>,<scalePct>,<KEY>,<value>[,<KEY>,<value>...]
+// scalePct is 150 for 2H/crit rolls and 225 for 2H crits, the same factors the
+// effects themselves get in ApplyAffixes. An affix without display data (not yet
+// migrated, see tools/check_display_keys.py) is sent as its English name, which the
+// addon shows unchanged.
 std::string ItemAffixMgr::BuildAffixDisplayString(AffixDefinition const* def, int32 rolledValue)
 {
     if (!def)
         return "";
 
     if (def->affixType == AFFIX_TYPE_STAT)
-    {
-        if (static_cast<GenericStatOp>(def->statOp) == GSTAT_MOVE_SPEED)
-            return Acore::StringFormat("+{}% Move Speed", rolledValue);
-        if (static_cast<GenericStatOp>(def->statOp) == GSTAT_DAMAGE_REDUCTION_PCT)
-            return Acore::StringFormat("-{}% Damage Taken", rolledValue);
-        if (static_cast<GenericStatOp>(def->statOp) == GSTAT_PET_COOLDOWN_PCT)
-            return Acore::StringFormat("-{}% Pet Cooldowns", rolledValue);
-        if (static_cast<GenericStatOp>(def->statOp) == GSTAT_PET_HEALTH_PCT)
-            return Acore::StringFormat("+{}% Pet Health", rolledValue);
-        if (static_cast<GenericStatOp>(def->statOp) == GSTAT_PET_DAMAGE_PCT)
-            return Acore::StringFormat("+{}% Pet Damage", rolledValue);
-        if (static_cast<GenericStatOp>(def->statOp) == GSTAT_PET_DMGRED_PCT)
-            return Acore::StringFormat("-{}% Pet Dmg Taken", rolledValue);
-        if (static_cast<GenericStatOp>(def->statOp) == GSTAT_PET_ATTACKSPEED_PCT)
-            return Acore::StringFormat("+{}% Pet Atk Speed", rolledValue);
+        return Acore::StringFormat("#S,{},{}", uint32(def->statOp), rolledValue);
 
-        return Acore::StringFormat("+{} {}", rolledValue, GetStatName(def->statOp));
+    uint32 scalePct = 100;
+    if (rolledValue == 150 || rolledValue == 200)
+        scalePct = 150;
+    else if (rolledValue == 250)
+        scalePct = 225;
+
+    if (def->displayKeys.empty())
+    {
+        // Legacy path: scale the numbers embedded in the English name.
+        if (scalePct == 150)
+            return ScaleNameNumerics(def->name, 1.5f);
+        if (scalePct == 225)
+            return ScaleNameNumerics(def->name, 2.25f);
+        return def->name;
     }
 
-    // Spellmod affix: name is human-readable; scale numeric values for 2H/crit boost.
-    if (rolledValue == 150 || rolledValue == 200)
-        return ScaleNameNumerics(def->name, 1.5f);
-    if (rolledValue == 250)
-        return ScaleNameNumerics(def->name, 2.25f);
-    return def->name;
+    std::string token = def->displayLabel.empty()
+        ? Acore::StringFormat("#M,{},{}", def->displaySpell ? def->displaySpell : def->carrierSpellId, scalePct)
+        : Acore::StringFormat("#M,@{},{}", def->displayLabel, scalePct);
+
+    // Spell-swap keys describe the swap as a whole (their effect values are spell ids).
+    bool const valued = def->affixType == AFFIX_TYPE_SPELLMOD;
+    size_t effect = 0;
+    for (std::string const& key : def->displayKeys)
+    {
+        int32 value = 0;
+        if (valued)
+        {
+            while (effect < 4 && def->effects[effect].op == 255)
+                ++effect;
+            value = effect < 4 ? def->effects[effect++].value : 0;
+        }
+        if (key != "-")
+            token += Acore::StringFormat(",{},{}", key, value);
+    }
+    return token;
+}
+
+// Talent affix: #T,<ranks>,<talentSpellId>[,<qualifierSpellId>] or #T,<ranks>,@LABEL;
+// the addon names the talent through GetSpellInfo, so it is already in the client's
+// language. A talent without display data is sent the old way, "+N to Name".
+std::string ItemAffixMgr::BuildTalentDisplayString(TalentAffixDef const& def, int32 ranks) const
+{
+    if (!def.displayLabel.empty())
+        return Acore::StringFormat("#T,{},@{}", ranks, def.displayLabel);
+    if (def.talentSpellId)
+        return def.qualifierSpellId
+            ? Acore::StringFormat("#T,{},{},{}", ranks, def.talentSpellId, def.qualifierSpellId)
+            : Acore::StringFormat("#T,{},{}", ranks, def.talentSpellId);
+    return Acore::StringFormat("+{} to {}", ranks, def.name);
 }
 
 // ---------------------------------------------------------------------------
@@ -3043,7 +3064,7 @@ void ItemAffixMgr::SendRollOptions(Player* player, Item* item, uint8 affixSlot,
             // ~ prefix tells the addon this option is an Imprint, not a normal affix.
             ImprintDef const* impDef = sImprintMgr->GetDef(opt.GetImprintId());
             msg += "~";
-            msg += impDef ? impDef->name : "Imprint";
+            msg += impDef ? Acore::StringFormat("#I,{}", impDef->id) : "Imprint";
         }
         else
         {
@@ -3180,7 +3201,7 @@ void ItemAffixMgr::SendItemStatus(Player* player, Item* item, std::string const&
             int32  rolledVal  = f[1].Get<int32>();
             auto it = _talentDefs.find(affixId);
             if (it != _talentDefs.end())
-                msg += Acore::StringFormat("|ta:+{} to {}", rolledVal, it->second.name);
+                msg += "|ta:" + BuildTalentDisplayString(it->second, rolledVal);
         } while (talentResult->NextRow());
     }
     else if (!extraTalentLine.empty())
@@ -3217,7 +3238,7 @@ void ItemAffixMgr::SendItemStatus(Player* player, Item* item, std::string const&
     if (impInst)
     {
         ImprintDef const* impDef = sImprintMgr->GetDef(impInst->imprintId);
-        std::string impName = impDef ? impDef->name : "Unknown Imprint";
+        std::string impName = impDef ? Acore::StringFormat("#I,{}", impDef->id) : "Unknown Imprint";
         msg += Acore::StringFormat("|imprint:{}:{}", impName, impInst->extractionsLeft);
     }
 
@@ -3443,8 +3464,8 @@ void ItemAffixMgr::HandleRollRequest(Player* player, Item* item, uint8 affixSlot
         // nothing shown. Slot stays UNROLLED; the player can just try again.
         auto [luaBag, luaSlot] = GetLuaBagSlot(item);
         std::string reason = classOnly
-            ? "Class Skills isn't available for this item right now."
-            : "No eligible affix options right now — try again.";
+            ? "#E,CLASS_SKILLS_UNAVAILABLE"
+            : "#E,NO_ELIGIBLE_OPTIONS";
         SendAddonMsg(player, Acore::StringFormat("ERR|{}|{}|{}", luaBag, luaSlot, reason));
         return;
     }
@@ -4206,7 +4227,7 @@ void ItemAffixMgr::AppendAffixPayload(std::string& msg, uint64 rawGuid,
             int32  rv      = f[1].Get<int32>();
             auto it = _talentDefs.find(affixId);
             if (it != _talentDefs.end())
-                msg += Acore::StringFormat("|ta:+{} to {}", rv, it->second.name);
+                msg += "|ta:" + BuildTalentDisplayString(it->second, rv);
         } while (talentResult->NextRow());
     }
 
@@ -4214,7 +4235,7 @@ void ItemAffixMgr::AppendAffixPayload(std::string& msg, uint64 rawGuid,
     if (impInst)
     {
         ImprintDef const* impDef = sImprintMgr->GetDef(impInst->imprintId);
-        std::string impName = impDef ? impDef->name : "Unknown Imprint";
+        std::string impName = impDef ? Acore::StringFormat("#I,{}", impDef->id) : "Unknown Imprint";
         msg += Acore::StringFormat("|imprint:{}:{}", impName, impInst->extractionsLeft);
     }
 }
@@ -4615,7 +4636,7 @@ void ItemAffixMgr::HandleAddonMessage(Player* player, std::string const& payload
         {
             ClearPendingReroll(pguid);
             RerollItem(player, item);
-            SendAddonMsg(player, "ERR|0|0|Affixes rerolled.");
+            SendAddonMsg(player, "ERR|0|0|#E,REROLLED");
             return;
         }
 
@@ -4638,7 +4659,7 @@ void ItemAffixMgr::HandleAddonMessage(Player* player, std::string const& payload
         auto slots = LoadAffixSlots(item->GetGUID().GetRawValue());
         if (slots.empty())
         {
-            SendAddonMsg(player, "ERR|0|0|Item has no affix slots.");
+            SendAddonMsg(player, "ERR|0|0|#E,NO_AFFIX_SLOTS");
             return;
         }
         // Find first UNROLLED slot; fall back to first PENDING (logout recovery)
@@ -4654,7 +4675,7 @@ void ItemAffixMgr::HandleAddonMessage(Player* player, std::string const& payload
                 HandleRollRequest(player, item, i);
                 return;
             }
-        SendAddonMsg(player, "ERR|0|0|All affix slots already applied.");
+        SendAddonMsg(player, "ERR|0|0|#E,ALL_SLOTS_APPLIED");
     }
     else if (cmd == "PICK" && parts.size() >= 4)
     {
@@ -4756,12 +4777,12 @@ void ItemAffixMgr::HandleAddonMessage(Player* player, std::string const& payload
         ReforgeRollResult result = RollReforgeOptions(player, item, *affixSlotOpt, &opts);
         if (result != ReforgeRollResult::OK)
         {
-            char const* reason = "Unable to reforge this item right now.";
+            char const* reason = "#E,REFORGE_UNAVAILABLE";
             switch (result)
             {
-                case ReforgeRollResult::ERR_NOT_APPLIED:        reason = "That line hasn't been rolled yet."; break;
-                case ReforgeRollResult::ERR_WRONG_SLOT:         reason = "This item is already locked to a different line."; break;
-                case ReforgeRollResult::ERR_INSUFFICIENT_GOLD:  reason = "You don't have enough gold."; break;
+                case ReforgeRollResult::ERR_NOT_APPLIED:        reason = "#E,LINE_NOT_ROLLED"; break;
+                case ReforgeRollResult::ERR_WRONG_SLOT:         reason = "#E,REFORGE_LOCKED_OTHER_LINE"; break;
+                case ReforgeRollResult::ERR_INSUFFICIENT_GOLD:  reason = "#E,REFORGE_NO_GOLD"; break;
                 default: break;
             }
             SendAddonMsg(player, Acore::StringFormat("ERR|{}|{}|{}", uint32(luaBag), uint32(luaSlot), reason));
@@ -4793,12 +4814,12 @@ void ItemAffixMgr::HandleAddonMessage(Player* player, std::string const& payload
         ReforgePickResult result = CommitReforgePick(player, item, *affixSlotOpt, *optIdxOpt);
         if (result != ReforgePickResult::OK)
         {
-            char const* reason = "Unable to apply that choice.";
+            char const* reason = "#E,REFORGE_PICK_FAILED";
             switch (result)
             {
-                case ReforgePickResult::ERR_NO_PENDING:    reason = "Nothing to pick -- roll first."; break;
-                case ReforgePickResult::ERR_WRONG_SLOT:    reason = "This item is locked to a different line."; break;
-                case ReforgePickResult::ERR_INVALID_INDEX: reason = "That option is no longer valid."; break;
+                case ReforgePickResult::ERR_NO_PENDING:    reason = "#E,REFORGE_NOTHING_TO_PICK"; break;
+                case ReforgePickResult::ERR_WRONG_SLOT:    reason = "#E,REFORGE_PICK_OTHER_LINE"; break;
+                case ReforgePickResult::ERR_INVALID_INDEX: reason = "#E,REFORGE_OPTION_INVALID"; break;
                 default: break;
             }
             SendAddonMsg(player, Acore::StringFormat("ERR|{}|{}|{}", uint32(luaBag), uint32(luaSlot), reason));
@@ -4816,7 +4837,7 @@ void ItemAffixMgr::HandleAddonMessage(Player* player, std::string const& payload
             || slots[*affixSlotOpt].affixId == 0)
         {
             SendAddonMsg(player, Acore::StringFormat("ERR|{}|{}|{}",
-                uint32(luaBag), uint32(luaSlot), "That line hasn't been rolled yet."));
+                uint32(luaBag), uint32(luaSlot), "#E,LINE_NOT_ROLLED"));
             return;
         }
         auto const* currentDef = GetAffixDef(slots[*affixSlotOpt].affixId);

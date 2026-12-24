@@ -14,6 +14,11 @@
 #include <utility>
 #include <vector>
 
+// Version of the text protocol the server speaks to the addon, sent in CONFIG.
+// 1 = finished English text; 2 = language-neutral tokens the addon renders per
+// locale (addon/ItemAffixes/AffixText.lua, docs/I18N_PLAN.md).
+constexpr uint32 AFFIX_TEXT_PROTOCOL = 2;
+
 // SpellModOp: SPELLMOD_CASTING_TIME=10  (from SpellDefines.h)
 // SpellModType: SPELLMOD_FLAT=107, SPELLMOD_PCT=108  (from Player.h — these equal aura type IDs)
 
@@ -50,6 +55,13 @@ struct TalentAffixDef
     uint8       spellmodType;   // SpellModType: 107=SPELLMOD_FLAT, 108=SPELLMOD_PCT
     int32       valuePerRank;   // spellmod magnitude per rolled rank (e.g. -100 ms)
     uint8       itemCategory;   // AffixItemCategory — 0=any; 8=DAGGER (daggers + non-weapons)
+    // i18n (issue #1): what the addon names this talent with, instead of `name`.
+    // talentSpellId = rank-1 spell of the talent (client localizes it via GetSpellInfo);
+    // qualifierSpellId narrows it ("Blood Spatter (Garrote)"); displayLabel = addon
+    // LABEL_ key for talents that do not exist under that name. All empty = send `name`.
+    uint32      talentSpellId    = 0;
+    uint32      qualifierSpellId = 0;
+    std::string displayLabel;
 };
 
 // Item category filter for stat affixes (determines which item types can roll the affix).
@@ -159,6 +171,13 @@ struct AffixDefinition
     // SPELL_SWAP chain scaling: index = chainCount-1, pair = (soloSpell, comboSpell).
     // Loaded from spell_swap_chain_spells. Empty = use effects[0]/[1] only (no scaling).
     std::vector<std::pair<uint32, uint32>> chainSwapSpells;
+    // i18n (issue #1): the addon renders "<display name>: <effect phrases>" itself.
+    // displaySpell (else carrierSpellId) is shown by its client-localized name, or
+    // displayLabel names an addon LABEL_ key instead. displayKeys holds one phrase key
+    // per active effect in effects[] order ("-" = not shown). Empty = send `name` as is.
+    uint32                   displaySpell = 0;
+    std::string              displayLabel;
+    std::vector<std::string> displayKeys;
 };
 
 struct ActiveStatMod
@@ -408,6 +427,9 @@ public:
     // so external scripts (e.g. the Reforge NPC's gossip handler) can push a
     // client-bound message without duplicating the addon-message plumbing.
     void SendAddonMsg(Player* player, std::string const& payload);
+    // A chat line the addon renders in the player's language: MSG|#E,<code>[,args].
+    // Args never contain ',' or '|'; I<id> = imprint name, N<entry> = item name.
+    void SendNotice(Player* player, std::string const& token);
 
     // Push current affix slot state for one item to the client.
     void SendItemStatus(Player* player, Item* item, std::string const& extraTalentLine = "");
@@ -524,6 +546,7 @@ private:
     void PersistAffix(uint64 itemGuid, uint8 slot, uint32 affixId, int32 rolledValue);
 
     std::string BuildAffixDisplayString(AffixDefinition const* def, int32 rolledValue);
+    std::string BuildTalentDisplayString(TalentAffixDef const& def, int32 ranks) const;
     void SendRollOptions(Player* player, Item* item, uint8 affixSlot, std::vector<PendingOpt> const& opts,
                          uint8 rerolls, uint8 lockedMask);
 

@@ -891,6 +891,10 @@ function AFXM:OnServerMsg(msg)
             end
         end
 
+    elseif cmd == "MSG" then
+        -- MSG|#E,<code>[,args]: a chat line (bot rolls, imprint results) in the player's language.
+        if parts[2] then AFXM:ShowNotice(parts[2]) end
+
     elseif cmd == "ERR" then
         local reason = parts[4] or (parts[2] ~= "0" and parts[2]) or L.UNKNOWN_ERROR
         print("|cff44DDFF[ItemAffixes]|r " .. Render(reason))
@@ -968,6 +972,44 @@ function AFXM:OnServerMsg(msg)
             AFXM:HandleReforgePreviewData(bag, slot, affixSlot, chunkIdx, totalChunks, texts)
         end
     end
+end
+
+-- ============================================================================
+-- Notices (MSG): printed like the system messages they replace. One that names an
+-- item not yet in the client's cache waits up to 2 s for it, so it shows the name.
+-- ============================================================================
+local pendingNotices = {}
+local noticeFrame = CreateFrame("Frame")
+noticeFrame:Hide()
+
+local function PrintNotice(raw)
+    local info = ChatTypeInfo["SYSTEM"]
+    DEFAULT_CHAT_FRAME:AddMessage(Render(raw), info.r, info.g, info.b)
+end
+
+noticeFrame:SetScript("OnUpdate", function(self, elapsed)
+    local i = 1
+    while pendingNotices[i] do
+        local n = pendingNotices[i]
+        n.wait = n.wait - elapsed
+        if n.wait <= 0 or ItemAffixes_ItemsCached(n.raw) then
+            PrintNotice(n.raw)
+            table.remove(pendingNotices, i)
+        else
+            i = i + 1
+        end
+    end
+    if #pendingNotices == 0 then self:Hide() end
+end)
+
+function AFXM:ShowNotice(raw)
+    -- Keep arrival order: once one notice waits, later ones queue behind it.
+    if #pendingNotices == 0 and ItemAffixes_ItemsCached(raw) then
+        PrintNotice(raw)
+        return
+    end
+    pendingNotices[#pendingNotices + 1] = { raw = raw, wait = 2 }
+    noticeFrame:Show()
 end
 
 -- ============================================================================

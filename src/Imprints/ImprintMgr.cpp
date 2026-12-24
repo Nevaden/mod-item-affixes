@@ -210,7 +210,8 @@ void ImprintMgr::SendImprintDescriptions(Player* player)
         return;
 
     // Collect overrides — last writer wins if two imprints target the same spell.
-    std::unordered_map<uint32, std::string> overrides;
+    // The addon words each one itself: #D,<imprintId> -> IMPRINT_DESC_<imprintId>.
+    std::unordered_map<uint32, uint32> overrides;
     for (auto const& [guid, imprintId] : data->activeImprints)
     {
         auto effIt = _effects.find(imprintId);
@@ -218,11 +219,11 @@ void ImprintMgr::SendImprintDescriptions(Player* player)
             continue;
         for (auto const& [spellId, desc] : effIt->second->SpellTooltipOverrides())
             if (!desc.empty())
-                overrides[spellId] = desc;
+                overrides[spellId] = imprintId;
     }
 
-    for (auto const& [spellId, desc] : overrides)
-        SendAddonMsg(player, Acore::StringFormat("IMPRINT_DESC|{}|{}", spellId, desc));
+    for (auto const& [spellId, imprintId] : overrides)
+        SendAddonMsg(player, Acore::StringFormat("IMPRINT_DESC|{}|#D,{}", spellId, imprintId));
 }
 
 // ---------------------------------------------------------------------------
@@ -452,35 +453,34 @@ bool ImprintMgr::ExtractImprint(Player* player, Item* sourceItem)
     std::optional<ImprintInstance> const inst = GetInstance(guid);
     if (!inst)
     {
-        ChatHandler(player->GetSession()).SendSysMessage("This item has no Imprint to extract.");
+        sItemAffixMgr->SendNotice(player, "#E,IMPRINT_NONE_TO_EXTRACT");
         return false;
     }
 
     ImprintDef const* def = GetDef(inst->imprintId);
     if (!def)
     {
-        ChatHandler(player->GetSession()).SendSysMessage("Unknown Imprint type — cannot extract.");
+        sItemAffixMgr->SendNotice(player, "#E,IMPRINT_UNKNOWN_TYPE");
         return false;
     }
 
     if (inst->extractionsLeft == 0)
     {
-        ChatHandler(player->GetSession()).PSendSysMessage(
-            "This item's Imprint ({}) has no extractions remaining.", def->name);
+        sItemAffixMgr->SendNotice(player, Acore::StringFormat("#E,IMPRINT_NO_EXTRACTIONS,I{}", def->id));
         return false;
     }
 
     if (!def->runeItemId)
     {
-        ChatHandler(player->GetSession()).SendSysMessage("No Rune item defined for this Imprint.");
+        sItemAffixMgr->SendNotice(player, "#E,IMPRINT_NO_RUNE_DEFINED");
         return false;
     }
 
     // Verify the item template exists
     if (!sObjectMgr->GetItemTemplate(def->runeItemId))
     {
-        ChatHandler(player->GetSession()).PSendSysMessage(
-            "Rune item template {} not found — contact an admin.", def->runeItemId);
+        sItemAffixMgr->SendNotice(player, Acore::StringFormat("#E,IMPRINT_RUNE_TEMPLATE_MISSING,{}",
+            def->runeItemId));
         return false;
     }
 
@@ -491,7 +491,7 @@ bool ImprintMgr::ExtractImprint(Player* player, Item* sourceItem)
     InventoryResult result = player->CanStoreNewItem(NULL_BAG, NULL_SLOT, dest, def->runeItemId, 1);
     if (result != EQUIP_ERR_OK)
     {
-        ChatHandler(player->GetSession()).SendSysMessage("Not enough bag space for the Imprint Rune.");
+        sItemAffixMgr->SendNotice(player, "#E,IMPRINT_NO_BAG_SPACE");
         return false;
     }
 
@@ -506,7 +506,7 @@ bool ImprintMgr::ExtractImprint(Player* player, Item* sourceItem)
     Item* runeItem = player->StoreNewItem(dest, def->runeItemId, true);
     if (!runeItem)
     {
-        ChatHandler(player->GetSession()).SendSysMessage("Failed to create Rune item.");
+        sItemAffixMgr->SendNotice(player, "#E,IMPRINT_RUNE_CREATE_FAILED");
         return false;
     }
 
@@ -525,9 +525,8 @@ bool ImprintMgr::ExtractImprint(Player* player, Item* sourceItem)
     if (wasEquipped)
         sItemAffixMgr->ResyncEquipment(player);
 
-    ChatHandler(player->GetSession()).PSendSysMessage(
-        "Extracted: |cffA335EE{} Rune|r ({} extraction(s) remaining on this Rune).",
-        def->name, newExtractionsLeft);
+    sItemAffixMgr->SendNotice(player, Acore::StringFormat("#E,IMPRINT_EXTRACTED,I{},{}",
+        def->id, newExtractionsLeft));
 
     return true;
 }
@@ -546,8 +545,7 @@ bool ImprintMgr::ApplyImprint(Player* player, Item* targetItem)
     // Target must not already have an Imprint
     if (GetInstance(targetGuid))
     {
-        ChatHandler(player->GetSession()).SendSysMessage(
-            "This item already has an Imprint. Extract it first.");
+        sItemAffixMgr->SendNotice(player, "#E,IMPRINT_ALREADY_HAS");
         return false;
     }
 
@@ -556,8 +554,7 @@ bool ImprintMgr::ApplyImprint(Player* player, Item* targetItem)
     auto [bagSlot, itemSlot] = FindRuneInBags(player, imprintId);
     if (bagSlot == 0xFE)
     {
-        ChatHandler(player->GetSession()).SendSysMessage(
-            "No Imprint Rune found in your bags.");
+        sItemAffixMgr->SendNotice(player, "#E,IMPRINT_NO_RUNE_IN_BAGS");
         return false;
     }
 
@@ -591,11 +588,8 @@ bool ImprintMgr::ApplyImprint(Player* player, Item* targetItem)
             effIt->second->OnEquip(player, targetGuid);
     }
 
-    ChatHandler(player->GetSession()).PSendSysMessage(
-        "Applied |cffA335EE{}|r to {} ({} extraction(s) remaining).",
-        def->name,
-        targetItem->GetTemplate()->Name1,
-        extractionsLeft);
+    sItemAffixMgr->SendNotice(player, Acore::StringFormat("#E,IMPRINT_APPLIED,I{},N{},{}",
+        def->id, targetItem->GetEntry(), extractionsLeft));
 
     return true;
 }
@@ -616,7 +610,7 @@ bool ImprintMgr::ApplyImprintDirect(Player* player, Item* runeItem, Item* target
     std::optional<ImprintInstance> const runeInst = GetInstance(runeGuid);
     if (!runeInst)
     {
-        ChatHandler(player->GetSession()).SendSysMessage("This item is not an Imprint Rune.");
+        sItemAffixMgr->SendNotice(player, "#E,IMPRINT_NOT_A_RUNE");
         return false;
     }
 
@@ -630,23 +624,21 @@ bool ImprintMgr::ApplyImprintDirect(Player* player, Item* runeItem, Item* target
     // Rune's entry must match the def (sanity — prevents cross-applying wrong rune)
     if (runeItem->GetEntry() != def->runeItemId)
     {
-        ChatHandler(player->GetSession()).SendSysMessage("Rune entry does not match its Imprint definition.");
+        sItemAffixMgr->SendNotice(player, "#E,IMPRINT_RUNE_MISMATCH");
         return false;
     }
 
     // Target must not already carry an Imprint
     if (GetInstance(targetGuid))
     {
-        ChatHandler(player->GetSession()).SendSysMessage(
-            "That item already has an Imprint. Extract it first.");
+        sItemAffixMgr->SendNotice(player, "#E,IMPRINT_TARGET_HAS_ONE");
         return false;
     }
 
     // Target must be equippable
     if (targetItem->GetTemplate()->InventoryType == INVTYPE_NON_EQUIP)
     {
-        ChatHandler(player->GetSession()).SendSysMessage(
-            "Imprints can only be applied to equippable items.");
+        sItemAffixMgr->SendNotice(player, "#E,IMPRINT_NOT_EQUIPPABLE");
         return false;
     }
 
@@ -665,11 +657,8 @@ bool ImprintMgr::ApplyImprintDirect(Player* player, Item* runeItem, Item* target
             effIt->second->OnEquip(player, targetGuid);
     }
 
-    ChatHandler(player->GetSession()).PSendSysMessage(
-        "Applied |cffA335EE{}|r to {} ({} extraction(s) remaining).",
-        def->name,
-        targetItem->GetTemplate()->Name1,
-        extractionsLeft);
+    sItemAffixMgr->SendNotice(player, Acore::StringFormat("#E,IMPRINT_APPLIED,I{},N{},{}",
+        def->id, targetItem->GetEntry(), extractionsLeft));
 
     return true;
 }
@@ -758,9 +747,8 @@ bool ImprintMgr::ApplyImprintFromRoll(Player* player, Item* item, uint32 imprint
             effIt->second->OnEquip(player, guid);
     }
 
-    ChatHandler(player->GetSession()).PSendSysMessage(
-        "Imprinted |cffA335EE{}|r onto {}.",
-        def->name, item->GetTemplate()->Name1);
+    sItemAffixMgr->SendNotice(player, Acore::StringFormat("#E,IMPRINT_ROLLED,I{},N{}",
+        def->id, item->GetEntry()));
 
     return true;
 }
@@ -833,9 +821,8 @@ bool ImprintMgr::OnItemDisenchanted(Player* player, uint64 itemGuid)
     // Clean up the source item's row.
     DeleteInstance(itemGuid);
 
-    ChatHandler(player->GetSession()).PSendSysMessage(
-        "You recover a |cffA335EE{} Rune|r from the disenchanted item ({} extraction(s) remaining on rune){}.",
-        def->name, newExtractions, mailed ? " - your bags were full, it was sent to your mailbox" : "");
+    sItemAffixMgr->SendNotice(player, Acore::StringFormat("#E,{},I{},{}",
+        mailed ? "IMPRINT_RECOVERED_MAILED" : "IMPRINT_RECOVERED", def->id, newExtractions));
 
     return true;
 }

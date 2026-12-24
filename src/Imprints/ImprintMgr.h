@@ -74,6 +74,9 @@ public:
     // Returns {spellId, tooltipLine} pairs to append to the spell's tooltip.
     // Called by ImprintMgr::SendImprintDescriptions when syncing to the client.
     // Descriptions must not contain the '|' character (used as message delimiter).
+    // The client shows the addon's IMPRINT_DESC_<imprintId> text (one per imprint, in
+    // the player's language), so the English text here is the reference wording:
+    // keep it in step with addon/ItemAffixes/Locales/enUS.lua.
     virtual std::vector<std::pair<uint32, std::string>> SpellTooltipOverrides() const { return {}; }
 };
 

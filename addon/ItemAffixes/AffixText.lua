@@ -10,7 +10,8 @@
 --   #S,<statOp>,<v>            stat affix          #R,<statOp>,<min>,<max>   stat range
 --   #T,<ranks>,<talentSpellId|@LABEL>[,<qualifierSpellId>]  talent affix
 --   #I,<imprintId>             imprint name        #D,<imprintId>[,args]     imprint tooltip
---   #E,<code>[,args]           error / notice message
+--   #E,<code>[,args]           error / notice message; an arg I<id> is shown as that
+--                              imprint's name and N<itemId> as that item's name
 -- A leading "!" (crit roll) or "~" (imprint option) is kept in front of the output.
 -- Anything that is not a token is returned unchanged, so an older server still works.
 
@@ -97,6 +98,15 @@ local function KeyedText(prefix, id, unknownKey, ...)
     return L:F(unknownKey, id)
 end
 
+-- #E argument -> display text.
+local function ArgText(a)
+    local imprint = a:match("^I(%d+)$")
+    if imprint then return KeyedText("IMPRINT_NAME_", imprint, "IMPRINT_NAME_UNKNOWN") end
+    local item = a:match("^N(%d+)$")
+    if item then return (GetItemInfo(tonumber(item))) or L:F("ITEM_UNKNOWN", item) end
+    return a
+end
+
 local RENDER = {
     M = function(f)
         local name     = NameOf(f[2])
@@ -130,7 +140,9 @@ local RENDER = {
         return KeyedText("IMPRINT_DESC_", f[2], "IMPRINT_DESC_UNKNOWN", unpack(f, 3))
     end,
     E = function(f)
-        return KeyedText("ERR_", f[2], "ERR_UNKNOWN_CODE", unpack(f, 3))
+        local args = {}
+        for i = 3, #f do args[#args + 1] = ArgText(f[i]) end
+        return KeyedText("ERR_", f[2], "ERR_UNKNOWN_CODE", unpack(args))
     end,
 }
 
@@ -150,6 +162,16 @@ function ItemAffixes_Render(raw)
     local ok, out = pcall(renderer, f)
     if ok and type(out) == "string" then return mark .. out end
     return mark .. raw
+end
+
+-- True when every item a notice names (N<itemId> args) is in the client's item cache,
+-- so it can be printed with real item names. GetItemInfo asks the server for any that
+-- are not; the caller retries for a moment before printing anyway.
+function ItemAffixes_ItemsCached(raw)
+    for id in (raw or ""):gmatch(",N(%d+)") do
+        if not GetItemInfo(tonumber(id)) then return false end
+    end
+    return true
 end
 
 -- Talent affix -> (bonusRanks, localized talent name) for the talent-frame overlay, or nil.

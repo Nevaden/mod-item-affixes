@@ -815,7 +815,7 @@ void PlayerProgressionMgr::HandleAddonMessage(Player* player, std::vector<std::s
         uint32 cost = RespecCostCopper(player->GetLevel());
         if (!player->HasEnoughMoney(cost))
         {
-            SendAddonMsg(player, "PROG|ERR|Not enough gold");
+            SendAddonMsg(player, "PROG|ERR|#E,PROG_NO_GOLD");
             return;
         }
 

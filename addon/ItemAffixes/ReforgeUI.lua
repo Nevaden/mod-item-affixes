@@ -543,8 +543,12 @@ function AFXReforgeFrame:ShowPreviewPanel(affixSlot, texts)
     if #texts == 0 then
         body = "|cff888888" .. L.NO_OTHER_OPTIONS .. "|r"
     else
+        -- Alphabetical in the player's language (the server sends them unordered tokens).
+        local sorted = {}
+        for i, t in ipairs(texts) do sorted[i] = t end
+        table.sort(sorted)
         local lines = {}
-        for _, t in ipairs(texts) do lines[#lines + 1] = "- " .. t end
+        for _, t in ipairs(sorted) do lines[#lines + 1] = "- " .. t end
         body = table.concat(lines, "\n")
     end
     p._content._text:SetText(body)
