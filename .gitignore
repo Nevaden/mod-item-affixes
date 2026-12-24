@@ -36,3 +36,10 @@ data/sql/db-world/talent_affix_def.sql
 # Client patch build output
 client-patch/
 Client
+
+# Language patch builder: extracted client data and output -- never committed (Blizzard data)
+tools/locale_patches/.stock_cache/
+__pycache__/
+*.mpq
+*.MPQ
+*.dbc

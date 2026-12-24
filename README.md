@@ -423,6 +423,10 @@ Each script does one focused thing. Run them in order:
 
 If the WoW client is on a separate machine, copy both new MPQ files from your Data folder to that machine after step 3.
 
+**Non-English clients.** A client in another language (deDE, frFR, esES, ruRU, zhCN, ...) reads spells and enchants from its own language folder, not from the English patch. When your client `Data` folder has such folders, step 3 also builds `Data\<lang>\patch-<lang>-X.MPQ` for each: the server's changed DBCs with that language's own text kept, and our custom spells translated where `imprints/custom_spell_locales/<lang>.json` has them (English otherwise). It needs Python 3 and [Ladik's MPQ Editor](http://www.zezula.net/en/mpq/download.html) (set `MPQEDITOR` in `config.bat`); without them it is skipped with a note. To run it on its own: `python tools\locale_patches\build_locale_patches.py`.
+
+> No client files ship with this mod. Every MPQ is built on your machine from your own client and server files; never commit or share the generated MPQs or `tools/locale_patches/.stock_cache/` — they contain Blizzard data.
+
 </details>
 
 <details open>

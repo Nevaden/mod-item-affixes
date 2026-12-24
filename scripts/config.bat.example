@@ -43,6 +43,17 @@ REM want to reuse the same slots). Using a letter taken by another mod will
 REM silently overwrite it.
 REM set PATCH_SUFFIX_DBC=
 REM set PATCH_SUFFIX_SPELLS=
+REM set PATCH_SUFFIX_LOCALE=
+
+REM -- Non-English clients (optional) ---------------------------------------------
+REM When the client Data folder has language folders besides enUS (deDE, frFR,
+REM esES, ruRU, zhCN, ...), the patch scripts also build Data\<lang>\patch-<lang>-X.MPQ
+REM so those clients get the custom spells and enchants too. It is built on your
+REM machine from your own client and server files (nothing Blizzard-made ships with
+REM this mod) and needs Python 3 plus Ladik's MPQ Editor to read the client's
+REM archives: http://www.zezula.net/en/mpq/download.html
+REM Its patch letter (PATCH_SUFFIX_LOCALE) is picked and saved like the two above.
+REM set MPQEDITOR=C:\Tools\MPQEditor\x64\MPQEditor.exe
 
 REM -- Custom ID ranges ---------------------------------------------------------
 REM IDs this module inserts into shared world-DB tables and the DBC.

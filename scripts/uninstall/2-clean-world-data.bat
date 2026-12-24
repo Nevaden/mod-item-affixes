@@ -94,6 +94,10 @@ if defined PATCH_SUFFIX_SPELLS (
     echo  Spell patch suffix unknown. Check scripts\local_config.bat for
     echo  PATCH_SUFFIX_SPELLS.
 )
+if defined PATCH_SUFFIX_LOCALE (
+    echo    and in each language folder ^(deDE, frFR, ...^), if you have any:
+    echo    ^<lang^>\patch-^<lang^>-%PATCH_SUFFIX_LOCALE%.MPQ
+)
 echo.
 echo  Also remove the addon: Interface\AddOns\ItemAffixes\
 echo.

@@ -301,3 +301,6 @@ $null = [System.IO.Directory]::CreateDirectory((Split-Path $PatchEnUSOut -Parent
 Write-Host "  patch-$DbcSuffix.mpq      -> $PatchOut"
 Write-Host "  patch-enUS-$DbcSuffix.mpq -> $PatchEnUSOut"
 Write-Host "  MPQ rebuild complete."
+
+. (Join-Path $PSScriptRoot "..\tools\locale_patches\Invoke-LocalePatches.ps1")
+Invoke-LocalePatches
