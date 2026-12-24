@@ -787,6 +787,36 @@ After any JSON edits: **run `scripts\update\affixes.bat`** (or `.sh`) from the m
 
 ---
 
+## Translating
+
+The addon speaks the player's client language. The server never sends English text: it sends
+short codes (affix, stat, talent, imprint and message tokens) that the addon renders from its
+locale files, and spell, item and zone names come straight from the player's own client, so
+they are already in the right language.
+
+| Language | Addon text | Custom spells |
+|---|---|---|
+| English (`enUS`) | reference | reference |
+| German (`deDE`) | machine draft | machine draft |
+| Simplified Chinese (`zhCN`) | machine draft | — |
+| Traditional Chinese (`zhTW`) | machine draft | — |
+
+**Native speakers are very welcome** — open a pull request that corrects a draft or adds a
+language. Anything not translated falls back to English, so a partial translation is fine.
+
+**Addon text** — `addon/ItemAffixes/Locales/<code>.lua`
+1. Copy `enUS.lua` to your client's code (`deDE`, `frFR`, `esES`, `esMX`, `ruRU`, `koKR`,
+   `zhCN`, `zhTW`) and change the `ItemAffixes_RegisterLocale("enUS", ...)` line to that code.
+2. Translate the values; never the keys. Keep every `%s`/`%d` placeholder in the same order,
+   keep `|c...|r` colour codes intact, and write a literal percent sign as `%%`.
+3. Add the file to `ItemAffixes.toc` after the other `Locales\` lines.
+
+**Custom spells** (imprint and Arcane Shot variants, Player Progression auras) —
+`imprints/custom_spell_locales/<code>.json`, keyed by spell id with optional `name`, `rank`,
+`description` and `aura_description` (see `deDE.json`; the English text is in
+`imprints/custom_spells.json`). Server admins get them into the client the next time they run
+the client patch step (see Installation → Non-English clients).
+
 ## Directory Structure
 
 <details>
