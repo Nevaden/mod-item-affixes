@@ -10,6 +10,7 @@ Locales\Core.lua
 Locales\enUS.lua
 Locales\zhCN.lua
 Locales\zhTW.lua
+Locales\deDE.lua
 AffixText.lua
 
 ItemAffixes.lua
