@@ -11,7 +11,7 @@ every version you skip over, not just the newest.
 
 ### Upgrade notes
 1. **Get the new version** (`git pull`) and **rebuild the worldserver**: the Reforge Master's
-   menu options now come from the database.
+   menu options now come from the database, and Reforge options are picked differently.
 2. **Run the update script** (`scripts\update\update-all.bat`, Linux: `scripts/update/all.sh`).
    It now re-applies `reforge_master_npc.sql`, which carries the translations. A Reforge Master
    you already placed with `.npc add` stays where it is.
@@ -19,6 +19,10 @@ every version you skip over, not just the newest.
 ### Added
 - **The Reforge Master speaks your language:** name, greeting and menu options in German,
   Simplified Chinese and Traditional Chinese (machine drafts, corrections welcome).
+
+### Fixed
+- **Reforge no longer offers the same option twice** (seen often on gems, which have a small
+  stat pool). Like normal rolling, a stat shows up again only with a higher value.
 
 ## [1.2.0] - 2026-12-25
 
