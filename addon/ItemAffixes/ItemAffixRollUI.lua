@@ -73,6 +73,78 @@ local function ApplyClassSkillsBlocked(typeGroup, blocked)
     end
 end
 
+-- ============================================================================
+-- Item header: the item being rolled, at the top of both roll windows
+-- (icon + name in its quality colour + the normal tooltip on hover), so the
+-- player can see which piece they're rolling. bag 255 = equipment slot.
+-- ============================================================================
+
+local ITEM_HEADER_H = 44  -- vertical space the header takes, including its gap
+
+local function ItemLinkAt(bag, slot)
+    if bag == 255 then return GetInventoryItemLink("player", slot) end
+    return GetContainerItemLink(bag, slot)
+end
+
+local function ItemTextureAt(bag, slot)
+    if bag == 255 then return GetInventoryItemTexture("player", slot) end
+    return (GetContainerItemInfo(bag, slot))
+end
+
+local function CreateItemHeader(parent)
+    local h = CreateFrame("Frame", nil, parent)
+    h:SetSize(380, 36)
+
+    local icon = CreateFrame("Button", nil, h)
+    icon:SetSize(36, 36)
+    icon:SetPoint("LEFT", h, "LEFT", 0, 0)
+    local tex = icon:CreateTexture(nil, "ARTWORK")
+    tex:SetAllPoints(icon)
+    icon._tex = tex
+    icon:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+
+    local name = h:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    name:SetPoint("LEFT", icon, "RIGHT", 8, 0)
+    name:SetPoint("RIGHT", h, "RIGHT", 0, 0)
+    name:SetJustifyH("LEFT")
+
+    -- Same calls a real bag/equipment slot makes, so the affix tooltip hooks fire
+    -- (SetHyperlink would show the bare item without our lines).
+    local function ShowTooltip(self)
+        if not h.bag or not ItemLinkAt(h.bag, h.slot) then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        if h.bag == 255 then
+            GameTooltip:SetInventoryItem("player", h.slot)
+        else
+            GameTooltip:SetBagItem(h.bag, h.slot)
+        end
+        GameTooltip:Show()
+    end
+    icon:SetScript("OnEnter", ShowTooltip)
+    icon:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+    function h:SetItem(bag, slot)
+        self.bag, self.slot = bag, slot
+        local link = ItemLinkAt(bag, slot)
+        if not link then
+            self:Hide()
+            return
+        end
+        icon._tex:SetTexture(ItemTextureAt(bag, slot) or "Interface\\Icons\\INV_Misc_QuestionMark")
+        local itemName, _, quality = GetItemInfo(link)
+        name:SetText(itemName or link)
+        if quality then
+            local r, g, b = GetItemQualityColor(quality)
+            name:SetTextColor(r, g, b)
+        else
+            name:SetTextColor(1, 1, 1)
+        end
+        self:Show()
+    end
+
+    return h
+end
+
 -- Called from AFXM:OnServerMsg when an OPTS message arrives.
 -- rerolls    = number of rerolls remaining (0 = no reroll button shown)
 -- lockedMask = bitmask: bit N set means option N is locked
@@ -118,6 +190,10 @@ function AFXM:ShowRollFrame(bag, slot, affixSlot, options, rerolls, lockedMask, 
         f._title:SetTextColor(1, 0.82, 0)
         f._title:SetJustifyH("CENTER")
         f._title:SetWidth(380)
+
+        -- The item being rolled, under the title
+        f._itemHeader = CreateItemHeader(f)
+        f._itemHeader:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -42)
 
         -- Close button
         local closeBtn = CreateFrame("Button", nil, f, "UIPanelCloseButton")
@@ -262,9 +338,10 @@ function AFXM:ShowRollFrame(bag, slot, affixSlot, options, rerolls, lockedMask, 
             local nOpts    = self._numOpts or 0
             local nRolls   = self._rerolls or 0
 
-            -- First pixel below last option row (50px title + option rows + 14px gap)
-            local sectionTop = 50 + math.max(nOpts - 1, 0) * (ROW_H + ROW_GAP) + ROW_H + 14
-            if nOpts == 0 then sectionTop = 50 end
+            -- First pixel below last option row (title + item header + option rows + 14px gap)
+            local rowsTop    = 50 + ITEM_HEADER_H
+            local sectionTop = rowsTop + math.max(nOpts - 1, 0) * (ROW_H + ROW_GAP) + ROW_H + 14
+            if nOpts == 0 then sectionTop = rowsTop end
 
             local contentH   = sectionTop
             local nextPx     = sectionTop
@@ -301,6 +378,7 @@ function AFXM:ShowRollFrame(bag, slot, affixSlot, options, rerolls, lockedMask, 
     end  -- end one-time build
 
     f._title:SetText(L.CHOOSE_AN_AFFIX)
+    f._itemHeader:SetItem(bag, slot)
     f._numOpts = #options
     f._rerolls = rerolls
 
@@ -310,7 +388,7 @@ function AFXM:ShowRollFrame(bag, slot, affixSlot, options, rerolls, lockedMask, 
     local OPT_GAP  = 10
     local ROW_H    = 36
     local ROW_GAP  = 8
-    local TOP_Y    = -50  -- Y offset of first option row from frame TOP
+    local TOP_Y    = -(50 + ITEM_HEADER_H)  -- Y offset of first option row from frame TOP
 
     local function IsBitSet(mask, b)
         return math.floor(mask / (2 ^ b)) % 2 ~= 0
@@ -484,6 +562,11 @@ function AFXM:ShowRollMenu(bag, slot, rollsLeft, isGem, classSkillsBlocked)
         f._subtitle:SetPoint("TOP", f._title, "BOTTOM", 0, -4)
         f._subtitle:SetTextColor(0.7, 0.7, 0.7)
 
+        -- The item being rolled, under "Rolls remaining"
+        f._itemHeader = CreateItemHeader(f)
+        f._itemHeader:SetWidth(420)
+        f._itemHeader:SetPoint("TOPLEFT", f, "TOPLEFT", 20, -60)
+
         local closeBtn = CreateFrame("Button", nil, f, "UIPanelCloseButton")
         closeBtn:SetPoint("TOPRIGHT", f, "TOPRIGHT", -4, -4)
         closeBtn:SetScript("OnClick", function() f:Hide() end)
@@ -597,7 +680,7 @@ function AFXM:ShowRollMenu(bag, slot, rollsLeft, isGem, classSkillsBlocked)
             local classSkillsMode = (AFX_PREF_TYPE == 2) and not gemMode
             local SECT_GAP = 10
             local MARGIN_L = 20
-            local topOff   = 62  -- below title + subtitle
+            local topOff   = 62 + ITEM_HEADER_H  -- below title + subtitle + item header
 
             local function placeSection(sec, show)
                 if show then
@@ -644,6 +727,7 @@ function AFXM:ShowRollMenu(bag, slot, rollsLeft, isGem, classSkillsBlocked)
     f._isGem = isGem or false
 
     f._subtitle:SetText(L:F("ROLLS_REMAINING", rollsLeft))
+    f._itemHeader:SetItem(bag, slot)
 
     -- Populate spec button labels for this character's class
     local specs = GetSpecNames()
