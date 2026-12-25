@@ -26,6 +26,10 @@ overshadowing base item stats. This is true regardless of which loot mode acquir
 
 The addon puts a button on the minimap edge. Hover it to see what each click does.
 
+| Hover | Right-click |
+|---|---|
+| ![Minimap button tooltip](screenshots/minimap/minimap-hover.png) | ![Minimap button menu](screenshots/minimap/minimap-right-click.png) |
+
 | Click | Opens |
 |---|---|
 | Left-click | [Player Progression](#player-progression) (also `/prog`) |
@@ -78,7 +82,7 @@ Switch modes with `ItemAffixes.LootMode` (`1` = D3, `0` = Manual) — see
 addon's options panel (**Interface → AddOns → Item Affixes**, `/affixes options`, or right-click
 the minimap button → Options):
 
-![Item Affixes options panel](screenshots/Addons-Menu.png)
+![Item Affixes options panel](screenshots/addon-options.png)
 
 - **Rolling affixes on my gear** — Server default, **Manual** (pick from options) or **Auto**
   (roll on pickup, suited to class and spec: main stat, role and talent tree). Applies to items
