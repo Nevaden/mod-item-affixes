@@ -7,6 +7,39 @@ page under [Releases](https://github.com/Nevaden/mod-item-affixes/releases); wat
 **Upgrade notes** list what a server owner has to do when updating to that version. Read them for
 every version you skip over, not just the newest.
 
+## [1.2.0] - 2026-12-25
+
+### Upgrade notes
+Do these in order. Your `scripts/config.bat` (Linux: `scripts/config.sh`) and your
+`mod_item_affixes.conf` are kept.
+
+1. **Get the new version.** In your `modules/mod-item-affixes` folder run `git pull`
+   (or `git fetch --tags` then `git checkout v1.2.0`). Without git: download *Source code* from the
+   release page and replace the folder's contents, then put your `scripts/config.bat` (or
+   `config.sh`) back.
+2. **Stop the worldserver, then rebuild and reinstall it.** This version changes the C++ code. No
+   new core patches.
+3. **No update script this time.** There are no database, affix data or client patch changes, and
+   no new config options.
+4. **Start the worldserver.**
+5. **Give your players the new client addon** (`addon/ItemAffixes`, or the addon zip on the release
+   page). It adds a file, so players need to restart the game, not just `/reload`. The
+   `ItemAffixesToast` addon is unchanged.
+
+### Added
+- **Roll your bots' gear yourself** (mod-playerbots). Target a bot you command and type
+  `/affixroll`, or right-click the minimap button → *Roll target's gear*. A window lists the bot's
+  gear that still has affixes to roll; click an item to roll it with the same windows and rules as
+  your own gear:
+  - the options suit the bot's class and spec, and extra options and rerolls come from the bot's
+    own Player Progression.
+  - if your own gear is on Auto, the item is rolled for you, D3-style.
+  - Progression XP from the roll goes to the bot's account, as if its owner had rolled it. Rolling
+    a random bot's gear earns you nothing.
+  - Only bots you command, on the same map, can be rolled. Needs `ItemAffixes.Playerbots.Enable = 1`.
+- **The item you're rolling is shown** at the top of both roll windows, with its icon, name and
+  tooltip.
+
 ## [1.1.0] - 2026-12-25
 
 ### Upgrade notes
@@ -92,5 +125,6 @@ First tagged version: the state of the mod before version numbers were used. Inc
 Manual loot modes, class, stat and talent affixes, the Reforge Master, Player Progression,
 Imprints, and the ItemAffixes and ItemAffixesToast addons.
 
+[1.2.0]: https://github.com/Nevaden/mod-item-affixes/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Nevaden/mod-item-affixes/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Nevaden/mod-item-affixes/releases/tag/v1.0.0
