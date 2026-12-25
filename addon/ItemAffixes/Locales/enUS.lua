@@ -295,6 +295,5 @@ ItemAffixes_RegisterLocale("enUS", {
     MINIMAP_MENU            = "Menu",
     MINIMAP_MOVE            = "Move this button",
     MINIMAP_OPTIONS         = "Options",
-    MINIMAP_HIDE            = "Hide minimap button",
     MINIMAP_HIDDEN          = "Minimap button hidden. Type /affixes minimap to show it again.",
 })

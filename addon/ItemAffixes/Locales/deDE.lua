@@ -279,6 +279,5 @@ ItemAffixes_RegisterLocale("deDE", {
     MINIMAP_MENU            = "Menü",
     MINIMAP_MOVE            = "Knopf verschieben",
     MINIMAP_OPTIONS         = "Optionen",
-    MINIMAP_HIDE            = "Minikartenknopf ausblenden",
     MINIMAP_HIDDEN          = "Minikartenknopf ausgeblendet. Mit /affixes minimap wieder anzeigen.",
 })

@@ -281,6 +281,5 @@ ItemAffixes_RegisterLocale("zhTW", {
     MINIMAP_MENU            = "選單",
     MINIMAP_MOVE            = "移動此按鈕",
     MINIMAP_OPTIONS         = "設定",
-    MINIMAP_HIDE            = "隱藏小地圖按鈕",
     MINIMAP_HIDDEN          = "小地圖按鈕已隱藏。輸入 /affixes minimap 重新顯示。",
 })

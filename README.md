@@ -29,7 +29,7 @@ The addon puts a button on the minimap edge. Hover it to see what each click doe
 | Click | Opens |
 |---|---|
 | Left-click | [Player Progression](#player-progression) (also `/prog`) |
-| Right-click | A menu: Player Progression, [Reforge Master](#reforge-npc) (also `/reforge`), Options (also `/affixes options`), Hide minimap button |
+| Right-click | A menu: Player Progression, [Reforge Master](#reforge-npc) (also `/reforge`), Options (also `/affixes options`) |
 | Drag | Moves the button around the minimap |
 
 The button can be hidden in the options panel or with `/affixes minimap` (type it again to bring

@@ -6,7 +6,8 @@
 --   drag         move it around the minimap edge
 -- Position and visibility are per account (SavedVariables ItemAffixes_Minimap),
 -- unlike the options panel's other settings, which live on the server.
--- Hide/show: the options panel checkbox or /affixes minimap.
+-- Hide/show: the options panel checkbox or /affixes minimap. Deliberately not in
+-- the right-click menu, where it is too easy to hit by accident.
 
 local AFXM = _G["AFXM"]
 local L = ItemAffixes_L
@@ -66,7 +67,6 @@ local function ShowMenu()
         { text = L.PROG_TITLE, notCheckable = true, func = function() AFXM:ShowProgressionFrame() end },
         { text = L.REFORGE_MASTER, notCheckable = true, func = OpenReforge },
         { text = L.MINIMAP_OPTIONS, notCheckable = true, func = OpenOptions },
-        { text = L.MINIMAP_HIDE, notCheckable = true, func = function() AFXM:SetMinimapButtonShown(false) end },
         { text = CANCEL, notCheckable = true, func = function() CloseDropDownMenus() end },
     }
     EasyMenu(menu, menuFrame, "cursor", 0, 0, "MENU")

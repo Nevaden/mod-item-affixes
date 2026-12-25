@@ -281,6 +281,5 @@ ItemAffixes_RegisterLocale("zhCN", {
     MINIMAP_MENU            = "菜单",
     MINIMAP_MOVE            = "移动此按钮",
     MINIMAP_OPTIONS         = "设置",
-    MINIMAP_HIDE            = "隐藏小地图按钮",
     MINIMAP_HIDDEN          = "小地图按钮已隐藏。输入 /affixes minimap 重新显示。",
 })
