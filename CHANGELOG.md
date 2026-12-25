@@ -10,14 +10,24 @@ every version you skip over, not just the newest.
 ## [1.1.0] - 2026-12-25
 
 ### Upgrade notes
-1. **Stop the worldserver and rebuild it.** This version changes the C++ code.
-2. **Run the update script:** `scripts\update\update-all.bat` (Linux: `scripts/update/all.sh`).
-   Required: it regenerates the affix data with new columns. Without it the worldserver stops at
-   startup with `Unknown column 'display_spell'`.
-3. **The new characters table `character_affix_settings`** (player options) is created
-   automatically when the worldserver starts.
-4. **New options in `mod_item_affixes.conf.dist`.** Copy any you want to change into your
-   `mod_item_affixes.conf`; the defaults are shown:
+Do these in order. Your `scripts/config.bat` (Linux: `scripts/config.sh`) and your
+`mod_item_affixes.conf` are kept; they are not part of the repo.
+
+1. **Get the new version.** In your `modules/mod-item-affixes` folder run `git pull`
+   (or `git fetch --tags` then `git checkout v1.1.0`). Without git: download *Source code* from the
+   release page and replace the folder's contents, then put your `scripts/config.bat` (or
+   `config.sh`) back.
+2. **Stop the worldserver, then rebuild and reinstall it** from your AzerothCore build folder.
+   This version changes the C++ code. No new core patches this time.
+3. **Run the update script:** `scripts\update\update-all.bat` (Linux: `scripts/update/all.sh`).
+   - Required: it regenerates the affix data, which has new columns. Without it the worldserver
+     stops at startup with `Unknown column 'display_spell'`.
+   - On Windows it also rebuilds the client patch files in your `CLIENT_DATA_DIR`. Linux can't
+     build them: run `scripts\update\client-patch.bat` on a Windows machine.
+   - Non-English clients: install Python 3 first, so the client patches get every language; see
+     [Installation](README.md#installation).
+4. **Check the new options** in `conf/mod_item_affixes.conf.dist` and copy any you want to change
+   into your `mod_item_affixes.conf`. The defaults:
    ```
    ItemAffixes.AllowPlayerRollMode = 1          # players may pick Manual or Auto for their own gear
    ItemAffixes.Playerbots.Enable = 1            # 0 leaves bots out of the affix system entirely
@@ -27,12 +37,16 @@ every version you skip over, not just the newest.
    ItemAffixes.HeirloomStatValuePct = 85
    ItemAffixes.HeirloomStatsOnly = 1
    ```
-5. **Give your players the new client addon** (`addon/ItemAffixes`, or the addon zip on the
-   release page). Older addons can't read the new server messages and show raw codes such as
-   `#S,4,25` instead of affix text.
-6. **Non-English clients:** install Python 3 so the patch scripts can fill in every language; see
-   [Installation](README.md#installation). The command `/roll` is now **`/affixroll`**, so it no
-   longer clashes with the game's own `/roll`.
+5. **Start the worldserver.** The new characters table `character_affix_settings` (player options)
+   is created automatically.
+6. **Give your players both:**
+   - the new client addons (`addon/ItemAffixes` and `addon/ItemAffixesToast`, or the addon zip on
+     the release page). Older addons can't read the new server messages and show raw codes
+     starting with `#` instead of affix text.
+   - the client patch files rebuilt in step 3. Some affix names were corrected in this version,
+     and the patches now carry every language.
+7. **Tell your players** the command `/roll` is now **`/affixroll`**, so it no longer clashes with
+   the game's own `/roll`.
 
 ### Added
 - **Your language.** The addon shows affixes, windows and chat notices in the player's client
