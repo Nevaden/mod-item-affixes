@@ -8,6 +8,9 @@ to pick from rolled options yourself, the original mode). A **Reforge NPC** lets
 reroll one specific line on an already-rolled item later, and an account-wide **Player
 Progression** system grants permanent bonuses over time.
 
+**What's new:** see [Releases](https://github.com/Nevaden/mod-item-affixes/releases) or
+[CHANGELOG.md](CHANGELOG.md). Each version lists what changed and what to do when updating.
+
 ---
 
 ## What it looks like
@@ -501,7 +504,8 @@ mod-item-affixes: Loaded N Imprint definition(s).
 <details>
 <summary>After <code>git pull</code>, run the appropriate update script</summary>
 
-Schema tables are never touched.
+Before updating, read the **Upgrade notes** in [CHANGELOG.md](CHANGELOG.md) for every version
+since yours. Schema tables are never touched.
 
 | Need | Script |
 |------|--------|
