@@ -2902,25 +2902,87 @@ void ItemAffixMgr::ForceReapplySpellSwaps(Player* player)
 // Addon message transport
 // ---------------------------------------------------------------------------
 
+namespace
+{
+    // Full on-wire message: prefix + tab + body.  Client fires CHAT_MSG_ADDON(prefix, body).
+    void SendAddonPacket(Player* player, std::string const& payload)
+    {
+        if (!player || !player->GetSession())
+            return;
+
+        std::string fullMsg = std::string("AFXM\t") + payload;
+
+        WorldPacket data(SMSG_MESSAGECHAT, 1 + 4 + 8 + 4 + 8 + 4 + fullMsg.size() + 2);
+        data << uint8(CHAT_MSG_WHISPER);
+        data << uint32(LANG_ADDON);
+        data << player->GetGUID();
+        data << uint32(0);
+        data << player->GetGUID();
+        data << uint32(fullMsg.size() + 1);
+        data << fullMsg;
+        data << uint8(0);
+
+        player->GetSession()->SendPacket(&data);
+    }
+
+    // While an owner rolls a bot's gear (HandleBotCommand), every message the roll
+    // code sends to the bot goes to the owner instead, bracketed by
+    // BOTCTX|<botLow>|<name> ... BOTCTX|0 so the addon knows whose item it is.
+    // A bracket instead of a per-message prefix: OPTS can already be near the
+    // 255-character limit. Thread-local: the owner and bot share a map thread.
+    struct BotRollProxy
+    {
+        Player* bot;
+        Player* owner;
+        bool    begun;
+    };
+    thread_local BotRollProxy* t_botProxy = nullptr;
+
+    class BotRollScope
+    {
+    public:
+        BotRollScope(Player* bot, Player* owner) : _proxy{ bot, owner, false }, _prev(t_botProxy)
+        {
+            t_botProxy = &_proxy;
+        }
+        ~BotRollScope()
+        {
+            if (_proxy.begun)
+                SendAddonPacket(_proxy.owner, "BOTCTX|0");
+            t_botProxy = _prev;
+        }
+        BotRollScope(BotRollScope const&) = delete;
+        BotRollScope& operator=(BotRollScope const&) = delete;
+
+    private:
+        BotRollProxy  _proxy;
+        BotRollProxy* _prev;
+    };
+}
+
 void ItemAffixMgr::SendAddonMsg(Player* player, std::string const& payload)
 {
-    if (!player || !player->GetSession())
+    if (t_botProxy && player == t_botProxy->bot)
+    {
+        // Only item/roll messages concern the owner. Anything else the roll code
+        // sends the bot (e.g. SWAP from a spell-swap affix on equipped gear) is
+        // about the bot's own client state and must not reach the owner's UI.
+        std::string_view cmd(payload);
+        cmd = cmd.substr(0, cmd.find('|'));
+        if (cmd != "DATA" && cmd != "OPTS" && cmd != "APPLY" && cmd != "ERR" &&
+            cmd != "BOTITEM" && cmd != "BOTITEMS_END")
+            return;
+
+        if (!t_botProxy->begun)
+        {
+            t_botProxy->begun = true;
+            SendAddonPacket(t_botProxy->owner, Acore::StringFormat("BOTCTX|{}|{}",
+                player->GetGUID().GetCounter(), player->GetName()));
+        }
+        SendAddonPacket(t_botProxy->owner, payload);
         return;
-
-    // Full on-wire message: prefix + tab + body.  Client fires CHAT_MSG_ADDON(prefix, body).
-    std::string fullMsg = std::string("AFXM\t") + payload;
-
-    WorldPacket data(SMSG_MESSAGECHAT, 1 + 4 + 8 + 4 + 8 + 4 + fullMsg.size() + 2);
-    data << uint8(CHAT_MSG_WHISPER);
-    data << uint32(LANG_ADDON);
-    data << player->GetGUID();
-    data << uint32(0);
-    data << player->GetGUID();
-    data << uint32(fullMsg.size() + 1);
-    data << fullMsg;
-    data << uint8(0);
-
-    player->GetSession()->SendPacket(&data);
+    }
+    SendAddonPacket(player, payload);
 }
 
 void ItemAffixMgr::SendConfig(Player* player)
@@ -4244,6 +4306,117 @@ void ItemAffixMgr::AppendAffixPayload(std::string& msg, uint64 rawGuid,
 // HandleAddonMessage  — dispatches AFXM commands from client
 // ---------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------
+// Rolling a bot's gear (docs/BOT_ROLL_PLAN.md). The owner rolls it exactly like
+// their own: the normal handlers run with the bot as the roller (its class,
+// spec, role and Progression bonuses), and SendAddonMsg sends the replies to
+// the owner (BotRollScope). The bot follows its owner's roll mode.
+// ---------------------------------------------------------------------------
+
+void ItemAffixMgr::HandleBotCommand(Player* owner, std::vector<std::string_view> const& parts)
+{
+    if (!owner || parts.size() < 3 || IsBot(owner))
+        return;
+
+    auto lowOpt = Acore::StringTo<uint32>(parts[1]);
+    if (!lowOpt)
+        return;
+
+    // Only a bot this player commands, on the same map: another map's players
+    // belong to another map thread (same rule as RollBotsOwnedBy).
+    Player* bot = ObjectAccessor::FindConnectedPlayer(ObjectGuid::Create<HighGuid::Player>(*lowOpt));
+    if (!_playerbotsEnable || !bot || bot == owner || !IsBot(bot) || !bot->IsInWorld() ||
+        !owner->IsInWorld() || bot->GetMap() != owner->GetMap() || GetBotOwner(bot) != owner)
+    {
+        SendNotice(owner, "#E,BOT_NOT_YOURS");
+        return;
+    }
+
+    std::string inner(parts[2]);
+    if (inner == "ITEMS")
+    {
+        SendBotItems(owner, bot);
+        return;
+    }
+    if (inner != "ROLL" && inner != "PICK" && inner != "REROLL" && inner != "LOCK" && inner != "DATA")
+        return;
+
+    BotRollScope scope(bot, owner);
+
+    // An owner whose own gear auto-rolls auto-rolls the bot's item too (D3,
+    // suited to the bot's spec): the server's rules apply to bots as to players.
+    if (inner == "ROLL" && GetEffectiveLootMode(owner) == LOOT_MODE_D3)
+    {
+        if (parts.size() < 5)
+            return;
+
+        auto luaBag  = Acore::StringTo<uint8>(parts[3]);
+        auto luaSlot = Acore::StringTo<uint8>(parts[4]);
+        Item* item = (luaBag && luaSlot) ? GetItemByLuaBagSlot(bot, *luaBag, *luaSlot) : nullptr;
+        if (!item)
+            return;
+
+        uint8 rolled = RollUnrolledSlots(bot, item);
+        SendItemStatus(bot, item);
+        if (rolled)
+            SendNotice(owner, Acore::StringFormat("#E,{},{},{},N{}",
+                rolled == 1 ? "BOT_ROLLED_AFFIX" : "BOT_ROLLED_AFFIXES",
+                bot->GetName(), rolled, item->GetEntry()));
+        return;
+    }
+
+    std::string payload;
+    for (size_t i = 2; i < parts.size(); ++i)
+    {
+        if (i > 2)
+            payload += '|';
+
+        payload += parts[i];
+    }
+    HandleAddonMessage(bot, payload);
+}
+
+// BOTITEM|bag|slot|itemEntry + its DATA for every item of the bot that still
+// has an UNROLLED or PENDING slot, then BOTITEMS_END|count (always sent, so the
+// addon can say "nothing to roll").
+void ItemAffixMgr::SendBotItems(Player* owner, Player* bot)
+{
+    BotRollScope scope(bot, owner);
+    uint32 count = 0;
+
+    auto visit = [&](Item* item)
+    {
+        if (!item)
+            return;
+
+        bool open = false;
+        for (auto const& s : LoadAffixSlots(item->GetGUID().GetRawValue()))
+            if (s.rollState == AFFIX_ROLL_UNROLLED || s.rollState == AFFIX_ROLL_PENDING)
+            {
+                open = true;
+                break;
+            }
+        if (!open)
+            return;
+
+        auto [luaBag, luaSlot] = GetLuaBagSlot(item);
+        SendAddonMsg(bot, Acore::StringFormat("BOTITEM|{}|{}|{}", uint32(luaBag), uint32(luaSlot), item->GetEntry()));
+        SendItemStatus(bot, item);
+        ++count;
+    };
+
+    for (uint8 slot = EQUIPMENT_SLOT_START; slot < EQUIPMENT_SLOT_END; ++slot)
+        visit(bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot));
+    for (uint8 slot = INVENTORY_SLOT_ITEM_START; slot < INVENTORY_SLOT_ITEM_END; ++slot)
+        visit(bot->GetItemByPos(INVENTORY_SLOT_BAG_0, slot));
+    for (uint8 bag = INVENTORY_SLOT_BAG_START; bag < INVENTORY_SLOT_BAG_END; ++bag)
+        if (Bag* pBag = bot->GetBagByPos(bag))
+            for (uint32 j = 0; j < pBag->GetBagSize(); ++j)
+                visit(bot->GetItemByPos(bag, static_cast<uint8>(j)));
+
+    SendAddonMsg(bot, Acore::StringFormat("BOTITEMS_END|{}", count));
+}
+
 void ItemAffixMgr::HandleAddonMessage(Player* player, std::string const& payload)
 {
     if (!player || payload.empty())
@@ -4258,6 +4431,12 @@ void ItemAffixMgr::HandleAddonMessage(Player* player, std::string const& payload
     if (cmd == "PROG")
     {
         sPlayerProgressionMgr->HandleAddonMessage(player, parts);
+        return;
+    }
+
+    if (cmd == "BOT")
+    {
+        HandleBotCommand(player, parts);
         return;
     }
 

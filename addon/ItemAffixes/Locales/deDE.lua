@@ -50,8 +50,14 @@ ItemAffixes_RegisterLocale("deDE", {
     REROLL_N                = "Neu würfeln (%s)",
     ROLLS_REMAINING         = "Verbleibende Würfe: %s",
     ROLL_AFFIX              = "Affix auswürfeln",
-    ROLL_HOVER_FIRST        = "Zeige zuerst mit der Maus auf einen Gegenstand in der Tasche und gib dann /affixroll ein.",
+    ROLL_HOVER_FIRST        = "Zeige mit der Maus auf einen Gegenstand in der Tasche oder wähle einen Bot deiner Gruppe als Ziel und gib dann /affixroll ein.",
     ROLL_NOT_BAG_ITEM       = "Kein Taschengegenstand unter der Maus (unter der Maus: %s)",
+    ROLLING_FOR             = "Auswürfeln für: %s",
+    BOTROLL_TITLE           = "Ausrüstung zum Auswürfeln",
+    BOTROLL_HINT            = "Klicke auf einen Gegenstand, um seine Affixe auszuwürfeln.",
+    BOTROLL_NONE            = "%s hat keine Ausrüstung mehr zum Auswürfeln.",
+    BOTROLL_MENU            = "Ausrüstung des Ziels auswürfeln",
+    BOTROLL_TARGET_FIRST    = "Wähle zuerst einen Bot deiner Gruppe als Ziel.",
 
     -- ---------------------------------------------------------- imprints
     IMPRINT_APPLY_PROMPT    = "Linksklick auf einen Zielgegenstand zum Anwenden.  Rechtsklick zum Abbrechen.",
@@ -224,6 +230,7 @@ ItemAffixes_RegisterLocale("deDE", {
     ERR_BOT_ROLLED_ITEMS    = "|cffFFFF00[ItemAffixes]|r %s hat Affixe auf %s Gegenstand/Gegenständen ausgewürfelt.",
     ERR_BOT_ROLLED_AFFIX    = "|cffFFFF00[ItemAffixes]|r %s hat %s Affix ausgewürfelt auf: %s.",
     ERR_BOT_ROLLED_AFFIXES  = "|cffFFFF00[ItemAffixes]|r %s hat %s Affixe ausgewürfelt auf: %s.",
+    ERR_BOT_NOT_YOURS       = "|cffFFFF00[ItemAffixes]|r Du kannst nur die Ausrüstung von Bots auswürfeln, die du befehligst und die in deiner Gruppe und in der Nähe sind.",
     ERR_IMPRINT_NONE_TO_EXTRACT = "Dieser Gegenstand hat keine Prägung zum Extrahieren.",
     ERR_IMPRINT_UNKNOWN_TYPE = "Unbekannte Prägungsart — Extrahieren nicht möglich.",
     ERR_IMPRINT_NO_EXTRACTIONS = "Die Prägung dieses Gegenstands (%s) hat keine Extraktionen mehr.",

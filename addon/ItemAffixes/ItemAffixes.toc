@@ -1,7 +1,7 @@
 ## Interface: 30300
 ## Title: Item Affixes
 ## Notes: Displays ARPG-style affixes on items and handles the roll-and-choose UI. Requires the server mod.
-## Version: 1.1.0
+## Version: 1.2.0
 ## Author: Server Team
 ## OptionalDeps: DragonUI
 ## SavedVariables: ItemAffixes_Minimap
@@ -17,6 +17,7 @@ AffixText.lua
 ItemAffixes.lua
 ItemAffixRollUI.xml
 ItemAffixRollUI.lua
+BotRollUI.lua
 ReforgeUI.xml
 ReforgeUI.lua
 ProgressionUI.lua

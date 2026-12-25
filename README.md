@@ -36,7 +36,7 @@ The addon puts a button on the minimap edge. Hover it to see what each click doe
 | Click | Opens |
 |---|---|
 | Left-click | [Player Progression](#player-progression) (also `/prog`) |
-| Right-click | A menu: Player Progression, [Reforge Master](#reforge-npc) (also `/reforge`), Options (also `/affixes options`) |
+| Right-click | A menu: Player Progression, [Reforge Master](#reforge-npc) (also `/reforge`), [Roll target's gear](#rolling-bot-gear) (also `/affixroll`), Options (also `/affixes options`) |
 | Drag | Moves the button around the minimap |
 
 The button can be hidden in the options panel or with `/affixes minimap` (type it again to bring
@@ -91,10 +91,19 @@ the minimap button → Options):
   (roll on pickup, suited to class and spec: main stat, role and talent tree). Applies to items
   received from then on. Servers can turn the choice off with `ItemAffixes.AllowPlayerRollMode = 0`.
 - **My bots roll affixes on their gear** (only shown when [mod-playerbots](https://github.com/liyunfan1223/mod-playerbots)
-  is installed) — bots have no roll UI, so their gear only ever auto-rolls, suited to the bot's own
-  class and spec. Off: their new gear keeps its slots UNROLLED. Turning it on rolls the unrolled
-  gear of the bots in your group at once; a bot also rolls when it equips unrolled gear or joins
-  your group, and you get a chat line saying what it rolled.
+  is installed) — on: the bots you command auto-roll their gear, suited to the bot's own class and
+  spec. Turning it on rolls the unrolled gear of the bots in your group at once; a bot also rolls
+  when it equips unrolled gear or joins your group, and you get a chat line saying what it rolled.
+  Off: their new gear keeps its slots UNROLLED, so you can roll it yourself (below).
+
+<a id="rolling-bot-gear"></a>
+**Rolling a bot's gear yourself.** Target a bot you command and type `/affixroll`, or right-click
+the minimap button → *Roll target's gear*. A window lists the bot's gear that still has affixes to
+roll; click an item to roll it with the same windows and rules as your own gear. The options suit
+the bot's class and spec, extra options and rerolls come from the bot's own Player Progression,
+and if your own gear is on Auto the item is rolled D3-style. Progression XP goes to the bot's
+account, so rolling a random bot's gear earns you nothing. Only bots you command, on the same map,
+can be rolled.
 
 Bots nobody commands follow `ItemAffixes.Playerbots.UnownedBotsRoll`, and
 `ItemAffixes.Playerbots.Enable = 0` leaves bots out of the affix system entirely (no slots, no

@@ -422,6 +422,12 @@ public:
 
     // Addon message protocol entry point.  Called from OnPlayerBeforeSendChatMessage.
     void HandleAddonMessage(Player* player, std::string const& payload);
+    // BOT|<botGuidLow>|<cmd>|...: the owner rolls a bot's gear with the normal
+    // roll flow (docs/BOT_ROLL_PLAN.md). <cmd> = ITEMS (list the bot's gear with
+    // open slots) or ROLL/PICK/REROLL/LOCK/DATA, run with the bot as the roller;
+    // the replies go to the owner between BOTCTX|<low>|<name> and BOTCTX|0.
+    void HandleBotCommand(Player* owner, std::vector<std::string_view> const& parts);
+    void SendBotItems(Player* owner, Player* bot);
 
     // Generic "send this raw payload as an AFXM addon message" helper. Public
     // so external scripts (e.g. the Reforge NPC's gossip handler) can push a
