@@ -4082,53 +4082,94 @@ ReforgeRollResult ItemAffixMgr::RollReforgeOptions(Player* player, Item* item, u
     // AutoRollD3Item): this slot already holds a class affix, so it's
     // already counted toward the cap. Without the bypass, rerolling an
     // item's *only* class affix slot would be blocked by its own cap.
-    for (uint8 i = 0; i < numOpts; ++i)
+    // Two options "match" when they are the same stat (statOp) for stat
+    // affixes, or the same affix id otherwise.
+    auto sameStat = [this](uint32 idA, uint32 idB)
     {
-        uint32 id = wantPrefix
-            ? RollAffixId(quality, player, item, /*genericsOnly*/false, /*classBoost*/0,
-                           /*classOnly*/true, roleForRoll, mainStatForRoll, -1, /*ownSpecWeight*/1,
-                           /*ignoreClassAffixMaxPerItem*/true)
-            : RollAffixId(quality, player, item, /*genericsOnly*/true, /*classBoost*/0,
-                           /*classOnly*/false, roleForRoll, mainStatForRoll, -1, /*ownSpecWeight*/1,
-                           /*ignoreClassAffixMaxPerItem*/true);
-        if (!id)
-            continue;
+        if (idA == idB)
+            return true;
 
-        auto const* def = GetAffixDef(id);
-        int32 val = (def && def->affixType == AFFIX_TYPE_STAT)
-            ? (quality == ITEM_QUALITY_HEIRLOOM
-                ? ComputeHeirloomStatValue(def->statOp, itemBudget, _heirloomStatValuePct)
-                : RollBudgetStatValue(def->statOp, itemBudget, _budgetMinRoll))
-            : 0;
-        if (is2H && def)
-        {
-            if (def->affixType == AFFIX_TYPE_STAT)
-                val = (val * 3 + 1) / 2;
-            else if (def->affixType == AFFIX_TYPE_SPELLMOD)
-                val = 150;
-        }
-        opts.push_back({ id, val, false });
-    }
+        auto const* a = GetAffixDef(idA);
+        auto const* b = GetAffixDef(idB);
+        return a && b && a->affixType == AFFIX_TYPE_STAT && b->affixType == AFFIX_TYPE_STAT
+            && a->statOp == b->statOp;
+    };
 
     // Crit roll: same per-option chance/effect as HandleRollRequest and
-    // AutoRollD3Item -- this was simply never ported here before, so a
-    // Reforge reroll could never produce a crit option no matter how high
-    // CritRollChance was configured. opts[0] (the current value) is
-    // deliberately skipped -- it's never re-rolled, so it can't crit.
+    // AutoRollD3Item. opts[0] (the current value) is never re-rolled, so it
+    // can't crit. Decided once per option, before its retries, so retrying a
+    // repeat doesn't change the crit rate; applied before the repeat check so
+    // the check sees the values the player sees.
     uint32 effectiveCritChance = std::min<uint32>(_critRollChance +
         uint32(sPlayerProgressionMgr->GetNodeBonus(player->GetGUID().GetRawValue(), NODE_CRIT_ROLL_CHANCE)), 100);
-    for (size_t i = 1; i < opts.size(); ++i)
+
+    // No repeated options, mirroring HandleRollRequest's rule: a stat already
+    // offered may appear again only with a strictly higher value, so each
+    // stat reads in rising order, crits included. The current value (opts[0])
+    // only blocks an exact repeat -- a worse alternative to it is a fair
+    // Reforge outcome. A roll that keeps repeating is retried, then the option
+    // is dropped (the window shows one fewer). Never bump a value past its
+    // roll range to make it unique: with the current value in the comparison
+    // that ratchets a stat up by 1 per reforge, without limit.
+    static constexpr uint32 kMaxRetries = 10;
+    for (uint8 i = 0; i < numOpts; ++i)
     {
-        if (!_critRollEnabled || urand(0, 99) >= effectiveCritChance)
+        bool crit = _critRollEnabled && urand(0, 99) < effectiveCritChance;
+        uint32 id = 0;
+        int32 val = 0;
+        bool unique = false;
+        for (uint32 attempt = 0; attempt < kMaxRetries && !unique; ++attempt)
+        {
+            id = wantPrefix
+                ? RollAffixId(quality, player, item, /*genericsOnly*/false, /*classBoost*/0,
+                               /*classOnly*/true, roleForRoll, mainStatForRoll, -1, /*ownSpecWeight*/1,
+                               /*ignoreClassAffixMaxPerItem*/true)
+                : RollAffixId(quality, player, item, /*genericsOnly*/true, /*classBoost*/0,
+                               /*classOnly*/false, roleForRoll, mainStatForRoll, -1, /*ownSpecWeight*/1,
+                               /*ignoreClassAffixMaxPerItem*/true);
+            if (!id)
+                break;
+
+            auto const* def = GetAffixDef(id);
+            bool isStat = def && def->affixType == AFFIX_TYPE_STAT;
+            val = isStat
+                ? (quality == ITEM_QUALITY_HEIRLOOM
+                    ? ComputeHeirloomStatValue(def->statOp, itemBudget, _heirloomStatValuePct)
+                    : RollBudgetStatValue(def->statOp, itemBudget, _budgetMinRoll))
+                : 0;
+            if (is2H && def)
+            {
+                if (isStat)
+                    val = (val * 3 + 1) / 2;
+                else if (def->affixType == AFFIX_TYPE_SPELLMOD)
+                    val = 150;
+            }
+
+            if (crit && def)
+            {
+                if (isStat)
+                    val = (val * 3 + 1) / 2;
+                else if (def->affixType == AFFIX_TYPE_SPELLMOD)
+                    val = (val == 150) ? 250 : 200;
+            }
+
+            unique = true;
+            for (size_t k = 0; k < opts.size() && unique; ++k)
+            {
+                if (!sameStat(opts[k].affixId, id))
+                    continue;
+
+                if (k == 0)
+                    unique = isStat && val != opts[0].rolledValue;
+                else
+                    unique = isStat && val > opts[k].rolledValue;
+            }
+        }
+
+        if (!id || !unique)
             continue;
-        PendingOpt& opt = opts[i];
-        opt.isCrit = true;
-        auto const* d = GetAffixDef(opt.affixId);
-        if (!d) continue;
-        if (d->affixType == AFFIX_TYPE_STAT)
-            opt.rolledValue = (opt.rolledValue * 3 + 1) / 2;
-        else if (d->affixType == AFFIX_TYPE_SPELLMOD)
-            opt.rolledValue = (opt.rolledValue == 150) ? 250 : 200;
+
+        opts.push_back({ id, val, crit });
     }
 
     CharacterDatabase.DirectExecute(

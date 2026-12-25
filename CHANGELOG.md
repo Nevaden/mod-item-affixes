@@ -7,6 +7,24 @@ page under [Releases](https://github.com/Nevaden/mod-item-affixes/releases); wat
 **Upgrade notes** list what a server owner has to do when updating to that version. Read them for
 every version you skip over, not just the newest.
 
+## [Unreleased]
+
+### Upgrade notes
+1. **Get the new version** (`git pull`) and **rebuild the worldserver**: the Reforge Master's
+   menu options now come from the database, and Reforge options are picked differently.
+2. **Run the update script** (`scripts\update\update-all.bat`, Linux: `scripts/update/all.sh`).
+   It now re-applies `reforge_master_npc.sql`, which carries the translations. A Reforge Master
+   you already placed with `.npc add` stays where it is.
+
+### Added
+- **The Reforge Master speaks your language:** name, greeting and menu options in German,
+  Simplified Chinese and Traditional Chinese (machine drafts, corrections welcome).
+
+### Fixed
+- **Reforge no longer offers the same option twice** (seen often on gems, which have a small
+  stat pool). A stat shows up again only with a higher value, crits included, so each stat
+  reads in rising order. When the pool runs out, the window shows one option fewer instead.
+
 ## [1.2.0] - 2026-12-25
 
 ### Upgrade notes
@@ -125,6 +143,7 @@ First tagged version: the state of the mod before version numbers were used. Inc
 Manual loot modes, class, stat and talent affixes, the Reforge Master, Player Progression,
 Imprints, and the ItemAffixes and ItemAffixesToast addons.
 
+[Unreleased]: https://github.com/Nevaden/mod-item-affixes/compare/v1.2.0...HEAD
 [1.2.0]: https://github.com/Nevaden/mod-item-affixes/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Nevaden/mod-item-affixes/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/Nevaden/mod-item-affixes/releases/tag/v1.0.0
