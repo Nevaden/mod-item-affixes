@@ -22,7 +22,8 @@ every version you skip over, not just the newest.
 
 ### Fixed
 - **Reforge no longer offers the same option twice** (seen often on gems, which have a small
-  stat pool). Like normal rolling, a stat shows up again only with a higher value.
+  stat pool). Like normal rolling, a stat shows up again only with a higher value; when the
+  pool runs out, the window shows one option fewer instead.
 
 ## [1.2.0] - 2026-12-25
 

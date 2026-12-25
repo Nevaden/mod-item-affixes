@@ -4099,8 +4099,9 @@ ReforgeRollResult ItemAffixMgr::RollReforgeOptions(Player* player, Item* item, u
     // offered may appear again only with a strictly higher value. The current
     // value (opts[0]) only blocks an exact repeat -- a worse alternative to it
     // is a fair Reforge outcome. A roll that keeps repeating is retried, then
-    // a stat falls back to (highest value offered for it) + 1; a non-stat
-    // affix is dropped instead (its value isn't a magnitude to bump).
+    // the option is dropped (the window shows one fewer). Never bump a value
+    // past its roll range to make it unique: with the current value in the
+    // comparison that ratchets a stat up by 1 per reforge, without limit.
     static constexpr uint32 kMaxRetries = 10;
     for (uint8 i = 0; i < numOpts; ++i)
     {
@@ -4147,22 +4148,8 @@ ReforgeRollResult ItemAffixMgr::RollReforgeOptions(Player* player, Item* item, u
             }
         }
 
-        if (!id)
+        if (!id || !unique)
             continue;
-
-        if (!unique)
-        {
-            auto const* def = GetAffixDef(id);
-            if (!def || def->affixType != AFFIX_TYPE_STAT)
-                continue;
-
-            int32 highest = val;
-            for (PendingOpt const& o : opts)
-                if (sameStat(o.affixId, id))
-                    highest = std::max(highest, o.rolledValue);
-
-            val = highest + 1;
-        }
 
         opts.push_back({ id, val, false });
     }
