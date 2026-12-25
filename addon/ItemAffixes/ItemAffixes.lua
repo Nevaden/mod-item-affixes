@@ -2634,6 +2634,10 @@ SlashCmdList["ITEMAFFIXES"] = function(msg)
         if AFXM.OpenOptions then AFXM:OpenOptions() end
         return
 
+    elseif msg == "minimap" then
+        if AFXM.SetMinimapButtonShown then AFXM:SetMinimapButtonShown(not AFXM:IsMinimapButtonShown()) end
+        return
+
     elseif msg == "debug" then
         AFX_DEBUG = not AFX_DEBUG
         print("|cff44DDFF[ItemAffixes]|r Debug " .. (AFX_DEBUG and "ON" or "OFF"))

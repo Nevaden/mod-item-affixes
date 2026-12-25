@@ -271,4 +271,15 @@ ItemAffixes_RegisterLocale("zhCN", {
     OPT_BOTS_ROLL           = "我的机器人为其装备随机词缀",
     OPT_BOTS_HELP           = "队伍中的机器人会根据自身职业和专精自动随机。开启后会立即为它们尚未随机的装备随机词缀。",
     OPT_WAITING             = "正在等待服务器...",
+    OPT_MINIMAP_HEADER      = "小地图",
+    OPT_MINIMAP_SHOW        = "显示小地图按钮",
+    OPT_MINIMAP_HELP        = "左键打开玩家进阶，右键打开菜单（重铸和本设置）。拖动可移动按钮。保存在本电脑上，对所有角色生效。",
+
+    MINIMAP_LEFT_CLICK      = "左键",
+    MINIMAP_RIGHT_CLICK     = "右键",
+    MINIMAP_DRAG            = "拖动",
+    MINIMAP_MENU            = "菜单",
+    MINIMAP_MOVE            = "移动此按钮",
+    MINIMAP_OPTIONS         = "设置",
+    MINIMAP_HIDDEN          = "小地图按钮已隐藏。输入 /affixes minimap 重新显示。",
 })

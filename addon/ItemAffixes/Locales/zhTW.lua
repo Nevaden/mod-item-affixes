@@ -271,4 +271,15 @@ ItemAffixes_RegisterLocale("zhTW", {
     OPT_BOTS_ROLL           = "我的機器人為其裝備擲骰詞綴",
     OPT_BOTS_HELP           = "隊伍中的機器人會根據自身職業和專精自動擲骰。開啟後會立即為它們尚未擲骰的裝備擲骰詞綴。",
     OPT_WAITING             = "正在等待伺服器...",
+    OPT_MINIMAP_HEADER      = "小地圖",
+    OPT_MINIMAP_SHOW        = "顯示小地圖按鈕",
+    OPT_MINIMAP_HELP        = "左鍵開啟玩家進階，右鍵開啟選單（重鑄和本設定）。拖曳可移動按鈕。儲存在本電腦上，對所有角色生效。",
+
+    MINIMAP_LEFT_CLICK      = "左鍵",
+    MINIMAP_RIGHT_CLICK     = "右鍵",
+    MINIMAP_DRAG            = "拖曳",
+    MINIMAP_MENU            = "選單",
+    MINIMAP_MOVE            = "移動此按鈕",
+    MINIMAP_OPTIONS         = "設定",
+    MINIMAP_HIDDEN          = "小地圖按鈕已隱藏。輸入 /affixes minimap 重新顯示。",
 })

@@ -284,4 +284,16 @@ ItemAffixes_RegisterLocale("enUS", {
     OPT_BOTS_ROLL           = "My bots roll affixes on their gear",
     OPT_BOTS_HELP           = "Bots in your group roll automatically, suited to their own class and spec. Turning this on rolls their unrolled gear right away.",
     OPT_WAITING             = "Waiting for the server...",
+    OPT_MINIMAP_HEADER      = "Minimap",
+    OPT_MINIMAP_SHOW        = "Show the minimap button",
+    OPT_MINIMAP_HELP        = "Left-click opens Player Progression, right-click opens a menu with Reforge and these options. Drag it to move it. Saved on this computer for all characters.",
+
+    -- ---------------------------------------------------- minimap button (MinimapButton.lua)
+    MINIMAP_LEFT_CLICK      = "Left-click",
+    MINIMAP_RIGHT_CLICK     = "Right-click",
+    MINIMAP_DRAG            = "Drag",
+    MINIMAP_MENU            = "Menu",
+    MINIMAP_MOVE            = "Move this button",
+    MINIMAP_OPTIONS         = "Options",
+    MINIMAP_HIDDEN          = "Minimap button hidden. Type /affixes minimap to show it again.",
 })
