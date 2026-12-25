@@ -105,6 +105,14 @@ and if your own gear is on Auto the item is rolled D3-style. Progression XP goes
 account, so rolling a random bot's gear earns you nothing. Only bots you command, on the same map,
 can be rolled.
 
+| The bot's gear to roll | Rolling one item (Manual) |
+|---|---|
+| ![Gear to roll window](screenshots/botroll/gear-to-roll.png) | ![Roll window for a bot's item](screenshots/botroll/manual-roll.png) |
+
+With your own gear on Auto, clicking an item rolls it straight away:
+
+![Chat line after auto-rolling a bot's item](screenshots/botroll/auto-roll.png)
+
 Bots nobody commands follow `ItemAffixes.Playerbots.UnownedBotsRoll`, and
 `ItemAffixes.Playerbots.Enable = 0` leaves bots out of the affix system entirely (no slots, no
 rolls, no hook work — for servers with many random bots). GMs can roll a bot's unrolled gear by
