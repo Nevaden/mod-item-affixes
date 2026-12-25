@@ -4,6 +4,7 @@
 ## Version: 1.0.0
 ## Author: Server Team
 ## OptionalDeps: DragonUI
+## SavedVariables: ItemAffixes_Minimap
 ## SavedVariablesPerCharacter: ItemAffixes_SwapBarSlots
 
 Locales\Core.lua
@@ -20,3 +21,4 @@ ReforgeUI.xml
 ReforgeUI.lua
 ProgressionUI.lua
 OptionsUI.lua
+MinimapButton.lua

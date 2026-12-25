@@ -85,6 +85,22 @@ end)
 local botsHelp = Note(botsCheck, -2, 4)
 botsHelp:SetText(L.OPT_BOTS_HELP)
 
+-- Minimap button (MinimapButton.lua). Saved on this computer, not the server,
+-- so it works before SETTINGS arrives. Anchored under whichever section above
+-- is visible (see RefreshOptionsPanel).
+local minimapHeader = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+minimapHeader:SetText(L.OPT_MINIMAP_HEADER)
+local minimapCheck = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
+minimapCheck:SetPoint("TOPLEFT", minimapHeader, "BOTTOMLEFT", -4, -4)
+minimapCheck.text = minimapCheck:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+minimapCheck.text:SetPoint("LEFT", minimapCheck, "RIGHT", 2, 0)
+minimapCheck.text:SetText(L.OPT_MINIMAP_SHOW)
+minimapCheck:SetScript("OnClick", function(self)
+    if AFXM.SetMinimapButtonShown then AFXM:SetMinimapButtonShown(self:GetChecked() and true or false) end
+end)
+local minimapHelp = Note(minimapCheck, -2, 4)
+minimapHelp:SetText(L.OPT_MINIMAP_HELP)
+
 -- 3.3.5 frames have no SetShown.
 local function Show(frame, shown)
     if shown then frame:Show() else frame:Hide() end
@@ -117,6 +133,10 @@ function AFXM:RefreshOptionsPanel()
     Show(botsCheck, showBots)
     Show(botsHelp, showBots)
     if showBots then botsCheck:SetChecked(state.botsRoll) end
+
+    minimapHeader:ClearAllPoints()
+    minimapHeader:SetPoint("TOPLEFT", showBots and botsHelp or rollHelp, "BOTTOMLEFT", showBots and -4 or 0, -20)
+    minimapCheck:SetChecked(not AFXM.IsMinimapButtonShown or AFXM:IsMinimapButtonShown())
 end
 
 -- SETTINGS|rollPref|effectiveLootMode|botsRoll|botOptionShown|rollPrefAllowed

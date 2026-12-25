@@ -22,6 +22,20 @@ Every item — from a level 16 dagger to a level 80 epic ring — gets its own s
 Affixes scale with item level, so they feel meaningful at every stage of the game without
 overshadowing base item stats. This is true regardless of which loot mode acquired the item.
 
+### Finding the in-game windows
+
+The addon puts a button on the minimap edge. Hover it to see what each click does.
+
+| Click | Opens |
+|---|---|
+| Left-click | [Player Progression](#player-progression) (also `/prog`) |
+| Right-click | A menu: Player Progression, [Reforge Master](#reforge-npc) (also `/reforge`), Options (also `/affixes options`), Hide minimap button |
+| Drag | Moves the button around the minimap |
+
+The button can be hidden in the options panel or with `/affixes minimap` (type it again to bring
+it back). The options panel is also under **Interface → AddOns → Item Affixes**; see
+[Player options](#player-options).
+
 ---
 
 ## How It Works
@@ -59,8 +73,12 @@ Switch modes with `ItemAffixes.LootMode` (`1` = D3, `0` = Manual) — see
 <details>
 <summary><b>Player options and Playerbots — each player chooses</b></summary>
 
+<a id="player-options"></a>
 `LootMode` is the server default. Each player can override it for their own character in the
-addon's options panel (**Interface → AddOns → Item Affixes**, or `/affixes options`):
+addon's options panel (**Interface → AddOns → Item Affixes**, `/affixes options`, or right-click
+the minimap button → Options):
+
+![Item Affixes options panel](screenshots/Addons-Menu.png)
 
 - **Rolling affixes on my gear** — Server default, **Manual** (pick from options) or **Auto**
   (roll on pickup, suited to class and spec: main stat, role and talent tree). Applies to items
@@ -134,8 +152,8 @@ require blue quality or higher.
 
 ## Reforge NPC
 
-Talk to the **Reforge Master**, or type **`/reforge`** from anywhere — no NPC visit required —
-to open the same window. Pick one already-applied prefix/suffix line on an item and pay gold to
+Talk to the **Reforge Master**, type **`/reforge`**, or right-click the minimap button →
+Reforge Master from anywhere — no NPC visit required — to open the same window. Pick one already-applied prefix/suffix line on an item and pay gold to
 reroll just that line. The current value is always offered back as one of the choices, so you can
 never be forced into a downgrade. Works on items from either loot mode.
 
@@ -188,8 +206,8 @@ they're meant to be.
 ## Player Progression
 
 An optional, account-wide XP and talent-point system that layers permanent, passive bonuses on
-top of the core affix system. Open it with **`/prog`**, or via the Reforge Master's
-"Progression" gossip option.
+top of the core affix system. Open it by left-clicking the minimap button, with **`/prog`**, or
+via the Reforge Master's "Progression" gossip option.
 
 <details>
 <summary><b>How meta-XP is earned, and what it buys</b></summary>

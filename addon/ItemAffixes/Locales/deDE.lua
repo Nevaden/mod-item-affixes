@@ -269,4 +269,16 @@ ItemAffixes_RegisterLocale("deDE", {
     OPT_BOTS_ROLL           = "Meine Bots würfeln Affixe auf ihrer Ausrüstung aus",
     OPT_BOTS_HELP           = "Bots in deiner Gruppe würfeln automatisch, passend zu ihrer eigenen Klasse und Spezialisierung. Beim Einschalten wird ihre noch nicht ausgewürfelte Ausrüstung sofort ausgewürfelt.",
     OPT_WAITING             = "Warte auf den Server...",
+    OPT_MINIMAP_HEADER      = "Minikarte",
+    OPT_MINIMAP_SHOW        = "Minikartenknopf anzeigen",
+    OPT_MINIMAP_HELP        = "Linksklick öffnet den Spielerfortschritt, Rechtsklick ein Menü mit Umschmieden und diesen Optionen. Zum Verschieben ziehen. Wird auf diesem Computer für alle Charaktere gespeichert.",
+
+    MINIMAP_LEFT_CLICK      = "Linksklick",
+    MINIMAP_RIGHT_CLICK     = "Rechtsklick",
+    MINIMAP_DRAG            = "Ziehen",
+    MINIMAP_MENU            = "Menü",
+    MINIMAP_MOVE            = "Knopf verschieben",
+    MINIMAP_OPTIONS         = "Optionen",
+    MINIMAP_HIDE            = "Minikartenknopf ausblenden",
+    MINIMAP_HIDDEN          = "Minikartenknopf ausgeblendet. Mit /affixes minimap wieder anzeigen.",
 })
