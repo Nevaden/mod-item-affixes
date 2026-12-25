@@ -50,8 +50,14 @@ ItemAffixes_RegisterLocale("zhTW", {
     REROLL_N                = "重擲 (%s)",
     ROLLS_REMAINING         = "剩餘擲骰次數：%s",
     ROLL_AFFIX              = "擲骰詞綴",
-    ROLL_HOVER_FIRST        = "請先將滑鼠懸停在背包物品上，然後輸入 /affixroll。",
+    ROLL_HOVER_FIRST        = "請將滑鼠懸停在背包物品上，或選取你隊伍中的機器人，然後輸入 /affixroll。",
     ROLL_NOT_BAG_ITEM       = "未懸停在背包物品上（目前：%s）",
+    ROLLING_FOR             = "為 %s 擲骰",
+    BOTROLL_TITLE           = "待擲骰的裝備",
+    BOTROLL_HINT            = "點擊物品以擲骰其詞綴。",
+    BOTROLL_NONE            = "%s 沒有需要擲骰的裝備。",
+    BOTROLL_MENU            = "擲骰目標的裝備",
+    BOTROLL_TARGET_FIRST    = "請先選取你隊伍中的一個機器人。",
 
     -- ---------------------------------------------------------- imprints
     IMPRINT_APPLY_PROMPT    = "左鍵點擊目標物品以套用。右鍵點擊取消。",
@@ -225,6 +231,7 @@ ItemAffixes_RegisterLocale("zhTW", {
     ERR_BOT_ROLLED_ITEMS    = "|cffFFFF00[ItemAffixes]|r %s 為 %s 件物品擲骰了詞綴。",
     ERR_BOT_ROLLED_AFFIX    = "|cffFFFF00[ItemAffixes]|r %s 擲骰了 %s 個詞綴，物品：%s。",
     ERR_BOT_ROLLED_AFFIXES  = "|cffFFFF00[ItemAffixes]|r %s 擲骰了 %s 個詞綴，物品：%s。",
+    ERR_BOT_NOT_YOURS       = "|cffFFFF00[ItemAffixes]|r 你只能擲骰由你指揮、在你隊伍中且在附近的機器人的裝備。",
     ERR_IMPRINT_NONE_TO_EXTRACT = "此物品沒有可萃取的印記。",
     ERR_IMPRINT_UNKNOWN_TYPE = "未知的印記類型——無法萃取。",
     ERR_IMPRINT_NO_EXTRACTIONS = "此物品的印記（%s）沒有剩餘的萃取次數。",

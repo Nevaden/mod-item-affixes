@@ -2,7 +2,8 @@
 -- A button on the minimap edge so players can find the addon's windows without
 -- knowing the slash commands:
 --   left-click   Player Progression (/prog), click again to close
---   right-click  menu: Progression, Reforge (/reforge), Options (/affixes options)
+--   right-click  menu: Progression, Reforge (/reforge), roll target bot's gear
+--                (BotRollUI.lua), Options (/affixes options)
 --   drag         move it around the minimap edge
 -- Position and visibility are per account (SavedVariables ItemAffixes_Minimap),
 -- unlike the options panel's other settings, which live on the server.
@@ -66,6 +67,7 @@ local function ShowMenu()
         { text = L.OPT_TITLE, isTitle = true, notCheckable = true },
         { text = L.PROG_TITLE, notCheckable = true, func = function() AFXM:ShowProgressionFrame() end },
         { text = L.REFORGE_MASTER, notCheckable = true, func = OpenReforge },
+        { text = L.BOTROLL_MENU, notCheckable = true, func = function() AFXM:RollTargetGear(false) end },
         { text = L.MINIMAP_OPTIONS, notCheckable = true, func = OpenOptions },
         { text = CANCEL, notCheckable = true, func = function() CloseDropDownMenus() end },
     }

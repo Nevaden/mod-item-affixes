@@ -590,6 +590,11 @@ end
 local function ParseAffixFields(entry, parts, first)
     for i = first, #parts do ParseAffixField(entry, parts[i]) end
 end
+AFXM.ParseAffixFields = ParseAffixFields  -- also used for a bot's gear (BotRollUI.lua)
+
+-- Open while the server sends messages about a bot's item (BOTCTX|<low>|<name>
+-- ... BOTCTX|0): those go to BotRollUI.lua instead of the player's own cache.
+local botCtx = nil
 
 -- Warn once if the server speaks a newer token protocol than this addon renders.
 local _protocolWarned = false
@@ -608,6 +613,15 @@ function AFXM:OnServerMsg(msg)
     if #parts == 0 then return end
 
     local cmd = parts[1]
+
+    if cmd == "BOTCTX" then
+        local low = tonumber(parts[2])
+        botCtx = (low and low ~= 0) and { low = low, name = parts[3] or "?" } or nil
+        return
+    end
+    if botCtx and AFXM.OnBotMsg and AFXM:OnBotMsg(botCtx, cmd, parts) then
+        return
+    end
 
     if cmd == "DATA" then
         local bag       = tonumber(parts[2])
@@ -674,7 +688,7 @@ function AFXM:OnServerMsg(msg)
                 if s then s.state = "A"; s.text = text end
             end
         end
-        if AFFXRollFrame and AFFXRollFrame:IsShown() then
+        if AFFXRollFrame and AFFXRollFrame:IsShown() and not AFFXRollFrame.target then
             if AFFXRollFrame.bag == bag and AFFXRollFrame.slot == slot then
                 AFFXRollFrame:Hide()
             end
@@ -1045,17 +1059,24 @@ AddAffixLines = function(tooltip, bag, slot)
         end
         return
     end
+    AFXM:RenderAffixData(tooltip, data, bag .. ":" .. slot)
+end
+
+-- Appends one item's affix lines (data = a cache entry, as DATA fills it) to a
+-- tooltip. Shared with items that aren't in the player's bags (a bot's gear,
+-- BotRollUI.lua). rollHint replaces the "Alt+Click to roll" line if given.
+function AFXM:RenderAffixData(tooltip, data, renderKey, rollHint)
+    if not data or not data.slots then return end
     -- Guard: each Set* hook clears tooltip._affixLinesKey before calling us.
     -- If the key already matches, we already added lines for this item since the
     -- last tooltip reset — bail out so we never stack duplicate affix groups.
-    local renderKey = bag .. ":" .. slot
     if tooltip._affixLinesKey == renderKey then return end
     tooltip._affixLinesKey = renderKey
     local addedSep = false
     for _, s in ipairs(data.slots) do
         if s.state == "U" or s.state == "P" then
             if not addedSep then tooltip:AddLine(" "); addedSep = true end
-            tooltip:AddLine("|cffFFFF00" .. L.ALT_CLICK_ROLL .. "|r", 1, 1, 0)
+            tooltip:AddLine("|cffFFFF00" .. (rollHint or L.ALT_CLICK_ROLL) .. "|r", 1, 1, 0)
             break
         elseif s.state == "A" and s.text and s.text ~= "" then
             if not addedSep then tooltip:AddLine(" "); addedSep = true end
@@ -2588,17 +2609,22 @@ BINDING_NAME_ITEMAFFIXES_ROLL = "Roll Item Affix (hover item + use key)"
 -- ============================================================================
 
 SLASH_ROLLAFFIX1 = "/affixroll"
+-- With no bag item under the mouse, /affixroll rolls the gear of the targeted
+-- bot in your group instead (BotRollUI.lua).
 SlashCmdList["ROLLAFFIX"] = function()
     local focus = GetMouseFocus()
-    if not focus then
-        print("|cff44DDFF[ItemAffixes]|r " .. L.ROLL_HOVER_FIRST)
-        return
-    end
-    local name = focus:GetName() or ""
+    local name = focus and focus:GetName() or ""
     if name:find("^ContainerFrame%d+Item") then
         TryRollBagItem(focus:GetParent():GetID(), focus:GetID())
-    else
+        return
+    end
+    if AFXM.RollTargetGear and AFXM:RollTargetGear(true) then
+        return
+    end
+    if name ~= "" and name ~= "WorldFrame" then
         print("|cff44DDFF[ItemAffixes]|r " .. L:F("ROLL_NOT_BAG_ITEM", name))
+    else
+        print("|cff44DDFF[ItemAffixes]|r " .. L.ROLL_HOVER_FIRST)
     end
 end
 

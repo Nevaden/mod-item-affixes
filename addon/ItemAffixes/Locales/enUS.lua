@@ -50,8 +50,14 @@ ItemAffixes_RegisterLocale("enUS", {
     REROLL_N                = "Reroll (%s)",
     ROLLS_REMAINING         = "Rolls remaining: %s",
     ROLL_AFFIX              = "Roll Affix",
-    ROLL_HOVER_FIRST        = "Hover over a bag item first, then type /affixroll.",
+    ROLL_HOVER_FIRST        = "Hover over a bag item, or target a bot in your group, then type /affixroll.",
     ROLL_NOT_BAG_ITEM       = "Not hovering a bag item (hovering: %s)",
+    ROLLING_FOR             = "Rolling for: %s",
+    BOTROLL_TITLE           = "Gear to roll",
+    BOTROLL_HINT            = "Click an item to roll its affixes.",
+    BOTROLL_NONE            = "%s has no gear left to roll.",
+    BOTROLL_MENU            = "Roll target's gear",
+    BOTROLL_TARGET_FIRST    = "Target a bot in your group first.",
 
     -- ---------------------------------------------------------- imprints
     IMPRINT_APPLY_PROMPT    = "Left-click a target item to apply.  Right-click to cancel.",
@@ -238,6 +244,7 @@ ItemAffixes_RegisterLocale("enUS", {
     ERR_BOT_ROLLED_ITEMS    = "|cffFFFF00[ItemAffixes]|r %s rolled affixes on %s item(s).",
     ERR_BOT_ROLLED_AFFIX    = "|cffFFFF00[ItemAffixes]|r %s rolled %s affix on %s.",
     ERR_BOT_ROLLED_AFFIXES  = "|cffFFFF00[ItemAffixes]|r %s rolled %s affixes on %s.",
+    ERR_BOT_NOT_YOURS       = "|cffFFFF00[ItemAffixes]|r You can only roll the gear of bots you command, in your group and nearby.",
     ERR_IMPRINT_NONE_TO_EXTRACT = "This item has no Imprint to extract.",
     ERR_IMPRINT_UNKNOWN_TYPE = "Unknown Imprint type — cannot extract.",
     ERR_IMPRINT_NO_EXTRACTIONS = "This item's Imprint (%s) has no extractions remaining.",

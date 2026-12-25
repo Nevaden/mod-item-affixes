@@ -6,11 +6,12 @@
 local L = ItemAffixes_L
 
 -- Talent tree names for the player's class, straight from the client so they are
--- already in the player's language ("Arms"/"武器"/"Waffen"...).
-local function GetSpecNames()
+-- already in the player's language ("Arms"/"武器"/"Waffen"...). A bot's class
+-- trees aren't known to the client: "Tree 1/2/3" (target = the bot, see Cmd).
+local function GetSpecNames(target)
     local names = {}
     for i = 1, 3 do
-        names[i] = (GetTalentTabInfo and GetTalentTabInfo(i)) or L:F("TREE_N", i)
+        names[i] = (not target and GetTalentTabInfo and GetTalentTabInfo(i)) or L:F("TREE_N", i)
     end
     return names
 end
@@ -91,6 +92,12 @@ local function ItemTextureAt(bag, slot)
     return (GetContainerItemInfo(bag, slot))
 end
 
+-- target = nil for the player's own item, or { low, name, entry } for a bot's
+-- (BotRollUI.lua). Commands about a bot's item go out as BOT|<low>|<cmd>.
+local function Cmd(target, s)
+    return target and ("BOT|" .. target.low .. "|" .. s) or s
+end
+
 local function CreateItemHeader(parent)
     local h = CreateFrame("Frame", nil, parent)
     h:SetSize(380, 36)
@@ -104,13 +111,25 @@ local function CreateItemHeader(parent)
     icon:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
 
     local name = h:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    name:SetPoint("LEFT", icon, "RIGHT", 8, 0)
     name:SetPoint("RIGHT", h, "RIGHT", 0, 0)
     name:SetJustifyH("LEFT")
 
-    -- Same calls a real bag/equipment slot makes, so the affix tooltip hooks fire
-    -- (SetHyperlink would show the bare item without our lines).
+    -- "Rolling for: <bot>", only shown for a bot's item
+    local owner = h:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    owner:SetPoint("TOPLEFT", icon, "RIGHT", 8, -2)
+    owner:SetJustifyH("LEFT")
+
+    -- Own item: the same calls a real bag/equipment slot makes, so the affix
+    -- tooltip hooks fire (SetHyperlink would show the bare item without our
+    -- lines). A bot's item isn't in our bags: the bare item plus its affix lines.
     local function ShowTooltip(self)
+        if h.target then
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetHyperlink("item:" .. h.target.entry .. ":0:0:0:0:0:0:0")
+            if AFXM.AddBotAffixLines then AFXM:AddBotAffixLines(GameTooltip, h.target.low, h.bag, h.slot) end
+            GameTooltip:Show()
+            return
+        end
         if not h.bag or not ItemLinkAt(h.bag, h.slot) then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         if h.bag == 255 then
@@ -123,16 +142,31 @@ local function CreateItemHeader(parent)
     icon:SetScript("OnEnter", ShowTooltip)
     icon:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-    function h:SetItem(bag, slot)
-        self.bag, self.slot = bag, slot
-        local link = ItemLinkAt(bag, slot)
-        if not link then
-            self:Hide()
-            return
+    function h:SetItem(bag, slot, target)
+        self.bag, self.slot, self.target = bag, slot, target
+        name:ClearAllPoints()
+        name:SetPoint("RIGHT", h, "RIGHT", 0, 0)
+        local itemName, quality, texture
+        if target then
+            itemName, _, quality, _, _, _, _, _, _, texture = GetItemInfo(target.entry)
+            texture = texture or (GetItemIcon and GetItemIcon(target.entry))
+            name:SetPoint("BOTTOMLEFT", icon, "RIGHT", 8, 2)
+            owner:SetText(L:F("ROLLING_FOR", target.name))
+            owner:Show()
+        else
+            local link = ItemLinkAt(bag, slot)
+            if not link then
+                self:Hide()
+                return
+            end
+            itemName, _, quality = GetItemInfo(link)
+            itemName = itemName or link
+            texture = ItemTextureAt(bag, slot)
+            name:SetPoint("LEFT", icon, "RIGHT", 8, 0)
+            owner:Hide()
         end
-        icon._tex:SetTexture(ItemTextureAt(bag, slot) or "Interface\\Icons\\INV_Misc_QuestionMark")
-        local itemName, _, quality = GetItemInfo(link)
-        name:SetText(itemName or link)
+        icon._tex:SetTexture(texture or "Interface\\Icons\\INV_Misc_QuestionMark")
+        name:SetText(itemName or L:F("ITEM_UNKNOWN", target and target.entry or "?"))
         if quality then
             local r, g, b = GetItemQualityColor(quality)
             name:SetTextColor(r, g, b)
@@ -149,7 +183,7 @@ end
 -- rerolls    = number of rerolls remaining (0 = no reroll button shown)
 -- lockedMask = bitmask: bit N set means option N is locked
 -- classSkillsBlocked = true if the server says Class Skills isn't a valid reroll type for this item
-function AFXM:ShowRollFrame(bag, slot, affixSlot, options, rerolls, lockedMask, classSkillsBlocked)
+function AFXM:ShowRollFrame(bag, slot, affixSlot, options, rerolls, lockedMask, classSkillsBlocked, target)
     rerolls    = rerolls    or 0
     lockedMask = lockedMask or 0
     if AFX_DEBUG then
@@ -163,6 +197,7 @@ function AFXM:ShowRollFrame(bag, slot, affixSlot, options, rerolls, lockedMask, 
         return
     end
     f.bag       = bag
+    f.target    = target  -- nil = the player's own item; else a bot's (Cmd)
     f.slot      = slot
     f.affixSlot = affixSlot
 
@@ -378,7 +413,7 @@ function AFXM:ShowRollFrame(bag, slot, affixSlot, options, rerolls, lockedMask, 
     end  -- end one-time build
 
     f._title:SetText(L.CHOOSE_AN_AFFIX)
-    f._itemHeader:SetItem(bag, slot)
+    f._itemHeader:SetItem(bag, slot, target)
     f._numOpts = #options
     f._rerolls = rerolls
 
@@ -419,7 +454,7 @@ function AFXM:ShowRollFrame(bag, slot, affixSlot, options, rerolls, lockedMask, 
             local capturedIdx    = optIdx
             row.lockBtn:SetScript("OnClick", function()
                 local newState = capturedLocked and "0" or "1"
-                AFXM:SendToServer("LOCK|" .. bag .. "|" .. slot .. "|" .. capturedIdx .. "|" .. newState)
+                AFXM:SendToServer(Cmd(target, "LOCK|" .. bag .. "|" .. slot .. "|" .. capturedIdx .. "|" .. newState))
             end)
 
             local prefix    = options[i]:sub(1, 1)
@@ -442,7 +477,7 @@ function AFXM:ShowRollFrame(bag, slot, affixSlot, options, rerolls, lockedMask, 
             end
             local capturedOptIdx = optIdx
             row.optBtn:SetScript("OnClick", function()
-                AFXM:SendToServer("PICK|" .. bag .. "|" .. slot .. "|" .. capturedOptIdx)
+                AFXM:SendToServer(Cmd(target, "PICK|" .. bag .. "|" .. slot .. "|" .. capturedOptIdx))
                 f:Hide()
             end)
 
@@ -455,7 +490,7 @@ function AFXM:ShowRollFrame(bag, slot, affixSlot, options, rerolls, lockedMask, 
     end
 
     -- Update spec button labels for this character's class
-    local specs = GetSpecNames()
+    local specs = GetSpecNames(target)
     local sb = f._specSection._specBtns
     for i = 1, 3 do
         sb[i + 1]._label = specs[i]
@@ -493,8 +528,8 @@ function AFXM:ShowRollFrame(bag, slot, affixSlot, options, rerolls, lockedMask, 
                     .. " role=" .. roleVal .. " (cfg=" .. AFX_CFG_ROLE .. ")"
                     .. " main=" .. mainVal .. " (cfg=" .. AFX_CFG_MAIN .. ")")
             end
-            AFXM:SendToServer("REROLL|" .. bag .. "|" .. slot .. "|" .. AFX_PREF_SPEC
-                .. "|" .. AFX_PREF_TYPE .. "|" .. roleVal .. "|" .. mainVal)
+            AFXM:SendToServer(Cmd(target, "REROLL|" .. bag .. "|" .. slot .. "|" .. AFX_PREF_SPEC
+                .. "|" .. AFX_PREF_TYPE .. "|" .. roleVal .. "|" .. mainVal))
         end)
         f._rerollBtn:Show()
     else
@@ -524,7 +559,7 @@ end)
 -- ============================================================================
 
 -- classSkillsBlocked = true if the server says Class Skills isn't a valid roll type for this item
-function AFXM:ShowRollMenu(bag, slot, rollsLeft, isGem, classSkillsBlocked)
+function AFXM:ShowRollMenu(bag, slot, rollsLeft, isGem, classSkillsBlocked, target)
     if AFX_DEBUG then
         print("|cff44DDFF[AFX]|r ShowRollMenu bag=" .. tostring(bag)
             .. " slot=" .. tostring(slot) .. " rolls=" .. tostring(rollsLeft))
@@ -724,13 +759,14 @@ function AFXM:ShowRollMenu(bag, slot, rollsLeft, isGem, classSkillsBlocked)
     end
     f._bag   = bag
     f._slot  = slot
+    f._target = target
     f._isGem = isGem or false
 
     f._subtitle:SetText(L:F("ROLLS_REMAINING", rollsLeft))
-    f._itemHeader:SetItem(bag, slot)
+    f._itemHeader:SetItem(bag, slot, target)
 
     -- Populate spec button labels for this character's class
-    local specs = GetSpecNames()
+    local specs = GetSpecNames(target)
     local sb = f._specSection._specBtns
     for i = 1, 3 do
         sb[i+1]._label = specs[i]
@@ -761,9 +797,9 @@ function AFXM:ShowRollMenu(bag, slot, rollsLeft, isGem, classSkillsBlocked)
                 .. " role=" .. roleVal .. " (cfg=" .. AFX_CFG_ROLE .. ")"
                 .. " main=" .. mainVal .. " (cfg=" .. AFX_CFG_MAIN .. ")")
         end
-        AFXM:SendToServer("ROLL|" .. f._bag .. "|" .. f._slot .. "|"
+        AFXM:SendToServer(Cmd(f._target, "ROLL|" .. f._bag .. "|" .. f._slot .. "|"
             .. typeVal .. "|" .. specVal .. "|" .. roleVal
-            .. "|" .. mainVal)
+            .. "|" .. mainVal))
         f:Hide()
     end)
 

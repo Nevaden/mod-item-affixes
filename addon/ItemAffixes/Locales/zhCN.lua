@@ -50,8 +50,14 @@ ItemAffixes_RegisterLocale("zhCN", {
     REROLL_N                = "重随 (%s)",
     ROLLS_REMAINING         = "剩余随机次数：%s",
     ROLL_AFFIX              = "随机词缀",
-    ROLL_HOVER_FIRST        = "请先将鼠标悬停在背包物品上，然后输入 /affixroll。",
+    ROLL_HOVER_FIRST        = "请将鼠标悬停在背包物品上，或选中你队伍中的机器人，然后输入 /affixroll。",
     ROLL_NOT_BAG_ITEM       = "未悬停在背包物品上（当前：%s）",
+    ROLLING_FOR             = "为 %s 随机",
+    BOTROLL_TITLE           = "待随机的装备",
+    BOTROLL_HINT            = "点击物品以随机其词缀。",
+    BOTROLL_NONE            = "%s 没有需要随机的装备。",
+    BOTROLL_MENU            = "随机目标的装备",
+    BOTROLL_TARGET_FIRST    = "请先选中你队伍中的一个机器人。",
 
     -- ---------------------------------------------------------- imprints
     IMPRINT_APPLY_PROMPT    = "左键点击目标物品以应用。右键点击取消。",
@@ -225,6 +231,7 @@ ItemAffixes_RegisterLocale("zhCN", {
     ERR_BOT_ROLLED_ITEMS    = "|cffFFFF00[ItemAffixes]|r %s 为 %s 件物品随机了词缀。",
     ERR_BOT_ROLLED_AFFIX    = "|cffFFFF00[ItemAffixes]|r %s 随机了 %s 个词缀，物品：%s。",
     ERR_BOT_ROLLED_AFFIXES  = "|cffFFFF00[ItemAffixes]|r %s 随机了 %s 个词缀，物品：%s。",
+    ERR_BOT_NOT_YOURS       = "|cffFFFF00[ItemAffixes]|r 你只能随机由你指挥、在你队伍中且在附近的机器人的装备。",
     ERR_IMPRINT_NONE_TO_EXTRACT = "此物品没有可提取的印记。",
     ERR_IMPRINT_UNKNOWN_TYPE = "未知的印记类型——无法提取。",
     ERR_IMPRINT_NO_EXTRACTIONS = "此物品的印记（%s）没有剩余的提取次数。",

@@ -17,6 +17,7 @@ AffixText.lua
 ItemAffixes.lua
 ItemAffixRollUI.xml
 ItemAffixRollUI.lua
+BotRollUI.lua
 ReforgeUI.xml
 ReforgeUI.lua
 ProgressionUI.lua
