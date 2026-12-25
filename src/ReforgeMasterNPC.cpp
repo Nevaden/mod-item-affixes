@@ -14,6 +14,12 @@ enum ReforgeMasterGossip
 {
     GOSSIP_ACTION_REFORGE     = GOSSIP_ACTION_INFO_DEF + 1,
     GOSSIP_ACTION_PROGRESSION = GOSSIP_ACTION_INFO_DEF + 2,
+
+    // gossip_menu_option rows in reforge_master_npc.sql; from the DB so the
+    // option text is sent in the player's language (gossip_menu_option_locale).
+    GOSSIP_MENU_REFORGE_MASTER = 601107,
+    GOSSIP_OPTION_REFORGE      = 0,
+    GOSSIP_OPTION_PROGRESSION  = 1,
 };
 
 class npc_reforge_master : public CreatureScript
@@ -23,8 +29,10 @@ public:
 
     bool OnGossipHello(Player* player, Creature* creature) override
     {
-        AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Reforge", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_REFORGE);
-        AddGossipItemFor(player, GOSSIP_ICON_CHAT, "Progression", GOSSIP_SENDER_MAIN, GOSSIP_ACTION_PROGRESSION);
+        AddGossipItemFor(player, GOSSIP_MENU_REFORGE_MASTER, GOSSIP_OPTION_REFORGE,
+            GOSSIP_SENDER_MAIN, GOSSIP_ACTION_REFORGE);
+        AddGossipItemFor(player, GOSSIP_MENU_REFORGE_MASTER, GOSSIP_OPTION_PROGRESSION,
+            GOSSIP_SENDER_MAIN, GOSSIP_ACTION_PROGRESSION);
         SendGossipMenuFor(player, player->GetGossipTextId(creature), creature->GetGUID());
         return true;
     }
